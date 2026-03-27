@@ -7,8 +7,10 @@ import { getAlerts } from "../../src/repositories/alerts";
 import { colors } from "../../src/theme/tokens";
 import { Box, Row, Stack } from "../../src/components/ui/Layout";
 import { Body, Title } from "../../src/components/ui/Typography";
+import { Surface } from "../../src/components/ui/Surface";
 
 const alerts = getAlerts();
+const isEmpty = alerts.length === 0;
 
 export default function AlertsScreen() {
   return (
@@ -30,11 +32,23 @@ export default function AlertsScreen() {
         </Stack>
       </Row>
 
-      <Stack gap="md">
-        {alerts.map((alert, index) => (
-          <AlertCard key={alert.id} alert={alert} variant={index === 0 ? "lead" : "brief"} />
-        ))}
-      </Stack>
+      {isEmpty ? (
+        <Surface tone="muted" variant="panel" gap="md">
+          <Stack align="center" gap="sm">
+            <Ionicons name="checkmark-circle-outline" size={32} color={colors.primary} />
+            <Title>Geen actieve meldingen</Title>
+            <Body color={colors.textSoft} align="center">
+              Er zijn momenteel geen phishingmeldingen voor België. Geen nieuws is goed nieuws.
+            </Body>
+          </Stack>
+        </Surface>
+      ) : (
+        <Stack gap="md">
+          {alerts.map((alert, index) => (
+            <AlertCard key={alert.id} alert={alert} variant={index === 0 ? "lead" : "brief"} />
+          ))}
+        </Stack>
+      )}
     </Screen>
   );
 }
