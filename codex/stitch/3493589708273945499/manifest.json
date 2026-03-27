@@ -1,0 +1,78 @@
+{
+  "project": {
+    "id": "3493589708273945499",
+    "title": "KlikNiet Wireframes (React Code)"
+  },
+  "screens": [
+    {
+      "id": "dd99ccd874934e7bbe04e8de8c4a53d2",
+      "title": "KlikNiet Emergency - Refined",
+      "localDir": "klikniet-emergency-refined",
+      "downloads": {
+        "screenshot": {
+          "url": "https://lh3.googleusercontent.com/aida/ADBb0uisgxTb10cf5gjpuqyB-oahaxgq3qPSuXVaxNAC_LDWXIQwo2rpVcSPhRkmNhMiLZGDSKc5KGU-dssdpNfBb_yviZXLnS8hvu4WwrKVPdL0uATzKw7kjqOLbTuQEenBtV7d0Cm8M4jiT5yeWsimr4qoQ2tXFfuIblOTF3ayJ6cKSahDvAE_TEtfD2pPrdBRgmWi7L06r4LcC2DpUhLAK-YWN7o_t102bIE0ItZqZxLn5hi2bXRHX-vtJcg",
+          "path": "klikniet-emergency-refined/screenshot.png"
+        },
+        "htmlCode": {
+          "url": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ7Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpaCiVodG1sXzZlNzljODY2NDE0NTQwMmRhOTJmOGRhZDkyNmI3ZjBiEgsSBxCxvp7mkBcYAZIBIwoKcHJvamVjdF9pZBIVQhMzNDkzNTg5NzA4MjczOTQ1NDk5&filename=&opi=89354086",
+          "path": "klikniet-emergency-refined/screen.html"
+        }
+      }
+    },
+    {
+      "id": "64b3432e76a144cdb876753df5acf909",
+      "title": "Analysis Result - Refined",
+      "localDir": "analysis-result-refined",
+      "downloads": {
+        "screenshot": {
+          "url": "https://lh3.googleusercontent.com/aida/ADBb0uj6-A2P0Klovphx5E-M8hsAkLi2-QaKkRf4E6xLnLds0PwB3CSmG81tCL1rtjoRuCbNALYCf_ccFlk82d00HC6HhyRlRsnzfcS28hudc_CnGKBq-quOIm15q9L3YYowULxRqQ6s-xcRBA_XuxOJEhtth2VCtr-2qV0q-DsZuL-dgZqqEd2FvtmRTbT1M9XGIHnhvwi7FZkLoJMXtCHZQ_vsPlEZfZYmvhqoEboJrpvpmVeQ2rDnSLLKeg",
+          "path": "analysis-result-refined/screenshot.png"
+        },
+        "htmlCode": {
+          "url": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ7Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpaCiVodG1sX2E5YTUxNWQ4NGEyOTQzMmRhMGFjOGZhMzczODlkMjM5EgsSBxCxvp7mkBcYAZIBIwoKcHJvamVjdF9pZBIVQhMzNDkzNTg5NzA4MjczOTQ1NDk5&filename=&opi=89354086",
+          "path": "analysis-result-refined/screen.html"
+        }
+      }
+    },
+    {
+      "id": "b1eef759c7e947268b4123bf031dc698",
+      "title": "Screenshot Check - Refined",
+      "localDir": "screenshot-check-refined",
+      "downloads": {
+        "screenshot": {
+          "url": "https://lh3.googleusercontent.com/aida/ADBb0uik92o5GVrt0GM1mHFTjkqQdxnOdQf1nPfWSOBAD80U2IW6bNJRptDtSg6YP7n1hxnBpKV4J4Vad79xBklBIHqDKiR-B6gjPJoEc1s2nTy6cICor_uC_MHNlI22svhTJ7cGEAUqgzqFwEXexup3dQHACea_3-_SClN3OtEN0JVOXD047pvCemMNmaARuVkbk-yUSoGrmVOcpi65Vkh_o6rNKjfOkwIa5T1lMDYnOmC_k3NUcmbPbd2SRlo",
+          "path": "screenshot-check-refined/screenshot.png"
+        },
+        "htmlCode": {
+          "url": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ7Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpaCiVodG1sXzEwZGM3OTY4OTYyMDQ5Mjc5MTg4YTMyNDU3Y2MzMmEwEgsSBxCxvp7mkBcYAZIBIwoKcHJvamVjdF9pZBIVQhMzNDkzNTg5NzA4MjczOTQ1NDk5&filename=&opi=89354086",
+          "path": "screenshot-check-refined/screen.html"
+        }
+      }
+    },
+    {
+      "id": "806be4ee33fc4492b21d9f2a84eab7ac",
+      "title": "KlikNiet Home - Refined",
+      "localDir": "klikniet-home-refined",
+      "downloads": {
+        "screenshot": {
+          "url": "https://lh3.googleusercontent.com/aida/ADBb0uhHEV9APkcZeU6Rjs_WU_a39NoI4wZY0wmIFC2VkkirG-CFD6R68Dl5Ief4WIt_WO6_0TRGDD6ausp5y3hSWaIMbHx7XyV15dxZnyQ71sMkV5gqeCvlyn7HJKH5OEGKNtjaefKi0cumN3qDW-MM2XUT4OVTxKZwkiy3aJB6rCIWlZzKQp707Kf4p-94d4Ty-VrT6-tE_UtL2-4Dq0rnsomLO0jpBAmfl5rItEyDY9J3nElixLRZ-cLJ3KE",
+          "path": "klikniet-home-refined/screenshot.png"
+        },
+        "htmlCode": {
+          "url": "https://contribution.usercontent.google.com/download?c=CgthaWRhX2NvZGVmeBJ7Eh1hcHBfY29tcGFuaW9uX2dlbmVyYXRlZF9maWxlcxpaCiVodG1sX2FlNDIyOGUzZjRhZDRjMDM4MjllNTA0ODRkMDAxN2ZiEgsSBxCxvp7mkBcYAZIBIwoKcHJvamVjdF9pZBIVQhMzNDkzNTg5NzA4MjczOTQ1NDk5&filename=&opi=89354086",
+          "path": "klikniet-home-refined/screen.html"
+        }
+      }
+    }
+  ],
+  "designSystem": {
+    "requestedId": "asset-stub-assets-f04a7b6dc4764aad8bbddf61aa1ee5bf-1774526054972",
+    "assetName": "assets/f04a7b6dc4764aad8bbddf61aa1ee5bf",
+    "displayName": "Sentinel Soft",
+    "localFiles": [
+      "design-system/design-system.json",
+      "design-system/design-system.md"
+    ],
+    "note": "Stitch exposed asset metadata for the design system, but no downloadable screenshot or code URL for the design system instance."
+  }
+}

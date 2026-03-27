@@ -1,0 +1,85 @@
+import { StyleSheet, Text, View, Pressable } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
+
+import { colors, radii, spacing, typography } from "../theme/tokens";
+
+type TopBarProps = {
+  onBack?: () => void;
+};
+
+export function TopBar({ onBack }: TopBarProps) {
+  return (
+    <View style={styles.container}>
+      <View style={styles.side}>
+        {onBack ? (
+          <Pressable onPress={onBack} style={styles.backButton}>
+            <Ionicons name="chevron-back" size={20} color={colors.primary} />
+          </Pressable>
+        ) : (
+          <View style={styles.avatar}>
+            <Ionicons name="person" size={14} color={colors.primary} />
+          </View>
+        )}
+      </View>
+      <View style={styles.center}>
+        <Text style={styles.brand}>KlikNiet</Text>
+      </View>
+      <View style={styles.sideRight}>
+        <Ionicons name="notifications" size={16} color={colors.primary} />
+        <View style={styles.dot} />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    minHeight: 32,
+  },
+  side: {
+    width: 32,
+    alignItems: "flex-start",
+  },
+  center: {
+    flex: 1,
+    alignItems: "center",
+  },
+  sideRight: {
+    width: 32,
+    alignItems: "flex-end",
+    justifyContent: "center",
+    position: "relative",
+  },
+  avatar: {
+    width: 28,
+    height: 28,
+    borderRadius: radii.pill,
+    backgroundColor: colors.surfaceContainerHighest,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  backButton: {
+    width: 28,
+    height: 28,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  brand: {
+    ...typography.label,
+    color: colors.primary,
+    fontFamily: "PublicSans_700Bold",
+  },
+  dot: {
+    position: "absolute",
+    top: 5,
+    right: 0,
+    width: 5,
+    height: 5,
+    borderRadius: radii.pill,
+    backgroundColor: colors.tertiary,
+  },
+});

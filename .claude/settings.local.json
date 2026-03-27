@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(find /c/Github/KlikNiet/src -type f -name *.ts -o -name *.tsx -o -name *.js)",
+      "Bash(ls -la /c/Github/KlikNiet/*.js)",
+      "Bash(wc -l /c/Github/KlikNiet/src/**/*.tsx /c/Github/KlikNiet/src/**/*.ts)"
+    ]
+  }
+}

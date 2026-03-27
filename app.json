@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "KlikNiet",
+    "slug": "klikniet",
+    "scheme": "klikniet",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "plugins": [
+      "expo-router",
+      "expo-asset"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

@@ -1,0 +1,157 @@
+import { router } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+import { ScrollView, StyleSheet, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import { ActionTile } from "../../src/components/ActionTile";
+import { AlertCard } from "../../src/components/AlertCard";
+import { Button } from "../../src/components/Button";
+import { TopBar } from "../../src/components/TopBar";
+import { getAlerts } from "../../src/repositories/alerts";
+import { colors, layout, radii, spacing } from "../../src/theme/tokens";
+import { Box, Row, Stack } from "../../src/components/ui/Layout";
+import { Body, Display, Headline, Label, Title } from "../../src/components/ui/Typography";
+import { Surface } from "../../src/components/ui/Surface";
+
+const alerts = getAlerts();
+
+export default function HomeScreen() {
+  return (
+    <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <TopBar />
+
+        <Stack gap="xs">
+          <Label color={colors.textSoft}>Blijf veilig</Label>
+          <Display>
+            Eerst checken,{"\n"}
+            <Display color={colors.brandMuted}>dan pas klikken.</Display>
+          </Display>
+        </Stack>
+
+        <View style={styles.helpWrap}>
+          <Box style={styles.helpBackdrop} />
+          <Surface variant="inset" style={styles.helpVisual} tone="muted" padding={0}>
+            <Ionicons name="shield-checkmark" size={52} color="rgba(0, 68, 148, 0.18)" />
+          </Surface>
+          <Surface tone="glass" variant="panel" style={styles.helpCard} padding={20} gap="md">
+            <Row gap="sm">
+              <Box background={colors.primaryContainer} radius={12} width={34} height={34} align="center" justify="center">
+                <Ionicons name="bulb" size={18} color={colors.white} />
+              </Box>
+              <Title>Twijfel eerst</Title>
+            </Row>
+            <Body color={colors.textSecondary} style={{ maxWidth: 210 }}>
+              De app werkt volledig op het toestel en helpt je stap voor stap bij links, nummers en screenshots.
+            </Body>
+            <Button variant="primary" onPress={() => router.push("/link-check")}>
+              Start een controle
+            </Button>
+          </Surface>
+        </View>
+
+        <Stack gap="md">
+          <Headline>Essentiële tools</Headline>
+          <Stack gap="md">
+            <Row gap="md">
+              <ActionTile
+                icon="link-outline"
+                title="Link checken"
+                description="Plak een URL en controleer de structuur"
+                onPress={() => router.push("/link-check")}
+                style={styles.toolWide}
+              />
+              <ActionTile
+                icon="keypad-outline"
+                title="Nummer"
+                onPress={() => router.push("/number-check")}
+                compact
+                muted
+                style={styles.toolSlim}
+              />
+            </Row>
+            <Row gap="md">
+              <ActionTile
+                icon="camera-outline"
+                title="Screenshot"
+                description="Loop door een begeleide checklist"
+                onPress={() => router.push("/screenshot-check")}
+                muted
+                style={styles.toolHalf}
+              />
+              <ActionTile
+                icon="sparkles-outline"
+                title="Geklikt?"
+                description="Open noodstappen en officiële hulp"
+                onPress={() => router.push("/nood")}
+                warning
+                style={styles.toolHalf}
+              />
+            </Row>
+          </Stack>
+        </Stack>
+
+        <Stack gap="md">
+          <Row justify="space-between" align="flex-end">
+            <Headline>Recente meldingen</Headline>
+            <Label color={colors.primary}>België • Vandaag</Label>
+          </Row>
+          <Stack gap="md">
+            {alerts.slice(0, 2).map((alert) => (
+              <AlertCard key={alert.id} alert={alert} variant="brief" />
+            ))}
+          </Stack>
+        </Stack>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  content: {
+    paddingHorizontal: layout.screenPadding,
+    paddingTop: spacing.sm,
+    paddingBottom: layout.tabBarHeight + spacing.xxxl,
+    gap: spacing.xl,
+  },
+  helpWrap: {
+    minHeight: 172,
+    justifyContent: "center",
+    position: "relative",
+  },
+  helpBackdrop: {
+    position: "absolute",
+    right: 6,
+    top: 26,
+    width: 124,
+    height: 124,
+    borderRadius: radii.xl,
+    backgroundColor: "rgba(213, 227, 252, 0.45)",
+    transform: [{ rotate: "-12deg" }],
+  },
+  helpVisual: {
+    position: "absolute",
+    right: 0,
+    top: 38,
+    width: 116,
+    height: 104,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  helpCard: {
+    width: "84%",
+  },
+  toolWide: {
+    flex: 1.8,
+  },
+  toolSlim: {
+    flex: 1,
+  },
+  toolHalf: {
+    flex: 1,
+  },
+});

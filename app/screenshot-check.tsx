@@ -1,0 +1,149 @@
+import { router } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+import { Image, Pressable, StyleSheet } from "react-native";
+
+import { Button } from "../src/components/Button";
+import { FlowHeader } from "../src/components/FlowHeader";
+import { Screen } from "../src/components/Screen";
+import { Box, Row, Stack } from "../src/components/ui/Layout";
+import { Body, Label, Meta, Title } from "../src/components/ui/Typography";
+import { Surface } from "../src/components/ui/Surface";
+import { useAppState } from "../src/state/app-state";
+import { screenshotSignalDefinitions } from "../src/services/screenshot-analysis";
+import { colors, radii, spacing } from "../src/theme/tokens";
+
+export default function ScreenshotCheckScreen() {
+  const {
+    screenshotFlow,
+    pickScreenshotFromLibrary,
+    captureScreenshotWithCamera,
+    clearScreenshotSelection,
+    toggleScreenshotSignal,
+    analyzeScreenshotFlow,
+  } = useAppState();
+
+  const selectedCount = screenshotSignalDefinitions.filter(
+    (signal) => screenshotFlow.input.signalSelections[signal.id],
+  ).length;
+  const canAnalyze = !!screenshotFlow.input.asset && screenshotFlow.status !== "validating";
+
+  return (
+    <Screen
+      topSlot={<FlowHeader />}
+      eyebrow="Analyseer nu"
+      title="Controleer een screenshot"
+      description="Kies een screenshot of maak een foto. Daarna loop je handmatig door de belangrijkste phishingsignalen."
+    >
+      <Surface tone="default" variant="editorial" gap="md">
+        <Stack align="center" gap="sm">
+          <Box background={colors.secondaryContainer} radius={32} width={64} height={64} align="center" justify="center">
+            <Ionicons name="camera" size={22} color={colors.primary} />
+          </Box>
+          <Title align="center">Kies een screenshot of maak een foto</Title>
+          <Body color={colors.textSoft} align="center">
+            Deze v1 gebruikt geen OCR of AI. Jij bevestigt zelf wat je in het bericht of scherm ziet.
+          </Body>
+        </Stack>
+
+        <Stack gap="xs">
+          <Button variant="secondary" icon="image" onPress={() => void pickScreenshotFromLibrary()}>
+            Kies uit galerij
+          </Button>
+          <Button variant="ghost" icon="camera-outline" onPress={() => void captureScreenshotWithCamera()}>
+            Maak foto
+          </Button>
+        </Stack>
+
+        {screenshotFlow.error ? <Meta color={colors.danger}>{screenshotFlow.error}</Meta> : null}
+
+        {screenshotFlow.input.asset ? (
+          <Stack gap="sm" style={styles.previewBlock}>
+            <Image source={{ uri: screenshotFlow.input.asset.uri }} style={styles.preview} />
+            <Stack gap={2}>
+              <Label color={colors.textSoft}>Geselecteerd bestand</Label>
+              <Body weight="600">{screenshotFlow.input.asset.fileName}</Body>
+              <Meta color={colors.textSoft}>
+                {screenshotFlow.input.asset.width} × {screenshotFlow.input.asset.height}
+              </Meta>
+            </Stack>
+            <Button variant="ghost" onPress={clearScreenshotSelection}>
+              Verwijder selectie
+            </Button>
+          </Stack>
+        ) : null}
+      </Surface>
+
+      <Surface tone="muted" variant="panel" gap="md">
+        <Row gap="xs">
+          <Ionicons name="checkmark-done-circle-outline" size={16} color={colors.primary} />
+          <Title>Begeleide checklist</Title>
+        </Row>
+        <Meta color={colors.textSoft}>{selectedCount} van {screenshotSignalDefinitions.length} signalen aangevinkt</Meta>
+        <Stack gap="sm">
+          {screenshotSignalDefinitions.map((signal) => {
+            const active = screenshotFlow.input.signalSelections[signal.id];
+            return (
+              <Pressable
+                key={signal.id}
+                onPress={() => toggleScreenshotSignal(signal.id)}
+                style={({ pressed }) => [styles.signalCard, active && styles.signalCardActive, pressed && styles.signalCardPressed]}
+              >
+                <Row gap="sm" align="flex-start">
+                  <Ionicons
+                    name={active ? "checkmark-circle" : "ellipse-outline"}
+                    size={20}
+                    color={active ? colors.primary : colors.outline}
+                  />
+                  <Stack flex={1} gap={2}>
+                    <Body weight="600">{signal.label}</Body>
+                    <Meta color={colors.textSoft}>{signal.description}</Meta>
+                  </Stack>
+                </Row>
+              </Pressable>
+            );
+          })}
+        </Stack>
+      </Surface>
+
+      <Button
+        icon="sparkles"
+        disabled={!canAnalyze}
+        onPress={() => {
+          if (analyzeScreenshotFlow()) {
+            router.push("/result");
+          }
+        }}
+      >
+        Analyseer screenshot
+      </Button>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  previewBlock: {
+    backgroundColor: colors.surfaceContainerLow,
+    borderRadius: radii.lg,
+    paddingHorizontal: spacing.sm,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.sm,
+  },
+  preview: {
+    width: "100%",
+    height: 220,
+    borderRadius: radii.lg,
+    backgroundColor: colors.surfaceContainerHigh,
+  },
+  signalCard: {
+    backgroundColor: colors.surfaceRaised,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+  },
+  signalCardActive: {
+    backgroundColor: colors.secondaryContainer,
+  },
+  signalCardPressed: {
+    opacity: 0.85,
+  },
+});

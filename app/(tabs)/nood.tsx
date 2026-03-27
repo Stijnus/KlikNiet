@@ -1,0 +1,76 @@
+import { Ionicons } from "@expo/vector-icons";
+import * as Linking from "expo-linking";
+
+import { Button } from "../../src/components/Button";
+import { Cell } from "../../src/components/Cell";
+import { Screen } from "../../src/components/Screen";
+import { TopBar } from "../../src/components/TopBar";
+import { getEmergencyActions, getEmergencyChecklist } from "../../src/repositories/emergency";
+import { useAppState } from "../../src/state/app-state";
+import { colors } from "../../src/theme/tokens";
+import { Row, Stack } from "../../src/components/ui/Layout";
+import { Body, Meta, Title } from "../../src/components/ui/Typography";
+import { Surface } from "../../src/components/ui/Surface";
+
+export default function EmergencyScreen() {
+  const { currentResult } = useAppState();
+  const scanKind = currentResult?.kind ?? "link";
+  const risk = currentResult?.risk ?? "high_risk";
+  const checklist = getEmergencyChecklist(scanKind);
+  const actions = getEmergencyActions(risk, scanKind);
+
+  return (
+    <Screen
+      topSlot={<TopBar />}
+      eyebrow="Hulp, we openen samen"
+      title="Ik heb al geklikt"
+      description={
+        currentResult
+          ? `Je laatste ${scanKind === "phone" ? "nummercheck" : scanKind} gaf ${risk.replace("_", " ")} aan. Hieronder staan de eerstvolgende stappen.`
+          : "Rustig. Hieronder staan de veiligste eerste acties wanneer je twijfelt of al hebt gereageerd."
+      }
+    >
+      <Stack gap="md">
+        <Stack gap="sm">
+          <Title>Wat je nu meteen kunt doen</Title>
+          <Meta color={colors.textSoft}>Werk de checklist af in de volgorde hieronder.</Meta>
+        </Stack>
+
+        <Stack gap="md">
+          {checklist.map((step, index) => (
+            <Surface key={step} tone="default" variant="panel" padding="md">
+              <Row gap="md">
+                <Title color={colors.textSoft}>{index + 1}</Title>
+                <Body weight="600" style={{ flex: 1 }}>{step}</Body>
+              </Row>
+            </Surface>
+          ))}
+        </Stack>
+
+        <Stack gap="md">
+          <Title>Officiële hulpkanalen</Title>
+          <Stack gap="sm">
+            {actions.map((action) => (
+              <Button key={action.id} variant={action.variant} onPress={() => void Linking.openURL(action.href)}>
+                {action.label}
+              </Button>
+            ))}
+          </Stack>
+        </Stack>
+
+        <Surface tone="muted" variant="panel" padding="md" gap="md">
+          <Cell
+            icon="shield-outline"
+            title="Gebruik alleen kanalen die je zelf opent"
+            subtitle="Typ adressen of nummers zelf in via een officiële website, app of kaart."
+          />
+          <Cell
+            icon="notifications-outline"
+            title="Controleer meldingen op misbruik"
+            subtitle="Kijk in je bankapp, mailbox en accountbeveiliging of er onverwachte acties zijn."
+          />
+        </Surface>
+      </Stack>
+    </Screen>
+  );
+}
