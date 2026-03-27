@@ -11,6 +11,7 @@ import {
   PublicSans_700Bold,
 } from "@expo-google-fonts/public-sans";
 
+import { ErrorBoundary } from "../src/components/ErrorBoundary";
 import { AppStateProvider } from "../src/state/app-state";
 import { colors } from "../src/theme/tokens";
 
@@ -29,13 +30,15 @@ export default function RootLayout() {
 
   return (
     <AppStateProvider>
-      <StatusBar style="dark" backgroundColor={colors.background} />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: colors.background },
-        }}
-      />
+      <ErrorBoundary>
+        <StatusBar style="dark" backgroundColor={colors.background} />
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: colors.background },
+          }}
+        />
+      </ErrorBoundary>
     </AppStateProvider>
   );
 }
