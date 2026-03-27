@@ -6,9 +6,38 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#F7F9FB"
+    },
+    "ios": {
+      "bundleIdentifier": "be.klikniet.app",
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "KlikNiet gebruikt je fotobibliotheek om screenshots te controleren op phishingkenmerken. Je foto's worden nooit opgeslagen of gedeeld.",
+        "NSCameraUsageDescription": "KlikNiet gebruikt je camera om een foto te maken van een verdacht bericht of scherm. De foto wordt alleen lokaal geanalyseerd.",
+        "NSPhotoLibraryAddUsageDescription": "KlikNiet slaat nooit foto's op in je bibliotheek."
+      }
+    },
+    "android": {
+      "package": "be.klikniet.app",
+      "permissions": [
+        "READ_MEDIA_IMAGES",
+        "CAMERA"
+      ]
+    },
     "plugins": [
       "expo-router",
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "KlikNiet gebruikt je fotobibliotheek om screenshots te controleren op phishingkenmerken.",
+          "cameraPermission": "KlikNiet gebruikt je camera om een foto te maken van een verdacht bericht of scherm."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
