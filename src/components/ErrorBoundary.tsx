@@ -16,6 +16,13 @@ export class ErrorBoundary extends React.Component<PropsWithChildren, State> {
     return { hasError: true };
   }
 
+  componentDidCatch(error: Error, info: React.ErrorInfo) {
+    // Forward to crash reporter when available (Phase 2: Sentry integration)
+    if (__DEV__) {
+      console.error("[ErrorBoundary]", error, info.componentStack);
+    }
+  }
+
   reset = () => {
     this.setState({ hasError: false });
   };
