@@ -442,7 +442,7 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (!permission.granted) {
           const message = permission.canAskAgain
-            ? "KlikNiet heeft toegang nodig tot je fotobibliotheek om een screenshot te kiezen. Geef toestemming in de volgende prompt."
+            ? "KlikNiet heeft toegang nodig tot je fotobibliotheek om een screenshot te kiezen. Geef toestemming wanneer gevraagd."
             : "Toegang tot je fotobibliotheek is permanent geweigerd. Ga naar Instellingen › KlikNiet om dit te wijzigen.";
           dispatch({ type: "SET_SCREENSHOT_ERROR", error: message });
           return;
@@ -462,7 +462,7 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         const permission = await ImagePicker.requestCameraPermissionsAsync();
         if (!permission.granted) {
           const message = permission.canAskAgain
-            ? "KlikNiet heeft cameratoegang nodig om een foto te maken van een verdacht scherm. Geef toestemming in de volgende prompt."
+            ? "KlikNiet heeft cameratoegang nodig om een foto te maken van een verdacht scherm. Geef toestemming wanneer gevraagd."
             : "Cameratoegang is permanent geweigerd. Ga naar Instellingen › KlikNiet om dit te wijzigen.";
           dispatch({ type: "SET_SCREENSHOT_ERROR", error: message });
           return;

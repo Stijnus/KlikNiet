@@ -1,6 +1,7 @@
-import { router } from "expo-router";
+import { useCallback } from "react";
+import { router, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { Image, Pressable, StyleSheet } from "react-native";
+import { BackHandler, Image, Pressable, StyleSheet } from "react-native";
 
 import { Button } from "../src/components/Button";
 import { FlowHeader } from "../src/components/FlowHeader";
@@ -26,6 +27,16 @@ export default function ScreenshotCheckScreen() {
     (signal) => screenshotFlow.input.signalSelections[signal.id],
   ).length;
   const canAnalyze = !!screenshotFlow.input.asset && screenshotFlow.status !== "validating";
+
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+        router.replace("/");
+        return true;
+      });
+      return () => subscription.remove();
+    }, [])
+  );
 
   return (
     <Screen
@@ -108,8 +119,8 @@ export default function ScreenshotCheckScreen() {
       <Button
         icon="sparkles"
         disabled={!canAnalyze}
-        onPress={() => {
-          if (analyzeScreenshotFlow()) {
+        onPress={async () => {
+          if (await analyzeScreenshotFlow()) {
             router.push("/result");
           }
         }}

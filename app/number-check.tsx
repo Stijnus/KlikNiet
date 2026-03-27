@@ -1,4 +1,6 @@
-import { router } from "expo-router";
+import { useCallback } from "react";
+import { ActivityIndicator, BackHandler } from "react-native";
+import { router, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 
 import { Button } from "../src/components/Button";
@@ -20,12 +22,23 @@ const suspiciousSignals = [
 
 export default function NumberCheckScreen() {
   const { phoneFlow, setPhoneNumber, loadExamplePhoneNumber, analyzePhoneFlow } = useAppState();
-  const canAnalyze = !!phoneFlow.input.raw.trim() && phoneFlow.status !== "validating";
+  const isValidating = phoneFlow.status === "validating";
+  const canAnalyze = !!phoneFlow.input.raw.trim() && !isValidating;
+
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+        router.replace("/");
+        return true;
+      });
+      return () => subscription.remove();
+    }, [])
+  );
 
   return (
     <Screen
       topSlot={<FlowHeader />}
-      eyebrow="Analyseer nu"
+      eyebrow="Controleer nu"
       title="Controleer een telefoonnummer"
       description="Onverwachte oproepen en chatberichten gebruiken vaak vertrouwen en urgentie tegelijk."
     >
@@ -60,11 +73,14 @@ export default function NumberCheckScreen() {
           <Button variant="ghost" onPress={loadExamplePhoneNumber}>
             Gebruik voorbeeldnummer
           </Button>
+          {isValidating ? (
+            <ActivityIndicator size="small" color={colors.primary} style={{ alignSelf: "center", marginVertical: 8 }} />
+          ) : null}
           <Button
             icon="call"
             disabled={!canAnalyze}
-            onPress={() => {
-              if (analyzePhoneFlow()) {
+            onPress={async () => {
+              if (await analyzePhoneFlow()) {
                 router.push("/result");
               }
             }}

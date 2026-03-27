@@ -1,4 +1,6 @@
-import { router } from "expo-router";
+import { useCallback } from "react";
+import { ActivityIndicator, BackHandler } from "react-native";
+import { router, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 
 import { Button } from "../src/components/Button";
@@ -14,12 +16,23 @@ import { colors } from "../src/theme/tokens";
 
 export default function LinkCheckScreen() {
   const { linkFlow, setLinkInput, pasteLinkFromClipboard, loadExampleLink, analyzeLinkFlow } = useAppState();
-  const canAnalyze = !!linkFlow.input.raw.trim() && linkFlow.status !== "validating";
+  const isValidating = linkFlow.status === "validating";
+  const canAnalyze = !!linkFlow.input.raw.trim() && !isValidating;
+
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+        router.replace("/");
+        return true;
+      });
+      return () => subscription.remove();
+    }, [])
+  );
 
   return (
     <Screen
       topSlot={<FlowHeader />}
-      eyebrow="Analyseer nu"
+      eyebrow="Controleer nu"
       title="Controleer een link"
       description="Plak een URL hier. Klik niet eerst op de link. Wij beoordelen alleen de structuur van wat je invoert."
     >
@@ -57,11 +70,14 @@ export default function LinkCheckScreen() {
           <Button variant="ghost" onPress={loadExampleLink}>
             Gebruik voorbeeldlink
           </Button>
+          {isValidating ? (
+            <ActivityIndicator size="small" color={colors.primary} style={{ alignSelf: "center", marginVertical: 8 }} />
+          ) : null}
           <Button
             icon="search"
             disabled={!canAnalyze}
-            onPress={() => {
-              if (analyzeLinkFlow()) {
+            onPress={async () => {
+              if (await analyzeLinkFlow()) {
                 router.push("/result");
               }
             }}
