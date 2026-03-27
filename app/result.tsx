@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -22,22 +23,14 @@ const flowLabels = {
 export default function ResultScreen() {
   const { currentResult } = useAppState();
 
+  useEffect(() => {
+    if (!currentResult) {
+      router.replace("/");
+    }
+  }, [currentResult]);
+
   if (!currentResult) {
-    return (
-      <Screen
-        topSlot={<FlowHeader />}
-        eyebrow="Analyse"
-        title="Nog geen resultaat beschikbaar"
-        description="Voer eerst een controle uit voordat je deze resultaatpagina opent."
-      >
-        <Surface tone="default" variant="panel" gap="md">
-          <Body color={colors.textSecondary}>
-            De resultaatpagina toont alleen een afgeronde scan. Ga terug naar home en start een nieuwe controle.
-          </Body>
-          <Button onPress={() => router.replace("/")}>Terug naar home</Button>
-        </Surface>
-      </Screen>
-    );
+    return null;
   }
 
   const emergencyActions = getEmergencyActions(currentResult.risk, currentResult.kind);
