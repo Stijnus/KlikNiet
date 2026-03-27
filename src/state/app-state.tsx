@@ -61,15 +61,15 @@ type AppStateValue = {
   setLinkInput: (value: string) => void;
   pasteLinkFromClipboard: () => Promise<void>;
   loadExampleLink: () => void;
-  analyzeLinkFlow: () => boolean;
+  analyzeLinkFlow: () => Promise<boolean>;
   setPhoneNumber: (value: string) => void;
   loadExamplePhoneNumber: () => void;
-  analyzePhoneFlow: () => boolean;
+  analyzePhoneFlow: () => Promise<boolean>;
   pickScreenshotFromLibrary: () => Promise<void>;
   captureScreenshotWithCamera: () => Promise<void>;
   clearScreenshotSelection: () => void;
   toggleScreenshotSignal: (signal: ScreenshotSignalKey) => void;
-  analyzeScreenshotFlow: () => boolean;
+  analyzeScreenshotFlow: () => Promise<boolean>;
 };
 
 type AppAction =
@@ -392,42 +392,59 @@ export function AppStateProvider({ children }: PropsWithChildren) {
       setActiveKind: (kind) => dispatch({ type: "SET_ACTIVE_KIND", kind }),
       setLinkInput: (value) => dispatch({ type: "SET_LINK_RAW", value }),
       pasteLinkFromClipboard: async () => {
-        const text = await Clipboard.getStringAsync();
-        if (!text.trim()) {
-          dispatch({ type: "SET_LINK_ERROR", error: "Je klembord bevat momenteel geen link." });
-          return;
+        try {
+          const text = await Clipboard.getStringAsync();
+          if (!text.trim()) {
+            dispatch({ type: "SET_LINK_ERROR", error: "Je klembord bevat momenteel geen link." });
+            return;
+          }
+          dispatch({ type: "SET_LINK_RAW", value: text });
+        } catch {
+          dispatch({ type: "SET_LINK_ERROR", error: "Je klembord kon niet worden gelezen. Plak de link handmatig in." });
         }
-        dispatch({ type: "SET_LINK_RAW", value: text });
       },
       loadExampleLink: () => dispatch({ type: "SET_LINK_RAW", value: exampleLink }),
-      analyzeLinkFlow: () => {
+      analyzeLinkFlow: async () => {
         const prepared = prepareLinkInput(state.link.input.raw);
         if (prepared.validationError) {
           dispatch({ type: "SET_LINK_ERROR", error: prepared.validationError });
           return false;
         }
-
         dispatch({ type: "SET_LINK_VALIDATING" });
-        dispatch({ type: "SET_LINK_RESULT", result: analyzeLink(prepared) });
-        return true;
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+        try {
+          dispatch({ type: "SET_LINK_RESULT", result: analyzeLink(prepared) });
+          return true;
+        } catch {
+          dispatch({ type: "SET_LINK_ERROR", error: "Er ging iets mis bij de analyse. Probeer het opnieuw." });
+          return false;
+        }
       },
       setPhoneNumber: (value) => dispatch({ type: "SET_PHONE_RAW", value }),
       loadExamplePhoneNumber: () => dispatch({ type: "SET_PHONE_RAW", value: examplePhoneNumber }),
-      analyzePhoneFlow: () => {
+      analyzePhoneFlow: async () => {
         const prepared = preparePhoneInput(state.phone.input.raw);
         if (prepared.validationError) {
           dispatch({ type: "SET_PHONE_ERROR", error: prepared.validationError });
           return false;
         }
-
         dispatch({ type: "SET_PHONE_VALIDATING" });
-        dispatch({ type: "SET_PHONE_RESULT", result: analyzePhone(prepared) });
-        return true;
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+        try {
+          dispatch({ type: "SET_PHONE_RESULT", result: analyzePhone(prepared) });
+          return true;
+        } catch {
+          dispatch({ type: "SET_PHONE_ERROR", error: "Er ging iets mis bij de analyse. Probeer het opnieuw." });
+          return false;
+        }
       },
       pickScreenshotFromLibrary: async () => {
         const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (!permission.granted) {
-          dispatch({ type: "SET_SCREENSHOT_ERROR", error: "Toegang tot je fotobibliotheek is nodig om een screenshot te kiezen." });
+          const message = permission.canAskAgain
+            ? "KlikNiet heeft toegang nodig tot je fotobibliotheek om een screenshot te kiezen. Geef toestemming in de volgende prompt."
+            : "Toegang tot je fotobibliotheek is permanent geweigerd. Ga naar Instellingen › KlikNiet om dit te wijzigen.";
+          dispatch({ type: "SET_SCREENSHOT_ERROR", error: message });
           return;
         }
 
@@ -444,7 +461,10 @@ export function AppStateProvider({ children }: PropsWithChildren) {
       captureScreenshotWithCamera: async () => {
         const permission = await ImagePicker.requestCameraPermissionsAsync();
         if (!permission.granted) {
-          dispatch({ type: "SET_SCREENSHOT_ERROR", error: "Camera-toegang is nodig om een foto van een verdacht scherm te maken." });
+          const message = permission.canAskAgain
+            ? "KlikNiet heeft cameratoegang nodig om een foto te maken van een verdacht scherm. Geef toestemming in de volgende prompt."
+            : "Cameratoegang is permanent geweigerd. Ga naar Instellingen › KlikNiet om dit te wijzigen.";
+          dispatch({ type: "SET_SCREENSHOT_ERROR", error: message });
           return;
         }
 
@@ -459,16 +479,21 @@ export function AppStateProvider({ children }: PropsWithChildren) {
       },
       clearScreenshotSelection: () => dispatch({ type: "CLEAR_SCREENSHOT" }),
       toggleScreenshotSignal: (signal) => dispatch({ type: "TOGGLE_SCREENSHOT_SIGNAL", signal }),
-      analyzeScreenshotFlow: () => {
+      analyzeScreenshotFlow: async () => {
         const validationError = validateScreenshotInput(state.screenshot.input);
         if (validationError) {
           dispatch({ type: "SET_SCREENSHOT_ERROR", error: validationError });
           return false;
         }
-
         dispatch({ type: "SET_SCREENSHOT_VALIDATING" });
-        dispatch({ type: "SET_SCREENSHOT_RESULT", result: analyzeScreenshotChecklist(state.screenshot.input) });
-        return true;
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+        try {
+          dispatch({ type: "SET_SCREENSHOT_RESULT", result: analyzeScreenshotChecklist(state.screenshot.input) });
+          return true;
+        } catch {
+          dispatch({ type: "SET_SCREENSHOT_ERROR", error: "Er ging iets mis bij de analyse. Probeer het opnieuw." });
+          return false;
+        }
       },
     }),
     [currentResult, state.activeKind, state.lastCompletedKind, state.link, state.phone, state.screenshot],

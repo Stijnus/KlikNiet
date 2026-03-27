@@ -71,6 +71,13 @@ test("screenshot analysis stays low without selected phishing signals", () => {
   assert.equal(result.risk, "low");
 });
 
+test("link preparation accepts clipboard-pasted URLs with implicit protocol", () => {
+  const input = prepareLinkInput("belfius.be/login");
+  assert.equal(input.validationError, null);
+  assert.equal(input.hadImplicitProtocol, true);
+  assert.ok(input.normalized.startsWith("https://"));
+});
+
 test("screenshot analysis becomes high risk when critical signals stack up", () => {
   const signalSelections = createInitialScreenshotSignalSelection();
   signalSelections.credential_request = true;
