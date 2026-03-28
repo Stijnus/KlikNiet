@@ -12,6 +12,7 @@ type ButtonProps = PropsWithChildren<{
   icon?: keyof typeof Ionicons.glyphMap;
   onPress?: () => void;
   disabled?: boolean;
+  accessibilityLabel?: string;
 }>;
 
 const textColor: Record<ButtonVariant, string> = {
@@ -39,11 +40,13 @@ const variantStyles = StyleSheet.create({
   },
 });
 
-export function Button({ children, icon, onPress, variant = "primary", disabled = false }: ButtonProps) {
+export function Button({ children, icon, onPress, variant = "primary", disabled = false, accessibilityLabel }: ButtonProps) {
   return (
     <Pressable
       disabled={disabled}
       onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? (typeof children === "string" ? children : undefined)}
       accessibilityState={{ disabled }}
       style={({ pressed }) => [styles.pressable, pressed && styles.pressed, disabled && styles.disabled]}
     >

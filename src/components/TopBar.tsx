@@ -1,19 +1,24 @@
 import { StyleSheet, Text, View, Pressable } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
 
 import { colors, radii, spacing, typography } from "../theme/tokens";
 
 type TopBarProps = {
   onBack?: () => void;
+  unreadCount?: number;
 };
 
-export function TopBar({ onBack }: TopBarProps) {
+export function TopBar({ onBack, unreadCount = 0 }: TopBarProps) {
   return (
     <View style={styles.container}>
       <View style={styles.side}>
         {onBack ? (
-          <Pressable onPress={onBack} style={styles.backButton}>
+          <Pressable
+            onPress={onBack}
+            style={styles.backButton}
+            accessibilityRole="button"
+            accessibilityLabel="Terug"
+          >
             <Ionicons name="chevron-back" size={20} color={colors.primary} />
           </Pressable>
         ) : (
@@ -26,8 +31,13 @@ export function TopBar({ onBack }: TopBarProps) {
         <Text style={styles.brand}>KlikNiet</Text>
       </View>
       <View style={styles.sideRight}>
-        <Ionicons name="notifications" size={16} color={colors.primary} />
-        <View style={styles.dot} />
+        <Ionicons
+          name="notifications"
+          size={16}
+          color={colors.primary}
+          accessibilityLabel={unreadCount > 0 ? `${unreadCount} ongelezen meldingen` : "Meldingen"}
+        />
+        {unreadCount > 0 ? <View style={styles.dot} /> : null}
       </View>
     </View>
   );
