@@ -1,4 +1,3 @@
-import { forwardRef } from "react";
 import { StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -20,9 +19,9 @@ const KIND_LABELS: Record<ScanResult["kind"], string> = {
   qr: "QR-check",
 };
 
-export const ResultShareCard = forwardRef<View, Props>(({ result }, ref) => {
+export function ResultShareCard({ result }: Props) {
   return (
-    <View ref={ref} style={styles.card} collapsable={false}>
+    <View style={styles.card} collapsable={false}>
       <Row justify="space-between" align="center" style={styles.header}>
         <Row gap="xs" align="center">
           <Ionicons name="shield-checkmark" size={16} color={colors.primary} />
@@ -40,9 +39,7 @@ export const ResultShareCard = forwardRef<View, Props>(({ result }, ref) => {
       </Meta>
     </View>
   );
-});
-
-ResultShareCard.displayName = "ResultShareCard";
+}
 
 const styles = StyleSheet.create({
   card: {

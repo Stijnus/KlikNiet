@@ -30,10 +30,15 @@ export default function RootLayout() {
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
 
   useEffect(() => {
-    hasSeenOnboarding().then((seen) => {
-      setNeedsOnboarding(!seen);
-      setOnboardingReady(true);
-    });
+    hasSeenOnboarding()
+      .then((seen) => {
+        setNeedsOnboarding(!seen);
+        setOnboardingReady(true);
+      })
+      .catch(() => {
+        setNeedsOnboarding(false);
+        setOnboardingReady(true);
+      });
   }, []);
 
   if (!fontsLoaded || !onboardingReady) {
