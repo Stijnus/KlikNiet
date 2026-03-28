@@ -67,6 +67,7 @@ export default function NumberCheckScreen() {
           keyboardType="phone-pad"
           autoCapitalize="none"
           autoCorrect={false}
+          maxLength={20}
         />
 
         <Stack gap="xs">

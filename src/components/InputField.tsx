@@ -14,6 +14,7 @@ type InputFieldProps = {
   keyboardType?: "default" | "url" | "phone-pad";
   autoCapitalize?: "none" | "sentences" | "words" | "characters";
   autoCorrect?: boolean;
+  maxLength?: number;
 };
 
 export function InputField({
@@ -27,6 +28,7 @@ export function InputField({
   keyboardType = "default",
   autoCapitalize = "sentences",
   autoCorrect = true,
+  maxLength,
 }: InputFieldProps) {
   const [focused, setFocused] = useState(false);
 
@@ -44,6 +46,7 @@ export function InputField({
         keyboardType={keyboardType}
         autoCapitalize={autoCapitalize}
         autoCorrect={autoCorrect}
+        maxLength={maxLength}
         selectionColor={colors.primaryContainer}
         style={[
           styles.input,
@@ -77,7 +80,7 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   inputFocused: {
-    borderColor: "rgba(0, 68, 148, 0.4)",
+    borderColor: colors.focusRing,
     ...shadows.glow,
   },
   inputError: {

@@ -96,6 +96,7 @@ export const colors = {
   glass: withOpacity(baseColors.surfaceContainerLowest, 0.74),
   glassStrong: withOpacity(baseColors.surfaceContainerLowest, 0.88),
   glassTint: withOpacity(baseColors.secondaryContainer, 0.45),
+  focusRing: withOpacity(baseColors.primary, 0.4),
 } as const;
 
 export const gradients = {

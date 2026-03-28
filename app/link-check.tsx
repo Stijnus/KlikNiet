@@ -61,6 +61,7 @@ export default function LinkCheckScreen() {
           keyboardType="url"
           autoCapitalize="none"
           autoCorrect={false}
+          maxLength={2048}
         />
 
         <Stack gap="xs">
