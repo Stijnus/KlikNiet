@@ -16,6 +16,7 @@ import type {
   ScreenshotSignalKey,
 } from "../domain/scan";
 import { exampleLink, exampleMessage, examplePhoneNumber, exampleQrUrl } from "../repositories/examples";
+import { addScanResult } from "../repositories/scan-history";
 import { analyzeLink, prepareLinkInput } from "../services/link-analysis";
 import { analyzeMessage, prepareMessageInput } from "../services/message-analysis";
 import { analyzePhone, preparePhoneInput } from "../services/phone-analysis";
@@ -592,7 +593,9 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         dispatch({ type: "SET_LINK_VALIDATING" });
         await new Promise<void>((resolve) => setTimeout(resolve, 0));
         try {
-          dispatch({ type: "SET_LINK_RESULT", result: analyzeLink(prepared) });
+          const linkResult = analyzeLink(prepared);
+          dispatch({ type: "SET_LINK_RESULT", result: linkResult });
+          void addScanResult(linkResult);
           return true;
         } catch {
           dispatch({ type: "SET_LINK_ERROR", error: "Er ging iets mis bij de analyse. Probeer het opnieuw." });
@@ -610,7 +613,9 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         dispatch({ type: "SET_PHONE_VALIDATING" });
         await new Promise<void>((resolve) => setTimeout(resolve, 0));
         try {
-          dispatch({ type: "SET_PHONE_RESULT", result: analyzePhone(prepared) });
+          const phoneResult = analyzePhone(prepared);
+          dispatch({ type: "SET_PHONE_RESULT", result: phoneResult });
+          void addScanResult(phoneResult);
           return true;
         } catch {
           dispatch({ type: "SET_PHONE_ERROR", error: "Er ging iets mis bij de analyse. Probeer het opnieuw." });
@@ -673,7 +678,9 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         dispatch({ type: "SET_SCREENSHOT_VALIDATING" });
         await new Promise<void>((resolve) => setTimeout(resolve, 0));
         try {
-          dispatch({ type: "SET_SCREENSHOT_RESULT", result: analyzeScreenshotChecklist(state.screenshot.input) });
+          const screenshotResult = analyzeScreenshotChecklist(state.screenshot.input);
+          dispatch({ type: "SET_SCREENSHOT_RESULT", result: screenshotResult });
+          void addScanResult(screenshotResult);
           return true;
         } catch {
           dispatch({ type: "SET_SCREENSHOT_ERROR", error: "Er ging iets mis bij de analyse. Probeer het opnieuw." });
@@ -694,6 +701,7 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         try {
           const messageResult = analyzeMessage(prepared);
           dispatch({ type: "SET_MESSAGE_RESULT", result: messageResult });
+          void addScanResult(messageResult);
           return true;
         } catch {
           dispatch({ type: "SET_MESSAGE_ERROR", error: "Er ging iets mis bij de analyse. Probeer het opnieuw." });
@@ -713,6 +721,7 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         try {
           const qrResult = analyzeQr(prepared);
           dispatch({ type: "SET_QR_RESULT", result: qrResult });
+          void addScanResult(qrResult);
           return true;
         } catch {
           dispatch({ type: "SET_QR_ERROR", error: "Er ging iets mis bij de analyse. Probeer het opnieuw." });
