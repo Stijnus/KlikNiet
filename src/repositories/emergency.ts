@@ -20,6 +20,18 @@ const defaultChecklist: Record<ScanKind, string[]> = {
     "Verwijder het bericht pas nadat je het veilig hebt gemeld.",
     "Waarschuw huisgenoten of collega's als het om een lopende campagne lijkt te gaan.",
   ],
+  message: [
+    "Open links in het bericht niet opnieuw en verwijder het bericht.",
+    "Ga zelf naar de officiële website of app van de organisatie.",
+    "Wijzig wachtwoorden als je toch al gegevens hebt ingevuld.",
+    "Controleer je bank- en accountmeldingen op misbruik.",
+  ],
+  qr: [
+    "Scan de QR-code niet opnieuw en verwijder het bericht.",
+    "Ga zelf naar de officiële website of app van de organisatie.",
+    "Wijzig wachtwoorden als je toch al gegevens hebt ingevuld.",
+    "Controleer je bank- en accountmeldingen op misbruik.",
+  ],
 };
 
 const commonActions: EmergencyAction[] = [
