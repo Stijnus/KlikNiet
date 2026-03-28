@@ -6,7 +6,7 @@ import { formatTimeAgo } from "../utils/time";
 import { RiskBadge } from "./RiskBadge";
 import { Surface } from "./ui/Surface";
 import { Stack, Row } from "./ui/Layout";
-import { Typography, Title, Body, Meta } from "./ui/Typography";
+import { Title, Body, Meta } from "./ui/Typography";
 
 type AlertCardProps = {
   alert: AlertItem;
