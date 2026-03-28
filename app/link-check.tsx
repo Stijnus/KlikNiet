@@ -5,6 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 
 import { Button } from "../src/components/Button";
 import { Cell } from "../src/components/Cell";
+import { ErrorBoundary } from "../src/components/ErrorBoundary";
 import { FlowHeader } from "../src/components/FlowHeader";
 import { InputField } from "../src/components/InputField";
 import { Screen } from "../src/components/Screen";
@@ -14,7 +15,7 @@ import { Surface } from "../src/components/ui/Surface";
 import { useAppState } from "../src/state/app-state";
 import { colors } from "../src/theme/tokens";
 
-export default function LinkCheckScreen() {
+function LinkCheckScreen() {
   const { linkFlow, setLinkInput, pasteLinkFromClipboard, loadExampleLink, analyzeLinkFlow } = useAppState();
   const isValidating = linkFlow.status === "validating";
   const canAnalyze = !!linkFlow.input.raw.trim() && !isValidating;
@@ -111,5 +112,13 @@ export default function LinkCheckScreen() {
         </Surface>
       ) : null}
     </Screen>
+  );
+}
+
+export default function LinkCheckScreenWithBoundary() {
+  return (
+    <ErrorBoundary>
+      <LinkCheckScreen />
+    </ErrorBoundary>
   );
 }

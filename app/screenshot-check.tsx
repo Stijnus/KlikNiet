@@ -4,6 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { BackHandler, Image, Linking, Pressable, StyleSheet } from "react-native";
 
 import { Button } from "../src/components/Button";
+import { ErrorBoundary } from "../src/components/ErrorBoundary";
 import { FlowHeader } from "../src/components/FlowHeader";
 import { Screen } from "../src/components/Screen";
 import { Box, Row, Stack } from "../src/components/ui/Layout";
@@ -13,7 +14,7 @@ import { useAppState } from "../src/state/app-state";
 import { screenshotSignalDefinitions } from "../src/services/screenshot-analysis";
 import { colors, radii, spacing } from "../src/theme/tokens";
 
-export default function ScreenshotCheckScreen() {
+function ScreenshotCheckScreen() {
   const {
     screenshotFlow,
     pickScreenshotFromLibrary,
@@ -169,3 +170,11 @@ const styles = StyleSheet.create({
     opacity: 0.85,
   },
 });
+
+export default function ScreenshotCheckScreenWithBoundary() {
+  return (
+    <ErrorBoundary>
+      <ScreenshotCheckScreen />
+    </ErrorBoundary>
+  );
+}

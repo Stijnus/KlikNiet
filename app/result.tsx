@@ -4,6 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 
 import { Button } from "../src/components/Button";
 import { Cell } from "../src/components/Cell";
+import { ErrorBoundary } from "../src/components/ErrorBoundary";
 import { FlowHeader } from "../src/components/FlowHeader";
 import { RiskBadge } from "../src/components/RiskBadge";
 import { Screen } from "../src/components/Screen";
@@ -20,7 +21,7 @@ const flowLabels = {
   screenshot: "Screenshotcheck",
 };
 
-export default function ResultScreen() {
+function ResultScreen() {
   const { currentResult } = useAppState();
 
   useEffect(() => {
@@ -118,5 +119,13 @@ export default function ResultScreen() {
         ) : null}
       </Stack>
     </Screen>
+  );
+}
+
+export default function ResultScreenWithBoundary() {
+  return (
+    <ErrorBoundary>
+      <ResultScreen />
+    </ErrorBoundary>
   );
 }

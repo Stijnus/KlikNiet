@@ -5,6 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 
 import { Button } from "../src/components/Button";
 import { Cell } from "../src/components/Cell";
+import { ErrorBoundary } from "../src/components/ErrorBoundary";
 import { FlowHeader } from "../src/components/FlowHeader";
 import { InputField } from "../src/components/InputField";
 import { Screen } from "../src/components/Screen";
@@ -20,7 +21,7 @@ const suspiciousSignals = [
   "Vraag om codes, betalingen of identiteitsgegevens",
 ];
 
-export default function NumberCheckScreen() {
+function NumberCheckScreen() {
   const { phoneFlow, setPhoneNumber, loadExamplePhoneNumber, analyzePhoneFlow } = useAppState();
   const isValidating = phoneFlow.status === "validating";
   const canAnalyze = !!phoneFlow.input.raw.trim() && !isValidating;
@@ -110,5 +111,13 @@ export default function NumberCheckScreen() {
         </Surface>
       ) : null}
     </Screen>
+  );
+}
+
+export default function NumberCheckScreenWithBoundary() {
+  return (
+    <ErrorBoundary>
+      <NumberCheckScreen />
+    </ErrorBoundary>
   );
 }
