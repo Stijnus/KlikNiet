@@ -1,8 +1,11 @@
-import { useEffect } from "react";
-import { Share, Pressable } from "react-native";
+import { useEffect, useRef } from "react";
+import { Share, Pressable, StyleSheet } from "react-native";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import ViewShot from "react-native-view-shot";
+import * as Sharing from "expo-sharing";
+import { ResultShareCard } from "../src/components/ResultShareCard";
 
 import { Button } from "../src/components/Button";
 import { Cell } from "../src/components/Cell";
@@ -27,6 +30,19 @@ const flowLabels: Record<import("../src/domain/scan").ScanKind, string> = {
 
 function ResultScreen() {
   const { currentResult } = useAppState();
+  const cardRef = useRef<any>(null);
+
+  const handleShareCard = async () => {
+    if (!cardRef.current) return;
+    try {
+      const uri = await (cardRef.current as any).capture();
+      if (await Sharing.isAvailableAsync()) {
+        await Sharing.shareAsync(uri, { mimeType: "image/png" });
+      }
+    } catch {
+      // Sharing failed silently
+    }
+  };
 
   useEffect(() => {
     if (!currentResult) {
@@ -158,7 +174,23 @@ function ResultScreen() {
             Officiële hulpkanalen
           </Button>
         ) : null}
+        <Button
+          variant="ghost"
+          icon="image-outline"
+          onPress={() => void handleShareCard()}
+        >
+          Deel als afbeelding
+        </Button>
       </Stack>
+
+      {/* Off-screen capture target */}
+      <ViewShot
+        ref={cardRef}
+        options={{ format: "png", quality: 1 }}
+        style={styles.offscreen}
+      >
+        <ResultShareCard result={currentResult} />
+      </ViewShot>
     </Screen>
   );
 }
@@ -170,3 +202,11 @@ export default function ResultScreenWithBoundary() {
     </ErrorBoundary>
   );
 }
+
+const styles = StyleSheet.create({
+  offscreen: {
+    position: "absolute",
+    top: -9999,
+    left: 0,
+  },
+});
