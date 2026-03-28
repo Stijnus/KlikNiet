@@ -4,7 +4,10 @@ import * as ImagePicker from "expo-image-picker";
 
 import type {
   LinkScanInput,
+  MessageScanInput,
+  MessageSource,
   PhoneScanInput,
+  QrScanInput,
   ScanKind,
   ScanResult,
   ScanStatus,
@@ -12,14 +15,16 @@ import type {
   ScreenshotScanInput,
   ScreenshotSignalKey,
 } from "../domain/scan";
-import { exampleLink, examplePhoneNumber } from "../repositories/examples";
+import { exampleLink, exampleMessage, examplePhoneNumber, exampleQrUrl } from "../repositories/examples";
 import { analyzeLink, prepareLinkInput } from "../services/link-analysis";
+import { analyzeMessage, prepareMessageInput } from "../services/message-analysis";
 import { analyzePhone, preparePhoneInput } from "../services/phone-analysis";
 import {
   analyzeScreenshotChecklist,
   createInitialScreenshotSignalSelection,
   validateScreenshotInput,
 } from "../services/screenshot-analysis";
+import { analyzeQr, prepareQrInput } from "../services/qr-analysis";
 
 type LinkFlowState = {
   status: ScanStatus;
@@ -43,12 +48,28 @@ type ScreenshotFlowState = {
   permissionDeniedPermanently: boolean;
 };
 
+type MessageFlowState = {
+  status: ScanStatus;
+  input: MessageScanInput;
+  error: string | null;
+  result: ScanResult | null;
+};
+
+type QrFlowState = {
+  status: ScanStatus;
+  input: QrScanInput;
+  error: string | null;
+  result: ScanResult | null;
+};
+
 type AppState = {
   activeKind: ScanKind;
   lastCompletedKind: ScanKind | null;
   link: LinkFlowState;
   phone: PhoneFlowState;
   screenshot: ScreenshotFlowState;
+  message: MessageFlowState;
+  qr: QrFlowState;
 };
 
 type AppStateValue = {
@@ -58,6 +79,8 @@ type AppStateValue = {
   linkFlow: LinkFlowState;
   phoneFlow: PhoneFlowState;
   screenshotFlow: ScreenshotFlowState;
+  messageFlow: MessageFlowState;
+  qrFlow: QrFlowState;
   setActiveKind: (kind: ScanKind) => void;
   setLinkInput: (value: string) => void;
   pasteLinkFromClipboard: () => Promise<void>;
@@ -71,6 +94,14 @@ type AppStateValue = {
   clearScreenshotSelection: () => void;
   toggleScreenshotSignal: (signal: ScreenshotSignalKey) => void;
   analyzeScreenshotFlow: () => Promise<boolean>;
+  setMessageInput: (value: string) => void;
+  setMessageSource: (source: MessageSource) => void;
+  loadExampleMessage: () => void;
+  analyzeMessageFlow: () => Promise<boolean>;
+  setQrInput: (value: string) => void;
+  loadExampleQrUrl: () => void;
+  analyzeQrFlow: () => Promise<boolean>;
+  clearQr: () => void;
 };
 
 type AppAction =
@@ -89,7 +120,17 @@ type AppAction =
   | { type: "CLEAR_SCREENSHOT" }
   | { type: "TOGGLE_SCREENSHOT_SIGNAL"; signal: ScreenshotSignalKey }
   | { type: "SET_SCREENSHOT_RESULT"; result: ScanResult }
-  | { type: "SET_SCREENSHOT_PERMISSION_DENIED_PERMANENTLY" };
+  | { type: "SET_SCREENSHOT_PERMISSION_DENIED_PERMANENTLY" }
+  | { type: "SET_MESSAGE_RAW"; value: string }
+  | { type: "SET_MESSAGE_SOURCE"; source: MessageSource }
+  | { type: "SET_MESSAGE_ERROR"; error: string | null }
+  | { type: "SET_MESSAGE_VALIDATING" }
+  | { type: "SET_MESSAGE_RESULT"; result: ScanResult }
+  | { type: "SET_QR_RAW"; value: string }
+  | { type: "SET_QR_ERROR"; error: string | null }
+  | { type: "SET_QR_VALIDATING" }
+  | { type: "SET_QR_RESULT"; result: ScanResult }
+  | { type: "CLEAR_QR" };
 
 const AppStateContext = createContext<AppStateValue | null>(null);
 
@@ -120,6 +161,24 @@ function createEmptyScreenshotInput(): ScreenshotScanInput {
   return {
     asset: null,
     signalSelections: createInitialScreenshotSignalSelection(),
+    validationError: null,
+  };
+}
+
+function createEmptyMessageInput(): MessageScanInput {
+  return {
+    raw: "",
+    source: "sms",
+    extractedLinks: [],
+    validationError: null,
+  };
+}
+
+function createEmptyQrInput(): QrScanInput {
+  return {
+    raw: "",
+    decodedUrl: null,
+    contentType: "other",
     validationError: null,
   };
 }
@@ -177,6 +236,18 @@ const initialState: AppState = {
     error: null,
     result: null,
     permissionDeniedPermanently: false,
+  },
+  message: {
+    status: "idle",
+    input: createEmptyMessageInput(),
+    error: null,
+    result: null,
+  },
+  qr: {
+    status: "idle",
+    input: createEmptyQrInput(),
+    error: null,
+    result: null,
   },
 };
 
@@ -378,6 +449,94 @@ function reducer(state: AppState, action: AppAction): AppState {
           permissionDeniedPermanently: true,
         },
       };
+    case "SET_MESSAGE_RAW": {
+      const source = state.message.input.source;
+      const prepared = action.value.trim()
+        ? prepareMessageInput(action.value, source)
+        : createEmptyMessageInput();
+      return {
+        ...state,
+        activeKind: "message",
+        message: {
+          status: getDraftStatus(action.value, prepared.validationError),
+          input: { ...prepared, validationError: null },
+          error: null,
+          result: null,
+        },
+      };
+    }
+    case "SET_MESSAGE_SOURCE":
+      return {
+        ...state,
+        message: {
+          ...state.message,
+          input: { ...state.message.input, source: action.source },
+        },
+      };
+    case "SET_MESSAGE_ERROR":
+      return {
+        ...state,
+        message: {
+          ...state.message,
+          status: action.error ? "error" : state.message.status,
+          error: action.error,
+        },
+      };
+    case "SET_MESSAGE_VALIDATING":
+      return {
+        ...state,
+        activeKind: "message",
+        message: { ...state.message, status: "validating", error: null },
+      };
+    case "SET_MESSAGE_RESULT":
+      return {
+        ...state,
+        activeKind: "message",
+        lastCompletedKind: "message",
+        message: { ...state.message, status: "result", error: null, result: action.result },
+      };
+    case "SET_QR_RAW": {
+      const prepared = action.value.trim()
+        ? prepareQrInput(action.value)
+        : createEmptyQrInput();
+      return {
+        ...state,
+        activeKind: "qr",
+        qr: {
+          status: getDraftStatus(action.value, prepared.validationError),
+          input: { ...prepared, validationError: null },
+          error: null,
+          result: null,
+        },
+      };
+    }
+    case "SET_QR_ERROR":
+      return {
+        ...state,
+        qr: {
+          ...state.qr,
+          status: action.error ? "error" : state.qr.status,
+          error: action.error,
+        },
+      };
+    case "SET_QR_VALIDATING":
+      return {
+        ...state,
+        activeKind: "qr",
+        qr: { ...state.qr, status: "validating", error: null },
+      };
+    case "SET_QR_RESULT":
+      return {
+        ...state,
+        activeKind: "qr",
+        lastCompletedKind: "qr",
+        qr: { ...state.qr, status: "result", error: null, result: action.result },
+      };
+    case "CLEAR_QR":
+      return {
+        ...state,
+        qr: { status: "idle", input: createEmptyQrInput(), error: null, result: null },
+      };
     default:
       return state;
   }
@@ -393,7 +552,11 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         ? state.phone.result
         : state.lastCompletedKind === "screenshot"
           ? state.screenshot.result
-          : null;
+          : state.lastCompletedKind === "message"
+            ? state.message.result
+            : state.lastCompletedKind === "qr"
+              ? state.qr.result
+              : null;
 
   const value = useMemo<AppStateValue>(
     () => ({
@@ -403,6 +566,8 @@ export function AppStateProvider({ children }: PropsWithChildren) {
       linkFlow: state.link,
       phoneFlow: state.phone,
       screenshotFlow: state.screenshot,
+      messageFlow: state.message,
+      qrFlow: state.qr,
       setActiveKind: (kind) => dispatch({ type: "SET_ACTIVE_KIND", kind }),
       setLinkInput: (value) => dispatch({ type: "SET_LINK_RAW", value }),
       pasteLinkFromClipboard: async () => {
@@ -515,8 +680,48 @@ export function AppStateProvider({ children }: PropsWithChildren) {
           return false;
         }
       },
+      setMessageInput: (value) => dispatch({ type: "SET_MESSAGE_RAW", value }),
+      setMessageSource: (source) => dispatch({ type: "SET_MESSAGE_SOURCE", source }),
+      loadExampleMessage: () => dispatch({ type: "SET_MESSAGE_RAW", value: exampleMessage }),
+      analyzeMessageFlow: async () => {
+        const prepared = prepareMessageInput(state.message.input.raw, state.message.input.source);
+        if (prepared.validationError) {
+          dispatch({ type: "SET_MESSAGE_ERROR", error: prepared.validationError });
+          return false;
+        }
+        dispatch({ type: "SET_MESSAGE_VALIDATING" });
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+        try {
+          const messageResult = analyzeMessage(prepared);
+          dispatch({ type: "SET_MESSAGE_RESULT", result: messageResult });
+          return true;
+        } catch {
+          dispatch({ type: "SET_MESSAGE_ERROR", error: "Er ging iets mis bij de analyse. Probeer het opnieuw." });
+          return false;
+        }
+      },
+      setQrInput: (value) => dispatch({ type: "SET_QR_RAW", value }),
+      loadExampleQrUrl: () => dispatch({ type: "SET_QR_RAW", value: exampleQrUrl }),
+      analyzeQrFlow: async () => {
+        const prepared = prepareQrInput(state.qr.input.raw);
+        if (prepared.validationError) {
+          dispatch({ type: "SET_QR_ERROR", error: prepared.validationError });
+          return false;
+        }
+        dispatch({ type: "SET_QR_VALIDATING" });
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+        try {
+          const qrResult = analyzeQr(prepared);
+          dispatch({ type: "SET_QR_RESULT", result: qrResult });
+          return true;
+        } catch {
+          dispatch({ type: "SET_QR_ERROR", error: "Er ging iets mis bij de analyse. Probeer het opnieuw." });
+          return false;
+        }
+      },
+      clearQr: () => dispatch({ type: "CLEAR_QR" }),
     }),
-    [currentResult, state.activeKind, state.lastCompletedKind, state.link, state.phone, state.screenshot],
+    [currentResult, state.activeKind, state.lastCompletedKind, state.link, state.phone, state.screenshot, state.message, state.qr],
   );
 
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;
