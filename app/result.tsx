@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
 
 import { Button } from "../src/components/Button";
 import { Cell } from "../src/components/Cell";
@@ -29,6 +30,17 @@ function ResultScreen() {
   useEffect(() => {
     if (!currentResult) {
       router.replace("/");
+    }
+  }, [currentResult]);
+
+  useEffect(() => {
+    if (!currentResult) return;
+    if (currentResult.risk === "high_risk") {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    } else if (currentResult.risk === "suspicious") {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    } else {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     }
   }, [currentResult]);
 
