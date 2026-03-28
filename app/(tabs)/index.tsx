@@ -74,6 +74,26 @@ export default function HomeScreen() {
             </Row>
             <Row gap="md">
               <ActionTile
+                icon="chatbubble-outline"
+                title="Bericht"
+                description="Analyseer een SMS of chat"
+                onPress={() => router.push("/message-check")}
+                accessibilityLabel="Bericht checken: analyseer een verdacht SMS of chatbericht"
+                muted
+                style={styles.toolHalf}
+              />
+              <ActionTile
+                icon="qr-code-outline"
+                title="QR-code"
+                description="Scan of plak QR-inhoud"
+                onPress={() => router.push("/qr-check")}
+                accessibilityLabel="QR-code checken: scan of analyseer een verdachte QR-code"
+                muted
+                style={styles.toolHalf}
+              />
+            </Row>
+            <Row gap="md">
+              <ActionTile
                 icon="camera-outline"
                 title="Screenshot"
                 description="Loop door een begeleide checklist"
