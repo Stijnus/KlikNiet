@@ -80,7 +80,7 @@ export default function SettingsScreen() {
         <SettingsRow
           icon="time-outline"
           title="Mijn controles"
-          subtitle="Bekijk je scan-geschiedenis"
+          subtitle="Bekijk je scangeschiedenis"
           onPress={() => router.push("/history")}
         />
         <SettingsRow

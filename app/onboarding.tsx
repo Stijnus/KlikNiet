@@ -37,7 +37,7 @@ const SLIDES: Slide[] = [
   {
     id: "tools",
     icon: "grid-outline",
-    eyebrow: "5 checktools",
+    eyebrow: "5 controlemiddelen",
     headline: "Controleer links, berichten en QR-codes",
     body: "Plak een URL, telefoonnummer of berichttekst — of scan een QR-code. KlikNiet analyseert de inhoud op veertien phishingpatronen.",
   },

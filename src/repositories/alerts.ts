@@ -5,8 +5,8 @@ const now = Date.now();
 const alerts: AlertItem[] = [
   {
     id: "banking-copycat",
-    title: "Bankmail golf",
-    summary: 'Valse "account geblokkeerd"-mails richten zich opnieuw op klanten van Belgische banken. Log nooit in via links uit een bericht.',
+    title: "Golf van bankmails",
+    summary: 'Valse "account geblokkeerd"-berichten richten zich opnieuw op klanten van Belgische banken. Log nooit in via een link uit een bericht.',
     tag: "Banken",
     risk: "high_risk",
     createdAt: new Date(now - 2 * 3_600_000).toISOString(),

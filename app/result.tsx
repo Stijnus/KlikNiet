@@ -21,11 +21,11 @@ import { Body, Headline, Meta, Title } from "../src/components/ui/Typography";
 import { Surface } from "../src/components/ui/Surface";
 
 const flowLabels: Record<import("../src/domain/scan").ScanKind, string> = {
-  link: "Linkscan",
-  phone: "Nummercheck",
-  screenshot: "Screenshotcheck",
-  message: "Berichtcheck",
-  qr: "QR-check",
+  link: "Linkcontrole",
+  phone: "Nummercontrole",
+  screenshot: "Schermafbeelding",
+  message: "Berichtcontrole",
+  qr: "QR-controle",
 };
 
 function ResultScreen() {
@@ -85,7 +85,7 @@ function ResultScreen() {
     <Screen
       topSlot={<FlowHeader />}
       eyebrow="Analyse voltooid"
-      title="Resultaat van de scan"
+      title="Resultaat van de controle"
       description="Gebruik het resultaat als veiligheidscheck, niet als juridisch of forensisch oordeel."
       headerRight={
         <Pressable
@@ -161,13 +161,13 @@ function ResultScreen() {
       <Stack gap="xs">
         {requiresEmergency ? (
           <Button variant={currentResult.risk === "high_risk" ? "danger" : "primary"} onPress={() => router.push("/nood")}>
-            Open noodstappen
+            Bekijk noodstappen
           </Button>
         ) : (
           <Button onPress={() => router.replace("/")}>Terug naar home</Button>
         )}
         <Button variant="secondary" onPress={() => router.replace("/")}>
-          Scan iets anders
+          Controleer iets anders
         </Button>
         {emergencyActions.length > 0 ? (
           <Button variant="ghost" onPress={() => router.push("/nood")}>
