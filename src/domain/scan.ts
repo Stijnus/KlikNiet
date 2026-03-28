@@ -1,6 +1,7 @@
 import type { RiskLevel } from "./risk";
 
-export type ScanKind = "link" | "phone" | "screenshot";
+export type ScanKind = "link" | "phone" | "screenshot" | "message" | "qr";
+export type MessageSource = "sms" | "whatsapp" | "email" | "messenger" | "other";
 export type ScanStatus = "idle" | "input" | "validating" | "ready" | "result" | "error";
 
 export interface ScanReason {
@@ -84,6 +85,20 @@ export type ScreenshotSignalSelection = Record<ScreenshotSignalKey, boolean>;
 export interface ScreenshotScanInput {
   asset: ScreenshotAsset | null;
   signalSelections: ScreenshotSignalSelection;
+  validationError: string | null;
+}
+
+export interface MessageScanInput {
+  raw: string;
+  source: MessageSource;
+  extractedLinks: LinkScanInput[];
+  validationError: string | null;
+}
+
+export interface QrScanInput {
+  raw: string;
+  decodedUrl: LinkScanInput | null;
+  contentType: "url" | "text" | "wifi" | "vcard" | "other";
   validationError: string | null;
 }
 
