@@ -9,7 +9,13 @@
       "Bash(git commit:*)",
       "Bash(node -e \"const tokens = require\\(''./src/theme/tokens.ts''\\); console.log\\(''Colors:'', Object.keys\\(require\\(''./src/theme/tokens.ts''\\).colors\\).filter\\(k => [''background'', ''text'', ''textSecondary'', ''secondaryContainer'', ''primary''].includes\\(k\\)\\)\\); console.log\\(''Spacing:'', Object.keys\\(require\\(''./src/theme/tokens.ts''\\).spacing\\).filter\\(k => [''xl'', ''lg'', ''sm''].includes\\(k\\)\\)\\); console.log\\(''Radii:'', Object.keys\\(require\\(''./src/theme/tokens.ts''\\).radii\\).filter\\(k => k === ''xl''\\)\\); console.log\\(''Typography:'', Object.keys\\(require\\(''./src/theme/tokens.ts''\\).typography\\).filter\\(k => [''screenTitle'', ''body'', ''button''].includes\\(k\\)\\)\\);\")",
       "Bash(npm test:*)",
-      "Bash(git -C C:/Github/KlikNiet diff c42a76a7b64d33f568ad86f39b4861b776580f41..7a4b9e4e4fb35c5e66cbec024a60d7581d0c1705 -- app/result.tsx src/state/app-state.tsx src/services/analysis.test.ts app/_layout.tsx src/components/ErrorBoundary.tsx)"
+      "Bash(git -C C:/Github/KlikNiet diff c42a76a7b64d33f568ad86f39b4861b776580f41..7a4b9e4e4fb35c5e66cbec024a60d7581d0c1705 -- app/result.tsx src/state/app-state.tsx src/services/analysis.test.ts app/_layout.tsx src/components/ErrorBoundary.tsx)",
+      "Bash(ls c:/Github/KlikNiet/app/\\\\\\(tabs\\\\\\)/)",
+      "Bash(python -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\(d[''''expo''''].get\\(''''version'''',''''?''''\\), d[''''expo''''].get\\(''''buildNumber'''',''''''''\\)\\)\")",
+      "Bash(node -e \"const d=require\\(''''./app.json''''\\); console.log\\(d.expo.version\\)\")",
+      "Bash(npm install:*)",
+      "Bash(grep -c '\"\"id\"\":' app/faq.tsx)",
+      "Bash(npx expo:*)"
     ]
   }
 }
