@@ -155,3 +155,36 @@ test("message analysis stacks multiple signals to high_risk", () => {
   const result = analyzeMessage(input);
   assert.equal(result.risk, "high_risk");
 });
+
+import { analyzeQr, prepareQrInput } from "./qr-analysis";
+
+// --- QR analysis ---
+
+test("qr analysis delegates URL QR to link analysis and returns qr kind", () => {
+  const input = prepareQrInput("https://bit.ly/suspicious-qr");
+  assert.equal(input.contentType, "url");
+  const result = analyzeQr(input);
+  assert.equal(result.kind, "qr");
+  assert.ok(result.risk === "suspicious" || result.risk === "high_risk");
+});
+
+test("qr analysis returns low risk informational result for wifi QR", () => {
+  const input = prepareQrInput("WIFI:S:MyNetwork;T:WPA;P:password123;;");
+  assert.equal(input.contentType, "wifi");
+  const result = analyzeQr(input);
+  assert.equal(result.risk, "low");
+  assert.equal(result.kind, "qr");
+});
+
+test("qr analysis rejects empty content", () => {
+  const input = prepareQrInput("");
+  assert.ok(input.validationError);
+});
+
+test("qr analysis returns suspicious for URL QR with unreadable link", () => {
+  const input = prepareQrInput("https://bad url with spaces");
+  assert.equal(input.contentType, "url");
+  assert.ok(input.decodedUrl?.validationError);
+  const result = analyzeQr(input);
+  assert.equal(result.risk, "suspicious");
+});
