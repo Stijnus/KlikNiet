@@ -2,6 +2,7 @@ import { StyleSheet, View } from "react-native";
 
 import type { AlertItem } from "../domain/scan";
 import { colors, spacing, typography } from "../theme/tokens";
+import { formatTimeAgo } from "../utils/time";
 import { RiskBadge } from "./RiskBadge";
 import { Surface } from "./ui/Surface";
 import { Stack, Row } from "./ui/Layout";
@@ -26,7 +27,7 @@ export function AlertCard({ alert, variant = "brief" }: AlertCardProps) {
     >
       <Row justify="space-between">
         <RiskBadge risk={alert.risk} />
-        <Meta color={colors.textSoft}>{alert.timeAgo}</Meta>
+        <Meta color={colors.textSoft}>{formatTimeAgo(alert.createdAt)}</Meta>
       </Row>
 
       <Stack gap="xs">

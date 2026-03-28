@@ -108,7 +108,7 @@ export interface AlertItem {
   summary: string;
   tag: string;
   risk: RiskLevel;
-  timeAgo: string;
+  createdAt: string;
   source: string;
 }
 

@@ -8,6 +8,7 @@ import {
   createInitialScreenshotSignalSelection,
   validateScreenshotInput,
 } from "./screenshot-analysis";
+import { formatTimeAgo } from "../utils/time";
 
 test("link analysis marks official Belgian HTTPS domains as low risk", () => {
   const result = analyzeLink(prepareLinkInput("https://www.kbc.be/login"));
@@ -187,4 +188,35 @@ test("qr analysis returns suspicious for URL QR with unreadable link", () => {
   assert.ok(input.decodedUrl?.validationError);
   const result = analyzeQr(input);
   assert.equal(result.risk, "suspicious");
+});
+
+// --- formatTimeAgo ---
+
+test("formatTimeAgo returns 'zojuist' for dates less than 60 seconds ago", () => {
+  const now = Date.now();
+  assert.equal(formatTimeAgo(new Date(now - 30_000).toISOString(), now), "zojuist");
+});
+
+test("formatTimeAgo returns Dutch minutes for 1-59 minutes ago", () => {
+  const now = Date.now();
+  assert.equal(formatTimeAgo(new Date(now - 10 * 60_000).toISOString(), now), "10 minuten geleden");
+  assert.equal(formatTimeAgo(new Date(now - 1 * 60_000).toISOString(), now), "1 minuut geleden");
+});
+
+test("formatTimeAgo returns Dutch hours for 1-23 hours ago", () => {
+  const now = Date.now();
+  assert.equal(formatTimeAgo(new Date(now - 3 * 3_600_000).toISOString(), now), "3 uur geleden");
+  assert.equal(formatTimeAgo(new Date(now - 1 * 3_600_000).toISOString(), now), "1 uur geleden");
+});
+
+test("formatTimeAgo returns Dutch days for 1-6 days ago", () => {
+  const now = Date.now();
+  assert.equal(formatTimeAgo(new Date(now - 2 * 86_400_000).toISOString(), now), "2 dagen geleden");
+  assert.equal(formatTimeAgo(new Date(now - 1 * 86_400_000).toISOString(), now), "1 dag geleden");
+});
+
+test("formatTimeAgo returns Dutch weeks for 7+ days ago", () => {
+  const now = Date.now();
+  assert.equal(formatTimeAgo(new Date(now - 7 * 86_400_000).toISOString(), now), "1 week geleden");
+  assert.equal(formatTimeAgo(new Date(now - 14 * 86_400_000).toISOString(), now), "2 weken geleden");
 });
