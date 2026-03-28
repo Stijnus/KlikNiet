@@ -40,6 +40,7 @@ type ScreenshotFlowState = {
   input: ScreenshotScanInput;
   error: string | null;
   result: ScanResult | null;
+  permissionDeniedPermanently: boolean;
 };
 
 type AppState = {
@@ -87,7 +88,8 @@ type AppAction =
   | { type: "SET_SCREENSHOT_ASSET"; asset: ScreenshotAsset }
   | { type: "CLEAR_SCREENSHOT" }
   | { type: "TOGGLE_SCREENSHOT_SIGNAL"; signal: ScreenshotSignalKey }
-  | { type: "SET_SCREENSHOT_RESULT"; result: ScanResult };
+  | { type: "SET_SCREENSHOT_RESULT"; result: ScanResult }
+  | { type: "SET_SCREENSHOT_PERMISSION_DENIED_PERMANENTLY" };
 
 const AppStateContext = createContext<AppStateValue | null>(null);
 
@@ -174,6 +176,7 @@ const initialState: AppState = {
     input: createEmptyScreenshotInput(),
     error: null,
     result: null,
+    permissionDeniedPermanently: false,
   },
 };
 
@@ -320,6 +323,7 @@ function reducer(state: AppState, action: AppAction): AppState {
           input,
           error: null,
           result: null,
+          permissionDeniedPermanently: false,
         },
       };
     }
@@ -331,6 +335,7 @@ function reducer(state: AppState, action: AppAction): AppState {
           input: createEmptyScreenshotInput(),
           error: null,
           result: null,
+          permissionDeniedPermanently: false,
         },
       };
     case "TOGGLE_SCREENSHOT_SIGNAL": {
@@ -349,6 +354,7 @@ function reducer(state: AppState, action: AppAction): AppState {
           input,
           error: null,
           result: null,
+          permissionDeniedPermanently: state.screenshot.permissionDeniedPermanently,
         },
       };
     }
@@ -362,6 +368,14 @@ function reducer(state: AppState, action: AppAction): AppState {
           status: "result",
           error: null,
           result: action.result,
+        },
+      };
+    case "SET_SCREENSHOT_PERMISSION_DENIED_PERMANENTLY":
+      return {
+        ...state,
+        screenshot: {
+          ...state.screenshot,
+          permissionDeniedPermanently: true,
         },
       };
     default:
@@ -443,8 +457,11 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         if (!permission.granted) {
           const message = permission.canAskAgain
             ? "KlikNiet heeft toegang nodig tot je fotobibliotheek om een screenshot te kiezen. Geef toestemming wanneer gevraagd."
-            : "Toegang tot je fotobibliotheek is permanent geweigerd. Ga naar Instellingen › KlikNiet om dit te wijzigen.";
+            : "Toegang tot je fotobibliotheek is permanent geweigerd. Tik op 'Open Instellingen' om dit te wijzigen.";
           dispatch({ type: "SET_SCREENSHOT_ERROR", error: message });
+          if (!permission.canAskAgain) {
+            dispatch({ type: "SET_SCREENSHOT_PERMISSION_DENIED_PERMANENTLY" });
+          }
           return;
         }
 
@@ -463,8 +480,11 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         if (!permission.granted) {
           const message = permission.canAskAgain
             ? "KlikNiet heeft cameratoegang nodig om een foto te maken van een verdacht scherm. Geef toestemming wanneer gevraagd."
-            : "Cameratoegang is permanent geweigerd. Ga naar Instellingen › KlikNiet om dit te wijzigen.";
+            : "Cameratoegang is permanent geweigerd. Tik op 'Open Instellingen' om dit te wijzigen.";
           dispatch({ type: "SET_SCREENSHOT_ERROR", error: message });
+          if (!permission.canAskAgain) {
+            dispatch({ type: "SET_SCREENSHOT_PERMISSION_DENIED_PERMANENTLY" });
+          }
           return;
         }
 

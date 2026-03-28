@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { router, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { BackHandler, Image, Pressable, StyleSheet } from "react-native";
+import { BackHandler, Image, Linking, Pressable, StyleSheet } from "react-native";
 
 import { Button } from "../src/components/Button";
 import { FlowHeader } from "../src/components/FlowHeader";
@@ -66,6 +66,17 @@ export default function ScreenshotCheckScreen() {
         </Stack>
 
         {screenshotFlow.error ? <Meta color={colors.danger}>{screenshotFlow.error}</Meta> : null}
+
+        {screenshotFlow.permissionDeniedPermanently ? (
+          <Button
+            variant="secondary"
+            icon="settings-outline"
+            onPress={() => void Linking.openSettings()}
+            accessibilityLabel="Open Instellingen om toestemming te geven"
+          >
+            Open Instellingen
+          </Button>
+        ) : null}
 
         {screenshotFlow.input.asset ? (
           <Stack gap="sm" style={styles.previewBlock}>
