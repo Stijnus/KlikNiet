@@ -14,6 +14,7 @@ interface ActionTileProps {
   compact?: boolean;
   muted?: boolean;
   warning?: boolean;
+  accessibilityLabel: string;
 }
 
 export const ActionTile: React.FC<ActionTileProps> = ({
@@ -25,10 +26,13 @@ export const ActionTile: React.FC<ActionTileProps> = ({
   compact = false,
   muted = false,
   warning = false,
+  accessibilityLabel,
 }) => {
   return (
     <Pressable
       onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       style={({ pressed }) => [
         styles.tile,
         muted && styles.tileMuted,
@@ -48,7 +52,7 @@ export const ActionTile: React.FC<ActionTileProps> = ({
         {title}
       </Title>
       {description ? (
-        <Meta color={warning ? "rgba(146, 0, 40, 0.65)" : colors.textSoft} align={compact ? "center" : "left"} style={styles.description}>
+        <Meta color={warning ? colors.suspiciousMuted : colors.textSoft} align={compact ? "center" : "left"} style={styles.description}>
           {description}
         </Meta>
       ) : null}
@@ -68,7 +72,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceContainerLow,
   },
   tileWarning: {
-    backgroundColor: "rgba(146, 0, 40, 0.05)",
+    backgroundColor: colors.suspiciousTint,
   },
   tileCompact: {
     alignItems: "center",
