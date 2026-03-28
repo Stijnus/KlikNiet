@@ -39,7 +39,7 @@ export default function TabLayout() {
           right: spacing.lg,
           bottom: spacing.lg,
           height: 64,
-          backgroundColor: "rgba(255, 255, 255, 0.88)",
+          backgroundColor: colors.glassStrong,
           borderTopWidth: 0,
           borderRadius: radii.xxl,
           ...shadows.soft,
