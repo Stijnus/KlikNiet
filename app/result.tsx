@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { Share, Pressable } from "react-native";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
@@ -48,6 +49,19 @@ function ResultScreen() {
     return null;
   }
 
+  const RISK_LABELS: Record<string, string> = {
+    low: "Laag risico",
+    caution: "Let op",
+    suspicious: "Verdacht",
+    high_risk: "Hoog risico",
+  };
+
+  const handleShare = async () => {
+    await Share.share({
+      message: `${RISK_LABELS[currentResult.risk] ?? currentResult.risk}: ${currentResult.headline}\n\n${currentResult.summary}\n\nGecontroleerd met KlikNiet — bescherm jezelf tegen phishing.`,
+    });
+  };
+
   const emergencyActions = getEmergencyActions(currentResult.risk, currentResult.kind);
   const requiresEmergency = currentResult.risk === "high_risk" || currentResult.risk === "suspicious";
 
@@ -57,6 +71,16 @@ function ResultScreen() {
       eyebrow="Analyse voltooid"
       title="Resultaat van de scan"
       description="Gebruik het resultaat als veiligheidscheck, niet als juridisch of forensisch oordeel."
+      headerRight={
+        <Pressable
+          onPress={() => void handleShare()}
+          accessibilityRole="button"
+          accessibilityLabel="Resultaat delen"
+          style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+        >
+          <Ionicons name="share-outline" size={22} color={colors.primary} />
+        </Pressable>
+      }
     >
       <Surface tone={requiresEmergency ? "critical" : "tint"} variant="hero" gap="md">
         <Row justify="space-between" align="center">
