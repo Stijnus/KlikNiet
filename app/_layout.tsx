@@ -1,4 +1,4 @@
-import { Redirect, Stack } from "expo-router";
+import { Stack, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { useFonts } from "expo-font";
@@ -14,11 +14,16 @@ import {
 
 import { ErrorBoundary } from "../src/components/ErrorBoundary";
 import { AppStateProvider } from "../src/state/app-state";
-import { hasSeenOnboarding } from "../src/repositories/onboarding";
+import {
+  hasSeenOnboarding,
+  subscribeToOnboarding,
+} from "../src/repositories/onboarding";
 import { colors } from "../src/theme/tokens";
 
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts({
+  const router = useRouter();
+  const segments = useSegments();
+  const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
     Inter_500Medium,
     Inter_600SemiBold,
@@ -30,6 +35,11 @@ export default function RootLayout() {
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
 
   useEffect(() => {
+    const unsubscribe = subscribeToOnboarding((seen) => {
+      setNeedsOnboarding(!seen);
+      setOnboardingReady(true);
+    });
+
     hasSeenOnboarding()
       .then((seen) => {
         setNeedsOnboarding(!seen);
@@ -39,14 +49,29 @@ export default function RootLayout() {
         setNeedsOnboarding(false);
         setOnboardingReady(true);
       });
+
+    return unsubscribe;
   }, []);
 
-  if (!fontsLoaded || !onboardingReady) {
-    return null;
-  }
+  useEffect(() => {
+    if ((!fontsLoaded && !fontError) || !onboardingReady) {
+      return;
+    }
 
-  if (needsOnboarding) {
-    return <Redirect href="/onboarding" />;
+    const onOnboardingScreen = segments[0] === "onboarding";
+
+    if (needsOnboarding && !onOnboardingScreen) {
+      router.replace("/onboarding");
+      return;
+    }
+
+    if (!needsOnboarding && onOnboardingScreen) {
+      router.replace("/");
+    }
+  }, [fontError, fontsLoaded, needsOnboarding, onboardingReady, router, segments]);
+
+  if ((!fontsLoaded && !fontError) || !onboardingReady) {
+    return null;
   }
 
   return (
