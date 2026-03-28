@@ -65,6 +65,7 @@ export default function TabLayout() {
         name="index"
         options={{
           title: "Home",
+          tabBarAccessibilityLabel: "Home tabblad",
           tabBarIcon: ({ color, focused }) => (
             <View style={focused ? styles.activePill : styles.iconWrap}>
               <Ionicons name={focused ? "home" : "home-outline"} size={20} color={color} />
@@ -77,6 +78,7 @@ export default function TabLayout() {
         name="alerts"
         options={{
           title: "Alerts",
+          tabBarAccessibilityLabel: "Meldingen tabblad",
           tabBarIcon: ({ color, focused }) => (
             <View style={focused ? styles.activePill : styles.iconWrap}>
               <Ionicons name={focused ? "shield-checkmark" : "shield-checkmark-outline"} size={20} color={color} />
@@ -89,6 +91,7 @@ export default function TabLayout() {
         name="nood"
         options={{
           title: "Nood",
+          tabBarAccessibilityLabel: "Nood en hulp tabblad",
           tabBarIcon: ({ color, focused }) => (
             <View style={focused ? styles.activePill : styles.iconWrap}>
               <Ionicons name={focused ? "medical" : "medical-outline"} size={20} color={color} />
@@ -101,6 +104,7 @@ export default function TabLayout() {
         name="profiel"
         options={{
           title: "Profiel",
+          tabBarAccessibilityLabel: "Profiel tabblad",
           tabBarIcon: ({ color, focused }) => (
             <View style={focused ? styles.activePill : styles.iconWrap}>
               <Ionicons name={focused ? "person" : "person-outline"} size={20} color={color} />

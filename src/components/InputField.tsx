@@ -47,6 +47,7 @@ export function InputField({
         autoCapitalize={autoCapitalize}
         autoCorrect={autoCorrect}
         maxLength={maxLength}
+        accessibilityLabel={label}
         selectionColor={colors.primaryContainer}
         style={[
           styles.input,
