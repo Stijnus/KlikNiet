@@ -73,6 +73,16 @@ function LinkCheckScreen() {
           <Button variant="ghost" onPress={loadExampleLink}>
             Gebruik voorbeeldlink
           </Button>
+          {linkFlow.status === "error" ? (
+            <Button
+              variant="ghost"
+              icon="refresh-outline"
+              onPress={() => setLinkInput(linkFlow.input.raw)}
+              accessibilityLabel="Probeer opnieuw"
+            >
+              Probeer opnieuw
+            </Button>
+          ) : null}
           {isValidating ? <ValidatingSkeleton /> : null}
           <Button
             icon="search"

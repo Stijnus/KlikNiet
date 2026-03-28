@@ -93,6 +93,16 @@ function MessageCheckScreen() {
           <Button variant="ghost" onPress={loadExampleMessage}>
             Gebruik voorbeeldbericht
           </Button>
+          {messageFlow.status === "error" ? (
+            <Button
+              variant="ghost"
+              icon="refresh-outline"
+              onPress={() => setMessageInput(messageFlow.input.raw)}
+              accessibilityLabel="Probeer opnieuw"
+            >
+              Probeer opnieuw
+            </Button>
+          ) : null}
           {isValidating ? <ValidatingSkeleton /> : null}
           <Button
             icon="search"

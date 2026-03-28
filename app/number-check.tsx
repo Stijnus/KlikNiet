@@ -76,6 +76,16 @@ function NumberCheckScreen() {
           <Button variant="ghost" onPress={loadExamplePhoneNumber}>
             Gebruik voorbeeldnummer
           </Button>
+          {phoneFlow.status === "error" ? (
+            <Button
+              variant="ghost"
+              icon="refresh-outline"
+              onPress={() => setPhoneNumber(phoneFlow.input.raw)}
+              accessibilityLabel="Probeer opnieuw"
+            >
+              Probeer opnieuw
+            </Button>
+          ) : null}
           {isValidating ? <ValidatingSkeleton /> : null}
           <Button
             icon="call"

@@ -104,6 +104,16 @@ function QrCheckScreen() {
             <Button variant="ghost" onPress={loadExampleQrUrl}>
               Gebruik voorbeeld QR-inhoud
             </Button>
+            {qrFlow.status === "error" ? (
+              <Button
+                variant="ghost"
+                icon="refresh-outline"
+                onPress={() => setQrInput(qrFlow.input.raw)}
+                accessibilityLabel="Probeer opnieuw"
+              >
+                Probeer opnieuw
+              </Button>
+            ) : null}
             {isValidating ? <ValidatingSkeleton /> : null}
             <Button
               icon="search"
