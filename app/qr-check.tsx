@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { ActivityIndicator, BackHandler, StyleSheet } from "react-native";
+import { BackHandler, StyleSheet } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { CameraView, useCameraPermissions } from "expo-camera";
@@ -12,6 +12,7 @@ import { Screen } from "../src/components/Screen";
 import { Box, Row, Stack } from "../src/components/ui/Layout";
 import { Body, Meta, Title } from "../src/components/ui/Typography";
 import { Surface } from "../src/components/ui/Surface";
+import { ValidatingSkeleton } from "../src/components/ValidatingSkeleton";
 import { useAppState } from "../src/state/app-state";
 import { colors, radii, spacing } from "../src/theme/tokens";
 
@@ -103,9 +104,7 @@ function QrCheckScreen() {
             <Button variant="ghost" onPress={loadExampleQrUrl}>
               Gebruik voorbeeld QR-inhoud
             </Button>
-            {isValidating ? (
-              <ActivityIndicator size="small" color={colors.primary} style={{ alignSelf: "center", marginVertical: 8 }} />
-            ) : null}
+            {isValidating ? <ValidatingSkeleton /> : null}
             <Button
               icon="search"
               disabled={!canAnalyze}

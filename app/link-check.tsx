@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { ActivityIndicator, BackHandler } from "react-native";
+import { BackHandler } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -12,6 +12,7 @@ import { Screen } from "../src/components/Screen";
 import { Box, Row, Stack } from "../src/components/ui/Layout";
 import { Body, Meta, Title } from "../src/components/ui/Typography";
 import { Surface } from "../src/components/ui/Surface";
+import { ValidatingSkeleton } from "../src/components/ValidatingSkeleton";
 import { useAppState } from "../src/state/app-state";
 import { colors } from "../src/theme/tokens";
 
@@ -72,9 +73,7 @@ function LinkCheckScreen() {
           <Button variant="ghost" onPress={loadExampleLink}>
             Gebruik voorbeeldlink
           </Button>
-          {isValidating ? (
-            <ActivityIndicator size="small" color={colors.primary} style={{ alignSelf: "center", marginVertical: 8 }} />
-          ) : null}
+          {isValidating ? <ValidatingSkeleton /> : null}
           <Button
             icon="search"
             disabled={!canAnalyze}

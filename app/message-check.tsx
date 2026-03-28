@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { ActivityIndicator, BackHandler, StyleSheet, TouchableOpacity } from "react-native";
+import { BackHandler, StyleSheet, TouchableOpacity } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -11,6 +11,7 @@ import { Screen } from "../src/components/Screen";
 import { Box, Row, Stack } from "../src/components/ui/Layout";
 import { Body, Label, Meta, Title } from "../src/components/ui/Typography";
 import { Surface } from "../src/components/ui/Surface";
+import { ValidatingSkeleton } from "../src/components/ValidatingSkeleton";
 import { useAppState } from "../src/state/app-state";
 import { colors, radii, spacing } from "../src/theme/tokens";
 import type { MessageSource } from "../src/domain/scan";
@@ -92,9 +93,7 @@ function MessageCheckScreen() {
           <Button variant="ghost" onPress={loadExampleMessage}>
             Gebruik voorbeeldbericht
           </Button>
-          {isValidating ? (
-            <ActivityIndicator size="small" color={colors.primary} style={{ alignSelf: "center", marginVertical: 8 }} />
-          ) : null}
+          {isValidating ? <ValidatingSkeleton /> : null}
           <Button
             icon="search"
             disabled={!canAnalyze}
