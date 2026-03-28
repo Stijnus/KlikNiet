@@ -1,5 +1,6 @@
-import { Stack } from "expo-router";
+import { Redirect, Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { useEffect, useState } from "react";
 import { useFonts } from "expo-font";
 import {
   Inter_400Regular,
@@ -13,6 +14,7 @@ import {
 
 import { ErrorBoundary } from "../src/components/ErrorBoundary";
 import { AppStateProvider } from "../src/state/app-state";
+import { hasSeenOnboarding } from "../src/repositories/onboarding";
 import { colors } from "../src/theme/tokens";
 
 export default function RootLayout() {
@@ -24,8 +26,22 @@ export default function RootLayout() {
     PublicSans_700Bold,
   });
 
-  if (!fontsLoaded) {
+  const [onboardingReady, setOnboardingReady] = useState(false);
+  const [needsOnboarding, setNeedsOnboarding] = useState(false);
+
+  useEffect(() => {
+    hasSeenOnboarding().then((seen) => {
+      setNeedsOnboarding(!seen);
+      setOnboardingReady(true);
+    });
+  }, []);
+
+  if (!fontsLoaded || !onboardingReady) {
     return null;
+  }
+
+  if (needsOnboarding) {
+    return <Redirect href="/onboarding" />;
   }
 
   return (
@@ -36,6 +52,7 @@ export default function RootLayout() {
           screenOptions={{
             headerShown: false,
             contentStyle: { backgroundColor: colors.background },
+            animation: "fade",
           }}
         />
       </ErrorBoundary>
