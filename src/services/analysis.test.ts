@@ -97,3 +97,61 @@ test("screenshot analysis becomes high risk when critical signals stack up", () 
 
   assert.equal(result.risk, "high_risk");
 });
+
+import { analyzeMessage, prepareMessageInput } from "./message-analysis";
+
+// --- Message analysis ---
+
+test("message analysis rejects empty input", () => {
+  const input = prepareMessageInput("", "sms");
+  assert.ok(input.validationError);
+});
+
+test("message analysis returns low risk for a clean neutral message", () => {
+  const input = prepareMessageInput("Hallo, hoe gaat het? Tot later.", "sms");
+  assert.equal(input.validationError, null);
+  const result = analyzeMessage(input);
+  assert.equal(result.risk, "low");
+  assert.equal(result.kind, "message");
+});
+
+test("message analysis detects urgency language as suspicious", () => {
+  const input = prepareMessageInput("Uw rekening is geblokkeerd. Handel dringend.", "sms");
+  assert.equal(input.validationError, null);
+  const result = analyzeMessage(input);
+  assert.ok(result.risk === "suspicious" || result.risk === "high_risk");
+});
+
+test("message analysis detects credential request as high_risk", () => {
+  const input = prepareMessageInput("Geef uw itsme pincode door om uw account te beveiligen.", "whatsapp");
+  const result = analyzeMessage(input);
+  assert.equal(result.risk, "high_risk");
+});
+
+test("message analysis detects payment pressure as high_risk", () => {
+  const input = prepareMessageInput("Koop een cadeaukaart van 100 euro en stuur de code door.", "sms");
+  const result = analyzeMessage(input);
+  assert.equal(result.risk, "high_risk");
+});
+
+test("message analysis detects brand impersonation as suspicious", () => {
+  const input = prepareMessageInput("Dit is uw bank belfius, er is een probleem met uw account.", "sms");
+  const result = analyzeMessage(input);
+  assert.ok(result.risk === "suspicious" || result.risk === "high_risk");
+});
+
+test("message analysis detects suspicious link embedded in message", () => {
+  const input = prepareMessageInput("Klik hier: http://secure-login-belfius-verify.com/account", "sms");
+  assert.equal(input.extractedLinks.length, 1);
+  const result = analyzeMessage(input);
+  assert.ok(result.risk === "suspicious" || result.risk === "high_risk");
+});
+
+test("message analysis stacks multiple signals to high_risk", () => {
+  const input = prepareMessageInput(
+    "Dringend: uw belfius rekening wordt geblokkeerd. Geef uw pincode door via http://secure-login-belfius-verify.com",
+    "sms"
+  );
+  const result = analyzeMessage(input);
+  assert.equal(result.risk, "high_risk");
+});
