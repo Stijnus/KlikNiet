@@ -32,7 +32,7 @@ export default function HomeScreen() {
         <View style={styles.helpWrap}>
           <Box style={styles.helpBackdrop} />
           <Surface variant="inset" style={styles.helpVisual} tone="muted" padding={0}>
-            <Ionicons name="shield-checkmark" size={52} color="rgba(0, 68, 148, 0.18)" />
+            <Ionicons name="shield-checkmark" size={52} color={colors.brandTint} />
           </Surface>
           <Surface tone="glass" variant="panel" style={styles.helpCard} padding={20} gap="md">
             <Row gap="sm">
@@ -59,12 +59,14 @@ export default function HomeScreen() {
                 title="Link checken"
                 description="Plak een URL en controleer de structuur"
                 onPress={() => router.push("/link-check")}
+                accessibilityLabel="Link checken: controleer een verdachte URL"
                 style={styles.toolWide}
               />
               <ActionTile
                 icon="keypad-outline"
                 title="Nummer"
                 onPress={() => router.push("/number-check")}
+                accessibilityLabel="Nummer checken: controleer een verdacht telefoonnummer"
                 compact
                 muted
                 style={styles.toolSlim}
@@ -76,6 +78,7 @@ export default function HomeScreen() {
                 title="Screenshot"
                 description="Loop door een begeleide checklist"
                 onPress={() => router.push("/screenshot-check")}
+                accessibilityLabel="Screenshot checken: loop door een begeleide checklist"
                 muted
                 style={styles.toolHalf}
               />
@@ -84,6 +87,7 @@ export default function HomeScreen() {
                 title="Geklikt?"
                 description="Open noodstappen en officiële hulp"
                 onPress={() => router.push("/nood")}
+                accessibilityLabel="Al geklikt? Open noodstappen en officiële hulpbronnen"
                 warning
                 style={styles.toolHalf}
               />
@@ -130,7 +134,7 @@ const styles = StyleSheet.create({
     width: 124,
     height: 124,
     borderRadius: radii.xl,
-    backgroundColor: "rgba(213, 227, 252, 0.45)",
+    backgroundColor: colors.brandSoftMuted,
     transform: [{ rotate: "-12deg" }],
   },
   helpVisual: {
