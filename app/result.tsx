@@ -15,10 +15,12 @@ import { Box, Row, Stack } from "../src/components/ui/Layout";
 import { Body, Headline, Meta, Title } from "../src/components/ui/Typography";
 import { Surface } from "../src/components/ui/Surface";
 
-const flowLabels = {
+const flowLabels: Record<import("../src/domain/scan").ScanKind, string> = {
   link: "Linkscan",
   phone: "Nummercheck",
   screenshot: "Screenshotcheck",
+  message: "Berichtcheck",
+  qr: "QR-check",
 };
 
 function ResultScreen() {
@@ -112,6 +114,9 @@ function ResultScreen() {
         ) : (
           <Button onPress={() => router.replace("/")}>Terug naar home</Button>
         )}
+        <Button variant="secondary" onPress={() => router.replace("/")}>
+          Scan iets anders
+        </Button>
         {emergencyActions.length > 0 ? (
           <Button variant="ghost" onPress={() => router.push("/nood")}>
             Officiële hulpkanalen
