@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Share, Pressable, StyleSheet } from "react-native";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -14,6 +14,7 @@ import { FlowHeader } from "../src/components/FlowHeader";
 import { RiskBadge } from "../src/components/RiskBadge";
 import { Screen } from "../src/components/Screen";
 import { getEmergencyActions } from "../src/repositories/emergency";
+import { submitReport } from "../src/repositories/remote/reports";
 import { useAppState } from "../src/state/app-state";
 import { useConfig } from "../src/state/ConfigContext";
 import { colors } from "../src/theme/tokens";
@@ -30,9 +31,10 @@ const flowLabels: Record<import("../src/domain/scan").ScanKind, string> = {
 };
 
 function ResultScreen() {
-  const { currentResult } = useAppState();
+  const { currentResult, linkFlow, phoneFlow, screenshotFlow, messageFlow, qrFlow } = useAppState();
   const config = useConfig();
   const cardRef = useRef<any>(null);
+  const [reported, setReported] = useState(false);
 
   const handleShareCard = async () => {
     if (!cardRef.current) return;
@@ -67,11 +69,30 @@ function ResultScreen() {
     return null;
   }
 
+  const rawInput =
+    currentResult.kind === "link"
+      ? linkFlow.input.raw
+      : currentResult.kind === "phone"
+        ? phoneFlow.input.raw
+        : currentResult.kind === "screenshot"
+          ? (screenshotFlow.input.asset?.uri ?? "")
+          : currentResult.kind === "message"
+            ? messageFlow.input.raw
+            : qrFlow.input.raw;
+
   const RISK_LABELS: Record<string, string> = {
     low: "Laag risico",
     caution: "Let op",
     suspicious: "Verdacht",
     high_risk: "Hoog risico",
+  };
+
+  const handleMeldDit = () => {
+    if (process.env.EXPO_PUBLIC_USE_REMOTE === "true") {
+      void submitReport(currentResult, rawInput);
+    }
+    setReported(true);
+    setTimeout(() => setReported(false), 2000);
   };
 
   const handleShare = async () => {
@@ -176,6 +197,13 @@ function ResultScreen() {
             Officiële hulpkanalen
           </Button>
         ) : null}
+        {reported ? (
+          <Body color={colors.textSoft} align="center">Melding verzonden — bedankt</Body>
+        ) : (
+          <Button variant="ghost" onPress={handleMeldDit}>
+            Meld dit
+          </Button>
+        )}
         <Button
           variant="ghost"
           icon="image-outline"
