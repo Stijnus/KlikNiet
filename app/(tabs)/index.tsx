@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { ScrollView, StyleSheet, View } from "react-native";
@@ -7,15 +8,19 @@ import { ActionTile } from "../../src/components/ActionTile";
 import { AlertCard } from "../../src/components/AlertCard";
 import { Button } from "../../src/components/Button";
 import { TopBar } from "../../src/components/TopBar";
-import { getAlerts } from "../../src/repositories/alerts";
+import { alertRepo } from "../../src/repositories/alerts";
 import { colors, layout, radii, spacing } from "../../src/theme/tokens";
 import { Box, Row, Stack } from "../../src/components/ui/Layout";
 import { Body, Display, Headline, Label, Title } from "../../src/components/ui/Typography";
 import { Surface } from "../../src/components/ui/Surface";
-
-const alerts = getAlerts();
+import type { AlertItem } from "../../src/domain/scan";
 
 export default function HomeScreen() {
+  const [alerts, setAlerts] = useState<AlertItem[]>([]);
+
+  useEffect(() => {
+    alertRepo.getAlerts().then(setAlerts).catch(() => {});
+  }, []);
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
