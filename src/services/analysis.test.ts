@@ -220,3 +220,19 @@ test("formatTimeAgo returns Dutch weeks for 7+ days ago", () => {
   assert.equal(formatTimeAgo(new Date(now - 7 * 86_400_000).toISOString(), now), "1 week geleden");
   assert.equal(formatTimeAgo(new Date(now - 14 * 86_400_000).toISOString(), now), "2 weken geleden");
 });
+
+import { defaultConfig } from "../domain/config";
+
+test("defaultConfig contains expected Belgian bank domains", () => {
+  assert.ok(Array.isArray(defaultConfig.trustedDomains));
+  assert.ok(defaultConfig.trustedDomains.includes("belfius.be"));
+  assert.ok(defaultConfig.trustedDomains.includes("kbc.be"));
+  assert.ok(defaultConfig.trustedDomains.includes("ing.be"));
+  assert.equal(defaultConfig.schemaVersion, 1);
+});
+
+test("defaultConfig emergency contacts include safeonweb and police", () => {
+  const ids = defaultConfig.emergencyContacts.map((c) => c.id);
+  assert.ok(ids.includes("safeonweb"));
+  assert.ok(ids.includes("police"));
+});
