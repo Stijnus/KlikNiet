@@ -236,3 +236,22 @@ test("defaultConfig emergency contacts include safeonweb and police", () => {
   assert.ok(ids.includes("safeonweb"));
   assert.ok(ids.includes("police"));
 });
+
+import { LocalAlertRepository } from "../repositories/local/alerts";
+import { LocalConfigRepository } from "../repositories/local/config";
+
+test("LocalAlertRepository.getAlerts returns non-empty AlertItem array", async () => {
+  const repo = new LocalAlertRepository();
+  const alerts = await repo.getAlerts();
+  assert.ok(Array.isArray(alerts));
+  assert.ok(alerts.length > 0);
+  assert.ok(typeof alerts[0].id === "string");
+  assert.ok(typeof alerts[0].title === "string");
+  assert.ok(typeof alerts[0].createdAt === "string");
+});
+
+test("LocalConfigRepository.getConfig returns defaultConfig", async () => {
+  const repo = new LocalConfigRepository();
+  const config = await repo.getConfig();
+  assert.deepEqual(config, defaultConfig);
+});
