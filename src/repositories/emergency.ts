@@ -1,5 +1,6 @@
 import type { EmergencyAction, ScanKind } from "../domain/scan";
 import type { RiskLevel } from "../domain/risk";
+import type { AppConfig } from "../domain/config";
 
 const defaultChecklist: Record<ScanKind, string[]> = {
   link: [
@@ -34,51 +35,38 @@ const defaultChecklist: Record<ScanKind, string[]> = {
   ],
 };
 
-const commonActions: EmergencyAction[] = [
-  {
-    id: "safeonweb",
-    label: "Open Safeonweb",
-    description: "Lees hoe je een verdacht bericht veilig meldt via het officiële Belgische meldpunt.",
-    kind: "web",
-    href: "https://safeonweb.be/nl",
-    variant: "secondary",
-  },
-  {
-    id: "card-stop",
-    label: "Bel Card Stop",
-    description: "Gebruik dit alleen als er risico is op misbruik van een kaart of betaalmiddel.",
-    kind: "phone",
-    href: "tel:078170170",
-    variant: "danger",
-  },
-];
+const bankAppAction: EmergencyAction = {
+  id: "bank-app",
+  label: "Controleer je bankapp",
+  description: "Open alleen de officiële app of website om te controleren of er acties nodig zijn.",
+  kind: "web",
+  href: "https://safeonweb.be/nl",
+  variant: "primary",
+};
 
 export function getEmergencyChecklist(kind: ScanKind) {
   return defaultChecklist[kind];
 }
 
-export function getEmergencyActions(risk: RiskLevel, kind: ScanKind): EmergencyAction[] {
+export function getEmergencyActions(
+  risk: RiskLevel,
+  kind: ScanKind,
+  config: AppConfig,
+): EmergencyAction[] {
+  const safeonweb = config.emergencyContacts.find((c) => c.id === "safeonweb");
+  const police = config.emergencyContacts.find((c) => c.id === "police");
+
   if (risk === "low") {
-    return commonActions.filter((action) => action.id === "safeonweb");
+    return safeonweb ? [safeonweb] : [];
   }
 
   if (kind === "phone") {
-    return [
-      commonActions[0],
-      {
-        id: "bank-app",
-        label: "Controleer je bankapp",
-        description: "Open alleen de officiële app of website om te controleren of er acties nodig zijn.",
-        kind: "web",
-        href: "https://safeonweb.be/nl",
-        variant: "primary" as const,
-      },
-    ];
+    return [safeonweb, bankAppAction].filter((a): a is EmergencyAction => a !== undefined);
   }
 
   if (risk === "high_risk") {
-    return [commonActions[1], commonActions[0]];
+    return [police, safeonweb].filter((a): a is EmergencyAction => a !== undefined);
   }
 
-  return [commonActions[0]];
+  return safeonweb ? [safeonweb] : [];
 }

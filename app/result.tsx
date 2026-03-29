@@ -15,6 +15,7 @@ import { RiskBadge } from "../src/components/RiskBadge";
 import { Screen } from "../src/components/Screen";
 import { getEmergencyActions } from "../src/repositories/emergency";
 import { useAppState } from "../src/state/app-state";
+import { useConfig } from "../src/state/ConfigContext";
 import { colors } from "../src/theme/tokens";
 import { Box, Row, Stack } from "../src/components/ui/Layout";
 import { Body, Headline, Meta, Title } from "../src/components/ui/Typography";
@@ -30,6 +31,7 @@ const flowLabels: Record<import("../src/domain/scan").ScanKind, string> = {
 
 function ResultScreen() {
   const { currentResult } = useAppState();
+  const config = useConfig();
   const cardRef = useRef<any>(null);
 
   const handleShareCard = async () => {
@@ -78,7 +80,7 @@ function ResultScreen() {
     });
   };
 
-  const emergencyActions = getEmergencyActions(currentResult.risk, currentResult.kind);
+  const emergencyActions = getEmergencyActions(currentResult.risk, currentResult.kind, config);
   const requiresEmergency = currentResult.risk === "high_risk" || currentResult.risk === "suspicious";
 
   return (

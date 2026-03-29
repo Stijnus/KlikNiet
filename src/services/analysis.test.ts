@@ -269,3 +269,30 @@ test("analyzeLink respects custom trustedDomains from config", () => {
   const notTrusted = analyzeLink(prepareLinkInput("https://kbc.be/login"), customConfig);
   assert.equal(notTrusted.risk, "high_risk");
 });
+
+import { getEmergencyActions } from "../repositories/emergency";
+
+test("getEmergencyActions returns safeonweb contact for low risk", () => {
+  const actions = getEmergencyActions("low", "link", defaultConfig);
+  assert.equal(actions.length, 1);
+  assert.equal(actions[0].id, "safeonweb");
+});
+
+test("getEmergencyActions returns police and safeonweb for high_risk link", () => {
+  const actions = getEmergencyActions("high_risk", "link", defaultConfig);
+  const ids = actions.map((a) => a.id);
+  assert.ok(ids.includes("police"));
+  assert.ok(ids.includes("safeonweb"));
+});
+
+test("getEmergencyActions uses contacts from provided config", () => {
+  const customConfig: AppConfig = {
+    ...defaultConfig,
+    emergencyContacts: [
+      { id: "safeonweb", label: "Safeonweb", description: "", kind: "web", href: "https://safeonweb.be/nl", variant: "primary" },
+    ],
+  };
+  // No police contact in config → high_risk returns what's available
+  const actions = getEmergencyActions("high_risk", "link", customConfig);
+  assert.ok(actions.every((a) => a.id === "safeonweb"));
+});

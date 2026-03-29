@@ -7,6 +7,7 @@ import { Screen } from "../../src/components/Screen";
 import { TopBar } from "../../src/components/TopBar";
 import { getEmergencyActions, getEmergencyChecklist } from "../../src/repositories/emergency";
 import { useAppState } from "../../src/state/app-state";
+import { useConfig } from "../../src/state/ConfigContext";
 import { colors } from "../../src/theme/tokens";
 import { Row, Stack } from "../../src/components/ui/Layout";
 import { Body, Meta, Title } from "../../src/components/ui/Typography";
@@ -14,10 +15,11 @@ import { Surface } from "../../src/components/ui/Surface";
 
 export default function EmergencyScreen() {
   const { currentResult } = useAppState();
+  const config = useConfig();
   const scanKind = currentResult?.kind ?? "link";
   const risk = currentResult?.risk ?? "high_risk";
   const checklist = getEmergencyChecklist(scanKind);
-  const actions = getEmergencyActions(risk, scanKind);
+  const actions = getEmergencyActions(risk, scanKind, config);
 
   return (
     <Screen
