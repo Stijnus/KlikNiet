@@ -1,15 +1,7 @@
 import type { LinkScanInput, ScanReason, ScanResult } from "../domain/scan";
+import type { AppConfig } from "../domain/config";
+import { defaultConfig } from "../domain/config";
 import { buildRecommendedActions, deriveRiskFromReasons } from "./analysis-helpers";
-
-const TRUSTED_BELGIAN_DOMAINS = [
-  "belfius.be",
-  "kbc.be",
-  "ing.be",
-  "bnpparibasfortis.be",
-  "argenta.be",
-  "beobank.be",
-  "keytradebank.be",
-];
 
 const BRAND_KEYWORDS = ["belfius", "kbc", "ing", "itsme", "bancontact", "bank", "visa", "mastercard"];
 const SUSPICIOUS_TERMS = ["verify", "secure", "update", "wallet", "gift", "reward", "login", "account", "unlock"];
@@ -20,8 +12,8 @@ function normalizeHostname(hostname: string) {
   return hostname.toLowerCase().replace(/\.$/, "");
 }
 
-function isTrustedDomain(hostname: string) {
-  return TRUSTED_BELGIAN_DOMAINS.some((domain) => hostname === domain || hostname.endsWith(`.${domain}`));
+function isTrustedDomain(hostname: string, trustedDomains: string[]) {
+  return trustedDomains.some((domain) => hostname === domain || hostname.endsWith(`.${domain}`));
 }
 
 function hasBrandKeyword(hostname: string) {
@@ -103,14 +95,14 @@ export function prepareLinkInput(raw: string): LinkScanInput {
   }
 }
 
-export function analyzeLink(input: LinkScanInput): ScanResult {
+export function analyzeLink(input: LinkScanInput, config: AppConfig = defaultConfig): ScanResult {
   if (input.validationError) {
     throw new Error(input.validationError);
   }
 
   const parsed = new URL(input.normalized);
   const host = input.hostname;
-  const trustedDomain = isTrustedDomain(host);
+  const trustedDomain = isTrustedDomain(host, config.trustedDomains);
   const rawLower = input.raw.toLowerCase();
   const pathAndQuery = `${parsed.pathname}${parsed.search}`.toLowerCase();
   const reasons: ScanReason[] = [];

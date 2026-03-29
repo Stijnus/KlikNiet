@@ -221,7 +221,7 @@ test("formatTimeAgo returns Dutch weeks for 7+ days ago", () => {
   assert.equal(formatTimeAgo(new Date(now - 14 * 86_400_000).toISOString(), now), "2 weken geleden");
 });
 
-import { defaultConfig } from "../domain/config";
+import { defaultConfig, type AppConfig } from "../domain/config";
 
 test("defaultConfig contains expected Belgian bank domains", () => {
   assert.ok(Array.isArray(defaultConfig.trustedDomains));
@@ -254,4 +254,18 @@ test("LocalConfigRepository.getConfig returns defaultConfig", async () => {
   const repo = new LocalConfigRepository();
   const config = await repo.getConfig();
   assert.deepEqual(config, defaultConfig);
+});
+
+test("analyzeLink respects custom trustedDomains from config", () => {
+  const customConfig: AppConfig = {
+    ...defaultConfig,
+    trustedDomains: ["custom-bank.be"],
+  };
+  // custom-bank.be should be low risk with custom config
+  const trusted = analyzeLink(prepareLinkInput("https://custom-bank.be/login"), customConfig);
+  assert.equal(trusted.risk, "low");
+
+  // kbc.be is NOT trusted with custom config, and has brand keyword → high_risk
+  const notTrusted = analyzeLink(prepareLinkInput("https://kbc.be/login"), customConfig);
+  assert.equal(notTrusted.risk, "high_risk");
 });
