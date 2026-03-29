@@ -12,7 +12,9 @@ function mapRow(row: Record<string, unknown>): AlertItem {
     title: String(row.title),
     summary: String(row.summary),
     tag: String(row.tag),
-    risk: row.risk as AlertItem["risk"],
+    risk: (["low", "caution", "suspicious", "high_risk"] as const).includes(row.risk as AlertItem["risk"])
+      ? (row.risk as AlertItem["risk"])
+      : "caution",
     createdAt: String(row.created_at),
     source: String(row.source),
   };
