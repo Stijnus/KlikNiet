@@ -2,6 +2,8 @@ import { createContext, useContext, useMemo, useReducer, type PropsWithChildren 
 import * as Clipboard from "expo-clipboard";
 import * as ImagePicker from "expo-image-picker";
 
+import { useConfig } from "./ConfigContext";
+
 import type {
   LinkScanInput,
   MessageScanInput,
@@ -544,6 +546,7 @@ function reducer(state: AppState, action: AppAction): AppState {
 }
 
 export function AppStateProvider({ children }: PropsWithChildren) {
+  const config = useConfig();
   const [state, dispatch] = useReducer(reducer, initialState);
 
   const currentResult =
@@ -593,7 +596,7 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         dispatch({ type: "SET_LINK_VALIDATING" });
         await new Promise<void>((resolve) => setTimeout(resolve, 0));
         try {
-          const linkResult = analyzeLink(prepared);
+          const linkResult = analyzeLink(prepared, config);
           dispatch({ type: "SET_LINK_RESULT", result: linkResult });
           void addScanResult(linkResult);
           return true;
@@ -730,7 +733,7 @@ export function AppStateProvider({ children }: PropsWithChildren) {
       },
       clearQr: () => dispatch({ type: "CLEAR_QR" }),
     }),
-    [currentResult, state.activeKind, state.lastCompletedKind, state.link, state.phone, state.screenshot, state.message, state.qr],
+    [currentResult, state.activeKind, state.lastCompletedKind, state.link, state.phone, state.screenshot, state.message, state.qr, config],
   );
 
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;
