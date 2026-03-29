@@ -14,6 +14,7 @@ import {
 
 import { ErrorBoundary } from "../src/components/ErrorBoundary";
 import { AppStateProvider } from "../src/state/app-state";
+import { ConfigProvider } from "../src/state/ConfigContext";
 import {
   hasSeenOnboarding,
   subscribeToOnboarding,
@@ -75,17 +76,19 @@ export default function RootLayout() {
   }
 
   return (
-    <AppStateProvider>
-      <ErrorBoundary>
-        <StatusBar style="dark" backgroundColor={colors.background} />
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: colors.background },
-            animation: "fade",
-          }}
-        />
-      </ErrorBoundary>
-    </AppStateProvider>
+    <ConfigProvider>
+      <AppStateProvider>
+        <ErrorBoundary>
+          <StatusBar style="dark" backgroundColor={colors.background} />
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: colors.background },
+              animation: "fade",
+            }}
+          />
+        </ErrorBoundary>
+      </AppStateProvider>
+    </ConfigProvider>
   );
 }
