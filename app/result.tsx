@@ -13,6 +13,7 @@ import { ErrorBoundary } from "../src/components/ErrorBoundary";
 import { FlowHeader } from "../src/components/FlowHeader";
 import { RiskBadge } from "../src/components/RiskBadge";
 import { Screen } from "../src/components/Screen";
+import { ServiceBanner } from "../src/components/ServiceBanner";
 import { getEmergencyActions } from "../src/repositories/emergency";
 import { submitReport } from "../src/repositories/remote/reports";
 import { useAppState } from "../src/state/app-state";
@@ -121,6 +122,10 @@ function ResultScreen() {
         </Pressable>
       }
     >
+      {currentResult.reasons.some((r) => r.id === "service-unavailable") ? (
+        <ServiceBanner />
+      ) : null}
+
       <Surface tone={requiresEmergency ? "critical" : "tint"} variant="hero" gap="md">
         <Row justify="space-between" align="center">
           <RiskBadge risk={currentResult.risk} />
@@ -143,8 +148,14 @@ function ResultScreen() {
               key={reason.id}
               title={reason.label}
               subtitle={reason.detail}
-              icon="alert-circle"
-              iconColor={reason.severity === "high_risk" ? colors.danger : colors.primary}
+              icon={reason.id === "service-unavailable" ? "information-circle-outline" : "alert-circle"}
+              iconColor={
+                reason.id === "service-unavailable"
+                  ? colors.textSoft
+                  : reason.severity === "high_risk"
+                    ? colors.danger
+                    : colors.primary
+              }
               style={{ alignItems: "flex-start" }}
             />
           ))}
