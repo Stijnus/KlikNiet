@@ -28,6 +28,8 @@ import {
   validateScreenshotInput,
 } from "../services/screenshot-analysis";
 import { analyzeQr, prepareQrInput } from "../services/qr-analysis";
+import { fetchDomainAge, buildDomainAgeReasons, buildDomainAgeEvidence } from "../services/domain-age";
+import { deriveRiskFromReasons, buildRecommendedActions } from "../services/analysis-helpers";
 
 type LinkFlowState = {
   status: ScanStatus;
@@ -596,7 +598,40 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         dispatch({ type: "SET_LINK_VALIDATING" });
         await new Promise<void>((resolve) => setTimeout(resolve, 0));
         try {
-          const linkResult = analyzeLink(prepared, config);
+          const localResult = analyzeLink(prepared, config);
+
+          // Fetch domain age asynchronously — never blocks or throws
+          const domainAgeResponse = await fetchDomainAge(prepared.hostname);
+          const domainAgeReasons = buildDomainAgeReasons(domainAgeResponse);
+          const domainAgeEvidence = buildDomainAgeEvidence(domainAgeResponse);
+
+          // Merge reasons and re-derive risk
+          const mergedReasons = [...localResult.reasons, ...domainAgeReasons];
+          const mergedRisk = deriveRiskFromReasons(mergedReasons, "low");
+          const mergedEvidence = domainAgeEvidence
+            ? [...localResult.evidence, domainAgeEvidence]
+            : localResult.evidence;
+
+          const linkResult: ScanResult = {
+            ...localResult,
+            reasons: mergedReasons,
+            risk: mergedRisk,
+            evidence: mergedEvidence,
+            recommendedActions: buildRecommendedActions(mergedRisk, "link"),
+            headline:
+              mergedRisk === "high_risk"
+                ? "Deze link lijkt sterk op phishing."
+                : mergedRisk === "suspicious"
+                  ? "Deze link verdient extra wantrouwen."
+                  : mergedRisk === "caution"
+                    ? "Controleer deze link zorgvuldig."
+                    : "We zien weinig directe alarmsignalen in de link.",
+            summary:
+              mergedRisk === "low"
+                ? "De URL oogt technisch rustig, maar verifieer nog steeds via een officieel kanaal."
+                : "De structuur van deze URL bevat signalen die vaak samengaan met misleiding of omleiding.",
+          };
+
           dispatch({ type: "SET_LINK_RESULT", result: linkResult });
           void addScanResult(linkResult);
           return true;
