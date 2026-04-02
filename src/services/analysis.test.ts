@@ -296,3 +296,49 @@ test("getEmergencyActions uses contacts from provided config", () => {
   const actions = getEmergencyActions("high_risk", "link", customConfig);
   assert.ok(actions.every((a) => a.id === "safeonweb"));
 });
+
+import { buildDomainAgeReasons } from "../services/domain-age";
+import { deriveRiskFromReasons } from "../services/analysis-helpers";
+
+test("buildDomainAgeReasons flags domain registered < 7 days as high_risk", () => {
+  const reasons = buildDomainAgeReasons({ registeredDays: 5, registrationDate: "2026-03-28T00:00:00Z", error: null });
+  assert.equal(reasons.length, 1);
+  assert.equal(reasons[0].id, "domain-age-critical");
+  assert.equal(reasons[0].severity, "high_risk");
+});
+
+test("buildDomainAgeReasons flags domain registered 7-30 days as suspicious", () => {
+  const reasons = buildDomainAgeReasons({ registeredDays: 15, registrationDate: "2026-03-18T00:00:00Z", error: null });
+  assert.equal(reasons.length, 1);
+  assert.equal(reasons[0].id, "domain-age-warning");
+  assert.equal(reasons[0].severity, "suspicious");
+});
+
+test("buildDomainAgeReasons flags domain registered 30-90 days as caution", () => {
+  const reasons = buildDomainAgeReasons({ registeredDays: 60, registrationDate: "2026-02-01T00:00:00Z", error: null });
+  assert.equal(reasons.length, 1);
+  assert.equal(reasons[0].id, "domain-age-notice");
+  assert.equal(reasons[0].severity, "caution");
+});
+
+test("buildDomainAgeReasons returns empty for domain > 90 days", () => {
+  const reasons = buildDomainAgeReasons({ registeredDays: 200, registrationDate: "2025-09-15T00:00:00Z", error: null });
+  assert.equal(reasons.length, 0);
+});
+
+test("buildDomainAgeReasons returns service-unavailable on error", () => {
+  const reasons = buildDomainAgeReasons({ registeredDays: null, registrationDate: null, error: "rdap_unavailable" });
+  assert.equal(reasons.length, 1);
+  assert.equal(reasons[0].id, "service-unavailable");
+  assert.equal(reasons[0].severity, "low");
+});
+
+test("domain-age high_risk merged with local suspicious yields high_risk overall", () => {
+  const localReasons: import("../domain/scan").ScanReason[] = [
+    { id: "shortener", label: "Verkorte link", detail: "test", severity: "suspicious" },
+  ];
+  const domainAgeReasons = buildDomainAgeReasons({ registeredDays: 3, registrationDate: "2026-03-30T00:00:00Z", error: null });
+  const merged = [...localReasons, ...domainAgeReasons];
+  const risk = deriveRiskFromReasons(merged, "low");
+  assert.equal(risk, "high_risk");
+});
