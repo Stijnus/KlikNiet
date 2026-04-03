@@ -108,7 +108,6 @@ This is a guided checklist, not OCR or AI. The user selects which phishing signa
 - `android/`: native Android project generated for Expo run/prebuild workflows
 - `docs/`: planning and roadmap documents
 - `codex/`: internal design, implementation thread notes, and exported design artifacts
-- `.claude/`: local agent/tooling configuration
 
 ### `app/`
 
@@ -204,6 +203,7 @@ The workspace currently contains some local/generated directories in addition to
 - `node_modules/`
 - `.expo/`
 - Android build caches and outputs under `android/`
+- Local tooling files such as `.claude/`, `.agents/`, `.mcp.json`, `skills-lock.json`, and runtime logs
 
 Those are environment/build artifacts rather than part of the app's intended hand-authored architecture.
 
