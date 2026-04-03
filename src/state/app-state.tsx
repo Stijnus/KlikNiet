@@ -5,6 +5,7 @@ import * as ImagePicker from "expo-image-picker";
 import { useConfig } from "./ConfigContext";
 
 import type {
+  EmailHeaderScanInput,
   LinkScanInput,
   MessageScanInput,
   MessageSource,
@@ -39,6 +40,12 @@ import {
   buildVirusTotalEvidence,
 } from "../services/url-reputation";
 import { fetchTellows, buildTellowsReasons, buildTellowsEvidence } from "../services/phone-reputation";
+import {
+  fetchEmailHeaderAnalysis,
+  buildEmailHeaderReasons,
+  buildEmailHeaderEvidence,
+  prepareEmailHeaderInput,
+} from "../services/email-header-analysis";
 import { deriveRiskFromReasons, buildRecommendedActions } from "../services/analysis-helpers";
 
 type LinkFlowState = {
@@ -77,6 +84,13 @@ type QrFlowState = {
   result: ScanResult | null;
 };
 
+type EmailHeaderFlowState = {
+  status: ScanStatus;
+  input: EmailHeaderScanInput;
+  error: string | null;
+  result: ScanResult | null;
+};
+
 type AppState = {
   activeKind: ScanKind;
   lastCompletedKind: ScanKind | null;
@@ -85,6 +99,7 @@ type AppState = {
   screenshot: ScreenshotFlowState;
   message: MessageFlowState;
   qr: QrFlowState;
+  emailHeader: EmailHeaderFlowState;
 };
 
 type AppStateValue = {
@@ -96,6 +111,7 @@ type AppStateValue = {
   screenshotFlow: ScreenshotFlowState;
   messageFlow: MessageFlowState;
   qrFlow: QrFlowState;
+  emailHeaderFlow: EmailHeaderFlowState;
   setActiveKind: (kind: ScanKind) => void;
   setLinkInput: (value: string) => void;
   pasteLinkFromClipboard: () => Promise<void>;
@@ -117,6 +133,8 @@ type AppStateValue = {
   loadExampleQrUrl: () => void;
   analyzeQrFlow: () => Promise<boolean>;
   clearQr: () => void;
+  setEmailHeaderInput: (value: string) => void;
+  analyzeEmailHeaderFlow: () => Promise<boolean>;
 };
 
 type AppAction =
@@ -145,7 +163,11 @@ type AppAction =
   | { type: "SET_QR_ERROR"; error: string | null }
   | { type: "SET_QR_VALIDATING" }
   | { type: "SET_QR_RESULT"; result: ScanResult }
-  | { type: "CLEAR_QR" };
+  | { type: "CLEAR_QR" }
+  | { type: "SET_EMAIL_HEADER_RAW"; value: string }
+  | { type: "SET_EMAIL_HEADER_ERROR"; error: string | null }
+  | { type: "SET_EMAIL_HEADER_VALIDATING" }
+  | { type: "SET_EMAIL_HEADER_RESULT"; result: ScanResult };
 
 const AppStateContext = createContext<AppStateValue | null>(null);
 
@@ -194,6 +216,13 @@ function createEmptyQrInput(): QrScanInput {
     raw: "",
     decodedUrl: null,
     contentType: "other",
+    validationError: null,
+  };
+}
+
+function createEmptyEmailHeaderInput(): EmailHeaderScanInput {
+  return {
+    raw: "",
     validationError: null,
   };
 }
@@ -261,6 +290,12 @@ const initialState: AppState = {
   qr: {
     status: "idle",
     input: createEmptyQrInput(),
+    error: null,
+    result: null,
+  },
+  emailHeader: {
+    status: "idle",
+    input: createEmptyEmailHeaderInput(),
     error: null,
     result: null,
   },
@@ -552,6 +587,43 @@ function reducer(state: AppState, action: AppAction): AppState {
         ...state,
         qr: { status: "idle", input: createEmptyQrInput(), error: null, result: null },
       };
+    case "SET_EMAIL_HEADER_RAW": {
+      const prepared = action.value.trim()
+        ? prepareEmailHeaderInput(action.value)
+        : createEmptyEmailHeaderInput();
+      return {
+        ...state,
+        activeKind: "email-header",
+        emailHeader: {
+          status: getDraftStatus(action.value, prepared.validationError),
+          input: { ...prepared, validationError: null },
+          error: null,
+          result: null,
+        },
+      };
+    }
+    case "SET_EMAIL_HEADER_ERROR":
+      return {
+        ...state,
+        emailHeader: {
+          ...state.emailHeader,
+          status: action.error ? "error" : state.emailHeader.status,
+          error: action.error,
+        },
+      };
+    case "SET_EMAIL_HEADER_VALIDATING":
+      return {
+        ...state,
+        activeKind: "email-header",
+        emailHeader: { ...state.emailHeader, status: "validating", error: null },
+      };
+    case "SET_EMAIL_HEADER_RESULT":
+      return {
+        ...state,
+        activeKind: "email-header",
+        lastCompletedKind: "email-header",
+        emailHeader: { ...state.emailHeader, status: "result", error: null, result: action.result },
+      };
     default:
       return state;
   }
@@ -572,7 +644,9 @@ export function AppStateProvider({ children }: PropsWithChildren) {
             ? state.message.result
             : state.lastCompletedKind === "qr"
               ? state.qr.result
-              : null;
+              : state.lastCompletedKind === "email-header"
+                ? state.emailHeader.result
+                : null;
 
   const value = useMemo<AppStateValue>(
     () => ({
@@ -584,6 +658,7 @@ export function AppStateProvider({ children }: PropsWithChildren) {
       screenshotFlow: state.screenshot,
       messageFlow: state.message,
       qrFlow: state.qr,
+      emailHeaderFlow: state.emailHeader,
       setActiveKind: (kind) => dispatch({ type: "SET_ACTIVE_KIND", kind }),
       setLinkInput: (value) => dispatch({ type: "SET_LINK_RAW", value }),
       pasteLinkFromClipboard: async () => {
@@ -835,8 +910,50 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         }
       },
       clearQr: () => dispatch({ type: "CLEAR_QR" }),
+      setEmailHeaderInput: (value) => dispatch({ type: "SET_EMAIL_HEADER_RAW", value }),
+      analyzeEmailHeaderFlow: async () => {
+        const prepared = prepareEmailHeaderInput(state.emailHeader.input.raw);
+        if (prepared.validationError) {
+          dispatch({ type: "SET_EMAIL_HEADER_ERROR", error: prepared.validationError });
+          return false;
+        }
+        dispatch({ type: "SET_EMAIL_HEADER_VALIDATING" });
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+        try {
+          const response = await fetchEmailHeaderAnalysis(state.emailHeader.input.raw);
+          const reasons = buildEmailHeaderReasons(response);
+          const evidence = buildEmailHeaderEvidence(response);
+          const risk = deriveRiskFromReasons(reasons, "low");
+          const emailHeaderResult: ScanResult = {
+            kind: "email-header",
+            risk,
+            reasons,
+            evidence,
+            recommendedActions: buildRecommendedActions(risk, "e-mail"),
+            headline:
+              risk === "high_risk"
+                ? "Deze e-mail vertoont sterke phishingsignalen."
+                : risk === "suspicious"
+                  ? "De headers van deze e-mail verdienen extra aandacht."
+                  : risk === "caution"
+                    ? "Er zijn lichte signalen in de e-mailheaders gevonden."
+                    : "De e-mailheaders zien er normaal uit.",
+            summary:
+              risk === "low"
+                ? "De authenticatieresultaten en afzenderinformatie lijken in orde."
+                : "De headerinformatie bevat signalen die regelmatig voorkomen bij phishing of spoofing.",
+            createdAt: new Date().toISOString(),
+          };
+          dispatch({ type: "SET_EMAIL_HEADER_RESULT", result: emailHeaderResult });
+          void addScanResult(emailHeaderResult);
+          return true;
+        } catch {
+          dispatch({ type: "SET_EMAIL_HEADER_ERROR", error: "Er ging iets mis bij de analyse. Probeer het opnieuw." });
+          return false;
+        }
+      },
     }),
-    [currentResult, state.activeKind, state.lastCompletedKind, state.link, state.phone, state.screenshot, state.message, state.qr, config],
+    [currentResult, state.activeKind, state.lastCompletedKind, state.link, state.phone, state.screenshot, state.message, state.qr, state.emailHeader, config],
   );
 
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;
