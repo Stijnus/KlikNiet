@@ -1,0 +1,62 @@
+import type { SupportedLocale, TranslationKey } from "./types";
+import nlStrings from "./locales/nl.json";
+
+type Strings = Record<string, string>;
+
+const locales: Record<SupportedLocale, () => Promise<Strings>> = {
+  nl: async () => nlStrings as Strings,
+  fr: async () => (await import("./locales/fr.json")) as unknown as Strings,
+  en: async () => (await import("./locales/en.json")) as unknown as Strings,
+  de: async () => (await import("./locales/de.json")) as unknown as Strings,
+};
+
+let currentLocale: SupportedLocale = "nl";
+let currentStrings: Strings = nlStrings as Strings;
+const listeners = new Set<() => void>();
+
+export function t(key: TranslationKey, vars?: Record<string, string | number>): string {
+  let value: string = currentStrings[key] ?? (nlStrings as Strings)[key] ?? key;
+  if (vars) {
+    value = value.replace(/\{\{(\w+)\}\}/g, (_, k) => String(vars[k] ?? `{{${k}}}`));
+  }
+  return value;
+}
+
+export async function setLocale(locale: SupportedLocale): Promise<void> {
+  if (locale === currentLocale && currentStrings !== (nlStrings as Strings)) return;
+  currentLocale = locale;
+  currentStrings = await locales[locale]();
+  listeners.forEach((fn) => fn());
+}
+
+export function getLocale(): SupportedLocale {
+  return currentLocale;
+}
+
+export function detectLocale(): SupportedLocale {
+  try {
+    // expo-localization is a peer dep — lazy import to avoid test crashes
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { getLocales } = require("expo-localization") as { getLocales: () => { languageCode: string | null }[] };
+    const lang = getLocales()[0]?.languageCode ?? "nl";
+    const supported: SupportedLocale[] = ["nl", "fr", "en", "de"];
+    return supported.includes(lang as SupportedLocale) ? (lang as SupportedLocale) : "nl";
+  } catch {
+    return "nl";
+  }
+}
+
+// React hook — call in any component that renders translated text
+export function useLocale(): SupportedLocale {
+  // Lazy require to keep this module importable from service files (no React dependency at module level)
+  const { useState, useEffect } = require("react") as typeof import("react");
+  const [locale, setLocaleState] = useState<SupportedLocale>(currentLocale);
+
+  useEffect(() => {
+    const update = () => setLocaleState(currentLocale);
+    listeners.add(update);
+    return () => { listeners.delete(update); };
+  }, []);
+
+  return locale;
+}
