@@ -35,7 +35,8 @@ test("t() with vars replaces placeholders", async () => {
   await setLocale("nl");
   // Use a key with interpolation once nl.json is populated (Task 3)
   // This test verifies the mechanism directly
+  const vars: Record<string, string> = { name: "world" };
   const raw = "Test {{name}} end";
-  const result = raw.replace(/\{\{(\w+)\}\}/g, (_, k) => String({ name: "world" }[k] ?? `{{${k}}}`));
+  const result = raw.replace(/\{\{(\w+)\}\}/g, (_, k) => String(vars[k] ?? `{{${k}}}`));
   assert.equal(result, "Test world end");
 });
