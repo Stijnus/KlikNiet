@@ -459,3 +459,23 @@ test("buildVirusTotalEvidence returns null on error", () => {
   const evidence = buildVirusTotalEvidence({ maliciousCount: null, suspiciousCount: null, totalVendors: null, error: "virustotal_unavailable" });
   assert.equal(evidence, null);
 });
+
+// --- Integration: merged risk ---
+
+test("Safe Browsing high_risk merged with local caution yields high_risk overall", () => {
+  const localReasons: import("../domain/scan").ScanReason[] = [
+    { id: "http", label: "Geen beveiligde verbinding", detail: "test", severity: "caution" },
+  ];
+  const sbReasons = buildSafeBrowsingReasons({ threats: ["SOCIAL_ENGINEERING"], error: null });
+  const merged = [...localReasons, ...sbReasons];
+  const risk = deriveRiskFromReasons(merged, "low");
+  assert.equal(risk, "high_risk");
+});
+
+test("VirusTotal threshold: 2 vendors produces no reason, 3 does", () => {
+  const noReason = buildVirusTotalReasons({ maliciousCount: 2, suspiciousCount: 0, totalVendors: 70, error: null });
+  assert.equal(noReason.length, 0);
+  const hasReason = buildVirusTotalReasons({ maliciousCount: 3, suspiciousCount: 0, totalVendors: 70, error: null });
+  assert.equal(hasReason.length, 1);
+  assert.equal(hasReason[0].id, "virustotal-flagged");
+});

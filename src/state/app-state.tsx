@@ -11,6 +11,7 @@ import type {
   PhoneScanInput,
   QrScanInput,
   ScanKind,
+  ScanReason,
   ScanResult,
   ScanStatus,
   ScreenshotAsset,
@@ -29,6 +30,14 @@ import {
 } from "../services/screenshot-analysis";
 import { analyzeQr, prepareQrInput } from "../services/qr-analysis";
 import { fetchDomainAge, buildDomainAgeReasons, buildDomainAgeEvidence } from "../services/domain-age";
+import {
+  fetchSafeBrowsing,
+  buildSafeBrowsingReasons,
+  buildSafeBrowsingEvidence,
+  fetchVirusTotal,
+  buildVirusTotalReasons,
+  buildVirusTotalEvidence,
+} from "../services/url-reputation";
 import { deriveRiskFromReasons, buildRecommendedActions } from "../services/analysis-helpers";
 
 type LinkFlowState = {
@@ -600,17 +609,42 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         try {
           const localResult = analyzeLink(prepared, config);
 
-          // Fetch domain age asynchronously — never blocks or throws
-          const domainAgeResponse = await fetchDomainAge(prepared.hostname);
+          // Fetch domain age and Safe Browsing in parallel — never blocks or throws
+          const [domainAgeResponse, safeBrowsingResponse] = await Promise.all([
+            fetchDomainAge(prepared.hostname),
+            fetchSafeBrowsing(prepared.normalized),
+          ]);
+
           const domainAgeReasons = buildDomainAgeReasons(domainAgeResponse);
           const domainAgeEvidence = buildDomainAgeEvidence(domainAgeResponse);
+          const sbReasons = buildSafeBrowsingReasons(safeBrowsingResponse);
+          const sbEvidence = buildSafeBrowsingEvidence(safeBrowsingResponse);
+
+          // Conditional VirusTotal: only if Safe Browsing clean AND local risk >= caution
+          let vtReasons: ScanReason[] = [];
+          let vtEvidence: import("../domain/scan").EvidenceItem | null = null; // EvidenceItem not in top-level import yet
+          const sbClean = safeBrowsingResponse.threats.length === 0 && !safeBrowsingResponse.error;
+
+          if (sbClean && (localResult.risk === "caution" || localResult.risk === "suspicious" || localResult.risk === "high_risk")) {
+            const vtResponse = await fetchVirusTotal(prepared.normalized);
+            vtReasons = buildVirusTotalReasons(vtResponse);
+            vtEvidence = buildVirusTotalEvidence(vtResponse);
+          }
 
           // Merge reasons and re-derive risk
-          const mergedReasons = [...localResult.reasons, ...domainAgeReasons];
+          const mergedReasons = [
+            ...localResult.reasons,
+            ...domainAgeReasons,
+            ...sbReasons,
+            ...vtReasons,
+          ];
           const mergedRisk = deriveRiskFromReasons(mergedReasons, "low");
-          const mergedEvidence = domainAgeEvidence
-            ? [...localResult.evidence, domainAgeEvidence]
-            : localResult.evidence;
+          const mergedEvidence = [
+            ...localResult.evidence,
+            ...(domainAgeEvidence ? [domainAgeEvidence] : []),
+            ...(sbEvidence ? [sbEvidence] : []),
+            ...(vtEvidence ? [vtEvidence] : []),
+          ];
 
           const linkResult: ScanResult = {
             ...localResult,
