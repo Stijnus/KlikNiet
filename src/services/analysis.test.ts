@@ -342,3 +342,120 @@ test("domain-age high_risk merged with local suspicious yields high_risk overall
   const risk = deriveRiskFromReasons(merged, "low");
   assert.equal(risk, "high_risk");
 });
+
+import {
+  buildSafeBrowsingReasons,
+  buildSafeBrowsingEvidence,
+} from "../services/url-reputation";
+
+// --- Safe Browsing reason builder ---
+
+test("buildSafeBrowsingReasons returns phishing high_risk for SOCIAL_ENGINEERING", () => {
+  const reasons = buildSafeBrowsingReasons({ threats: ["SOCIAL_ENGINEERING"], error: null });
+  assert.equal(reasons.length, 1);
+  assert.equal(reasons[0].id, "safe-browsing-phishing");
+  assert.equal(reasons[0].severity, "high_risk");
+});
+
+test("buildSafeBrowsingReasons returns malware high_risk for MALWARE", () => {
+  const reasons = buildSafeBrowsingReasons({ threats: ["MALWARE"], error: null });
+  assert.equal(reasons.length, 1);
+  assert.equal(reasons[0].id, "safe-browsing-malware");
+  assert.equal(reasons[0].severity, "high_risk");
+});
+
+test("buildSafeBrowsingReasons returns suspicious for UNWANTED_SOFTWARE", () => {
+  const reasons = buildSafeBrowsingReasons({ threats: ["UNWANTED_SOFTWARE"], error: null });
+  assert.equal(reasons.length, 1);
+  assert.equal(reasons[0].id, "safe-browsing-unwanted");
+  assert.equal(reasons[0].severity, "suspicious");
+});
+
+test("buildSafeBrowsingReasons returns empty for no threats", () => {
+  const reasons = buildSafeBrowsingReasons({ threats: [], error: null });
+  assert.equal(reasons.length, 0);
+});
+
+test("buildSafeBrowsingReasons returns safe-browsing-unavailable on error", () => {
+  const reasons = buildSafeBrowsingReasons({ threats: [], error: "safe_browsing_unavailable" });
+  assert.equal(reasons.length, 1);
+  assert.equal(reasons[0].id, "safe-browsing-unavailable");
+  assert.equal(reasons[0].severity, "low");
+});
+
+test("buildSafeBrowsingReasons returns multiple reasons for multiple threats", () => {
+  const reasons = buildSafeBrowsingReasons({ threats: ["SOCIAL_ENGINEERING", "MALWARE"], error: null });
+  assert.equal(reasons.length, 2);
+  assert.ok(reasons.some((r) => r.id === "safe-browsing-phishing"));
+  assert.ok(reasons.some((r) => r.id === "safe-browsing-malware"));
+});
+
+test("buildSafeBrowsingEvidence shows threat when flagged", () => {
+  const evidence = buildSafeBrowsingEvidence({ threats: ["SOCIAL_ENGINEERING"], error: null });
+  assert.ok(evidence);
+  assert.equal(evidence.label, "Google Safe Browsing");
+  assert.equal(evidence.highlighted, true);
+});
+
+test("buildSafeBrowsingEvidence shows clean when no threats", () => {
+  const evidence = buildSafeBrowsingEvidence({ threats: [], error: null });
+  assert.ok(evidence);
+  assert.equal(evidence.value, "Geen meldingen");
+  assert.equal(evidence.highlighted, false);
+});
+
+test("buildSafeBrowsingEvidence returns null on error", () => {
+  const evidence = buildSafeBrowsingEvidence({ threats: [], error: "safe_browsing_unavailable" });
+  assert.equal(evidence, null);
+});
+
+import {
+  buildVirusTotalReasons,
+  buildVirusTotalEvidence,
+} from "../services/url-reputation";
+
+// --- VirusTotal reason builder ---
+
+test("buildVirusTotalReasons returns high_risk for maliciousCount >= 5", () => {
+  const reasons = buildVirusTotalReasons({ maliciousCount: 7, suspiciousCount: 1, totalVendors: 70, error: null });
+  assert.equal(reasons.length, 1);
+  assert.equal(reasons[0].id, "virustotal-dangerous");
+  assert.equal(reasons[0].severity, "high_risk");
+});
+
+test("buildVirusTotalReasons returns suspicious for maliciousCount 3-4", () => {
+  const reasons = buildVirusTotalReasons({ maliciousCount: 3, suspiciousCount: 0, totalVendors: 70, error: null });
+  assert.equal(reasons.length, 1);
+  assert.equal(reasons[0].id, "virustotal-flagged");
+  assert.equal(reasons[0].severity, "suspicious");
+});
+
+test("buildVirusTotalReasons ignores maliciousCount 1-2 as false positive", () => {
+  const reasons = buildVirusTotalReasons({ maliciousCount: 2, suspiciousCount: 0, totalVendors: 70, error: null });
+  assert.equal(reasons.length, 0);
+});
+
+test("buildVirusTotalReasons returns empty for maliciousCount 0", () => {
+  const reasons = buildVirusTotalReasons({ maliciousCount: 0, suspiciousCount: 0, totalVendors: 70, error: null });
+  assert.equal(reasons.length, 0);
+});
+
+test("buildVirusTotalReasons returns virustotal-unavailable on error", () => {
+  const reasons = buildVirusTotalReasons({ maliciousCount: null, suspiciousCount: null, totalVendors: null, error: "virustotal_unavailable" });
+  assert.equal(reasons.length, 1);
+  assert.equal(reasons[0].id, "virustotal-unavailable");
+  assert.equal(reasons[0].severity, "low");
+});
+
+test("buildVirusTotalEvidence shows vendor count", () => {
+  const evidence = buildVirusTotalEvidence({ maliciousCount: 3, suspiciousCount: 1, totalVendors: 70, error: null });
+  assert.ok(evidence);
+  assert.equal(evidence.label, "VirusTotal");
+  assert.equal(evidence.value, "3/70 vendors");
+  assert.equal(evidence.highlighted, true);
+});
+
+test("buildVirusTotalEvidence returns null on error", () => {
+  const evidence = buildVirusTotalEvidence({ maliciousCount: null, suspiciousCount: null, totalVendors: null, error: "virustotal_unavailable" });
+  assert.equal(evidence, null);
+});
