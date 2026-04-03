@@ -1,0 +1,118 @@
+import { useCallback } from "react";
+import { BackHandler } from "react-native";
+import { router, useFocusEffect } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+
+import { Button } from "../src/components/Button";
+import { ErrorBoundary } from "../src/components/ErrorBoundary";
+import { FlowHeader } from "../src/components/FlowHeader";
+import { InputField } from "../src/components/InputField";
+import { Screen } from "../src/components/Screen";
+import { Box, Row, Stack } from "../src/components/ui/Layout";
+import { Body, Meta, Title } from "../src/components/ui/Typography";
+import { Surface } from "../src/components/ui/Surface";
+import { ValidatingSkeleton } from "../src/components/ValidatingSkeleton";
+import { useAppState } from "../src/state/app-state";
+import { colors } from "../src/theme/tokens";
+
+function EmailHeaderCheckScreen() {
+  const { emailHeaderFlow, setEmailHeaderInput, analyzeEmailHeaderFlow } = useAppState();
+  const isValidating = emailHeaderFlow.status === "validating";
+  const canAnalyze = !!emailHeaderFlow.input.raw.trim() && !isValidating;
+
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+        router.replace("/");
+        return true;
+      });
+      return () => subscription.remove();
+    }, [])
+  );
+
+  return (
+    <Screen
+      topSlot={<FlowHeader />}
+      eyebrow="Controleer nu"
+      title="Controleer e-mailheaders"
+      description="Plak de volledige e-mailheaders. Je vindt deze in de 'toon origineel' of 'headerinformatie' van je e-mailclient."
+    >
+      <Surface tone="default" variant="editorial" gap="md">
+        <Row gap="sm">
+          <Box background={colors.secondaryContainer} radius={22} width={44} height={44} align="center" justify="center">
+            <Ionicons name="mail-outline" size={22} color={colors.primary} />
+          </Box>
+          <Stack flex={1} gap={2}>
+            <Title>Headers plakken</Title>
+            <Meta color={colors.textSoft}>Kopieer de ruwe e-mailheaders en plak die hieronder.</Meta>
+          </Stack>
+        </Row>
+
+        <InputField
+          label="E-mailheaders"
+          placeholder="Plak hier de volledige e-mailheaders (vanaf 'Delivered-To:' of 'Received:')…"
+          value={emailHeaderFlow.input.raw}
+          onChangeText={setEmailHeaderInput}
+          error={emailHeaderFlow.error}
+          multiline
+          autoCapitalize="none"
+          autoCorrect={false}
+          maxLength={10000}
+        />
+
+        <Stack gap="xs">
+          {emailHeaderFlow.status === "error" ? (
+            <Button
+              variant="ghost"
+              icon="refresh-outline"
+              onPress={() => setEmailHeaderInput(emailHeaderFlow.input.raw)}
+              accessibilityLabel="Probeer opnieuw"
+            >
+              Probeer opnieuw
+            </Button>
+          ) : null}
+          {isValidating ? <ValidatingSkeleton /> : null}
+          <Button
+            icon="search"
+            disabled={!canAnalyze}
+            onPress={async () => {
+              if (await analyzeEmailHeaderFlow()) {
+                router.push("/result");
+              }
+            }}
+          >
+            Controleer headers
+          </Button>
+        </Stack>
+      </Surface>
+
+      <Surface tone="muted" variant="panel" gap="md">
+        <Row gap="xs">
+          <Ionicons name="eye-outline" size={16} color={colors.primary} />
+          <Title>Waar we op letten</Title>
+        </Row>
+        <Stack gap="sm">
+          {[
+            "SPF-, DKIM- en DMARC-authenticatie",
+            "Afwijkend antwoord- of terugkeeradres",
+            "Doorstuur via verdachte landen",
+            "Bekende bulkverzendtools (X-Mailer)",
+          ].map((item) => (
+            <Row key={item} gap="xs" align="center">
+              <Ionicons name="checkmark" size={14} color={colors.primary} />
+              <Body color={colors.textSecondary}>{item}</Body>
+            </Row>
+          ))}
+        </Stack>
+      </Surface>
+    </Screen>
+  );
+}
+
+export default function EmailHeaderCheckScreenWithBoundary() {
+  return (
+    <ErrorBoundary>
+      <EmailHeaderCheckScreen />
+    </ErrorBoundary>
+  );
+}
