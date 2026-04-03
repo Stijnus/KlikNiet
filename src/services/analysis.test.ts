@@ -479,3 +479,100 @@ test("VirusTotal threshold: 2 vendors produces no reason, 3 does", () => {
   assert.equal(hasReason.length, 1);
   assert.equal(hasReason[0].id, "virustotal-flagged");
 });
+
+import {
+  buildTellowsReasons,
+  buildTellowsEvidence,
+} from "../services/phone-reputation";
+
+// --- Tellows reason builder ---
+
+test("buildTellowsReasons returns high_risk for score >= 8", () => {
+  const reasons = buildTellowsReasons({ score: 8, callType: "Unknown", numComments: 10, error: null });
+  assert.equal(reasons.length, 1);
+  assert.equal(reasons[0].id, "tellows-dangerous");
+  assert.equal(reasons[0].severity, "high_risk");
+});
+
+test("buildTellowsReasons returns suspicious for score 6", () => {
+  const reasons = buildTellowsReasons({ score: 6, callType: "Nuisance call", numComments: 5, error: null });
+  assert.equal(reasons.length, 1);
+  assert.equal(reasons[0].id, "tellows-suspicious");
+  assert.equal(reasons[0].severity, "suspicious");
+});
+
+test("buildTellowsReasons returns caution for score 5", () => {
+  const reasons = buildTellowsReasons({ score: 5, callType: "Debt collector", numComments: 3, error: null });
+  assert.equal(reasons.length, 1);
+  assert.equal(reasons[0].id, "tellows-caution");
+  assert.equal(reasons[0].severity, "caution");
+});
+
+test("buildTellowsReasons returns empty array for score < 4", () => {
+  const reasons = buildTellowsReasons({ score: 3, callType: "Unknown", numComments: 1, error: null });
+  assert.equal(reasons.length, 0);
+});
+
+test("buildTellowsReasons returns empty array for score null with no error", () => {
+  const reasons = buildTellowsReasons({ score: null, callType: null, numComments: null, error: null });
+  assert.equal(reasons.length, 0);
+});
+
+test("buildTellowsReasons returns tellows-unavailable on error", () => {
+  const reasons = buildTellowsReasons({ score: null, callType: null, numComments: null, error: "tellows_unavailable" });
+  assert.equal(reasons.length, 1);
+  assert.equal(reasons[0].id, "tellows-unavailable");
+  assert.equal(reasons[0].severity, "low");
+});
+
+test("buildTellowsReasons includes Dutch call type in label for scam", () => {
+  const reasons = buildTellowsReasons({ score: 9, callType: "Scam call", numComments: 20, error: null });
+  assert.equal(reasons.length, 1);
+  assert.ok(reasons[0].label.includes("oplichting"));
+});
+
+test("buildTellowsReasons includes Dutch call type for phishing", () => {
+  const reasons = buildTellowsReasons({ score: 8, callType: "Phishing", numComments: 15, error: null });
+  assert.ok(reasons[0].label.includes("phishing"));
+});
+
+// --- Tellows evidence builder ---
+
+test("buildTellowsEvidence shows score and comment count when data present", () => {
+  const evidence = buildTellowsEvidence({ score: 8, callType: "Scam call", numComments: 42, error: null });
+  assert.ok(evidence);
+  assert.equal(evidence.label, "Tellows");
+  assert.equal(evidence.value, "Score 8/10 · 42 meldingen");
+  assert.equal(evidence.highlighted, true);
+});
+
+test("buildTellowsEvidence not highlighted for score < 6", () => {
+  const evidence = buildTellowsEvidence({ score: 3, callType: "Unknown", numComments: 2, error: null });
+  assert.ok(evidence);
+  assert.equal(evidence.value, "Score 3/10 · 2 meldingen");
+  assert.equal(evidence.highlighted, false);
+});
+
+test("buildTellowsEvidence shows Geen meldingen when no data", () => {
+  const evidence = buildTellowsEvidence({ score: null, callType: null, numComments: null, error: null });
+  assert.ok(evidence);
+  assert.equal(evidence.value, "Geen meldingen");
+  assert.equal(evidence.highlighted, false);
+});
+
+test("buildTellowsEvidence returns null on error", () => {
+  const evidence = buildTellowsEvidence({ score: null, callType: null, numComments: null, error: "tellows_unavailable" });
+  assert.equal(evidence, null);
+});
+
+// --- Integration: merged risk ---
+
+test("Tellows high_risk merged with local caution yields high_risk overall", () => {
+  const localReasons: import("../domain/scan").ScanReason[] = [
+    { id: "neutral-phone", label: "Beperkte technische signalen", detail: "test", severity: "caution" },
+  ];
+  const tellowsReasons = buildTellowsReasons({ score: 9, callType: "Scam call", numComments: 25, error: null });
+  const merged = [...localReasons, ...tellowsReasons];
+  const risk = deriveRiskFromReasons(merged, "caution");
+  assert.equal(risk, "high_risk");
+});
