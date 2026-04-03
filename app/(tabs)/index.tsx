@@ -108,6 +108,17 @@ export default function HomeScreen() {
                 style={styles.toolHalf}
               />
               <ActionTile
+                icon="mail-outline"
+                title="E-mailheaders"
+                description="Analyseer authenticatie en afzender"
+                onPress={() => router.push("/email-header-check")}
+                accessibilityLabel="E-mailheaders checken: analyseer SPF, DKIM, DMARC en afzenderinfo"
+                muted
+                style={styles.toolHalf}
+              />
+            </Row>
+            <Row gap="md">
+              <ActionTile
                 icon="sparkles-outline"
                 title="Geklikt?"
                 description="Open noodstappen en officiële hulp"
