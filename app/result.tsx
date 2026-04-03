@@ -29,6 +29,7 @@ const flowLabels: Record<import("../src/domain/scan").ScanKind, string> = {
   screenshot: "Schermafbeelding",
   message: "Berichtcontrole",
   qr: "QR-controle",
+  "email-header": "E-mailheadercontrole",
 };
 
 function ResultScreen() {

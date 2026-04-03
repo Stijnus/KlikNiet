@@ -17,6 +17,7 @@ const KIND_LABELS: Record<ScanResult["kind"], string> = {
   screenshot: "Screenshotcheck",
   message: "Berichtcheck",
   qr: "QR-check",
+  "email-header": "E-mailheadercheck",
 };
 
 export function ResultShareCard({ result }: Props) {

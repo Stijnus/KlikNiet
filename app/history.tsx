@@ -19,6 +19,7 @@ const KIND_ICONS: Record<ScanResult["kind"], string> = {
   screenshot: "camera-outline",
   message: "chatbubble-outline",
   qr: "qr-code-outline",
+  "email-header": "mail-outline",
 };
 
 const KIND_LABELS: Record<ScanResult["kind"], string> = {
@@ -27,6 +28,7 @@ const KIND_LABELS: Record<ScanResult["kind"], string> = {
   screenshot: "Screenshot",
   message: "Bericht",
   qr: "QR-code",
+  "email-header": "E-mailheaders",
 };
 
 function formatDate(iso: string): string {

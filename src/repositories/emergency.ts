@@ -33,6 +33,12 @@ const defaultChecklist: Record<ScanKind, string[]> = {
     "Wijzig wachtwoorden als je toch al gegevens hebt ingevuld.",
     "Controleer je bank- en accountmeldingen op misbruik.",
   ],
+  "email-header": [
+    "Open geen links of bijlagen in de verdachte e-mail.",
+    "Rapporteer de e-mail als phishing via je e-mailclient.",
+    "Wijzig wachtwoorden als je al op een link hebt geklikt of gegevens hebt ingevoerd.",
+    "Controleer je bank- en accountmeldingen op misbruik.",
+  ],
 };
 
 const bankAppAction: EmergencyAction = {

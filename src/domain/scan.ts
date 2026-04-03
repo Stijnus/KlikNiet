@@ -1,6 +1,6 @@
 import type { RiskLevel } from "./risk";
 
-export type ScanKind = "link" | "phone" | "screenshot" | "message" | "qr";
+export type ScanKind = "link" | "phone" | "screenshot" | "message" | "qr" | "email-header";
 export type MessageSource = "sms" | "whatsapp" | "email" | "messenger" | "other";
 export type ScanStatus = "idle" | "input" | "validating" | "ready" | "result" | "error";
 
@@ -99,6 +99,11 @@ export interface QrScanInput {
   raw: string;
   decodedUrl: LinkScanInput | null;
   contentType: "url" | "text" | "wifi" | "vcard" | "other";
+  validationError: string | null;
+}
+
+export interface EmailHeaderScanInput {
+  raw: string;
   validationError: string | null;
 }
 
