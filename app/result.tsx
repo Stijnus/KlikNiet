@@ -122,7 +122,7 @@ function ResultScreen() {
         </Pressable>
       }
     >
-      {currentResult.reasons.some((r) => r.id === "service-unavailable") ? (
+      {currentResult.reasons.some((r) => r.id.endsWith("-unavailable")) ? (
         <ServiceBanner />
       ) : null}
 
@@ -148,9 +148,9 @@ function ResultScreen() {
               key={reason.id}
               title={reason.label}
               subtitle={reason.detail}
-              icon={reason.id === "service-unavailable" ? "information-circle-outline" : "alert-circle"}
+              icon={reason.id.endsWith("-unavailable") ? "information-circle-outline" : "alert-circle"}
               iconColor={
-                reason.id === "service-unavailable"
+                reason.id.endsWith("-unavailable")
                   ? colors.textSoft
                   : reason.severity === "high_risk"
                     ? colors.danger
