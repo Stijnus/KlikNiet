@@ -38,6 +38,7 @@ import {
   buildVirusTotalReasons,
   buildVirusTotalEvidence,
 } from "../services/url-reputation";
+import { fetchTellows, buildTellowsReasons, buildTellowsEvidence } from "../services/phone-reputation";
 import { deriveRiskFromReasons, buildRecommendedActions } from "../services/analysis-helpers";
 
 type LinkFlowState = {
@@ -685,7 +686,40 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         dispatch({ type: "SET_PHONE_VALIDATING" });
         await new Promise<void>((resolve) => setTimeout(resolve, 0));
         try {
-          const phoneResult = analyzePhone(prepared);
+          const localResult = analyzePhone(prepared);
+
+          // Fetch Tellows reputation — never blocks or throws
+          const tellowsResponse = await fetchTellows(prepared.normalized);
+          const tellowsReasons = buildTellowsReasons(tellowsResponse);
+          const tellowsEvidence = buildTellowsEvidence(tellowsResponse);
+
+          // Merge reasons and re-derive risk
+          const mergedReasons = [...localResult.reasons, ...tellowsReasons];
+          const mergedRisk = deriveRiskFromReasons(mergedReasons, "caution");
+          const mergedEvidence = tellowsEvidence
+            ? [...localResult.evidence, tellowsEvidence]
+            : localResult.evidence;
+
+          const phoneResult: ScanResult = {
+            ...localResult,
+            reasons: mergedReasons,
+            risk: mergedRisk,
+            evidence: mergedEvidence,
+            recommendedActions: buildRecommendedActions(mergedRisk, "oproep of chat"),
+            headline:
+              mergedRisk === "high_risk"
+                ? "Dit nummer vraagt directe voorzichtigheid."
+                : mergedRisk === "suspicious"
+                  ? "Dit nummer verdient extra verificatie."
+                  : mergedRisk === "caution"
+                    ? "Controleer eerst wie je probeert te bereiken."
+                    : "Het nummerformaat oogt normaal.",
+            summary:
+              mergedRisk === "low"
+                ? "Het formaat oogt Belgisch of vertrouwd, maar geef nooit codes of betaalgegevens via telefoon."
+                : "De combinatie van formaat en context kan worden misbruikt voor phishing, bankfraude of spoofing.",
+          };
+
           dispatch({ type: "SET_PHONE_RESULT", result: phoneResult });
           void addScanResult(phoneResult);
           return true;
