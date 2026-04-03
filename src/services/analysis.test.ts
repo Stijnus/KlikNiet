@@ -576,3 +576,193 @@ test("Tellows high_risk merged with local caution yields high_risk overall", () 
   const risk = deriveRiskFromReasons(merged, "caution");
   assert.equal(risk, "high_risk");
 });
+
+import {
+  buildEmailHeaderReasons,
+  buildEmailHeaderEvidence,
+  prepareEmailHeaderInput,
+} from "./email-header-analysis";
+import type { EmailHeaderAnalysis } from "./email-header-analysis";
+
+test("email header: DMARC fail → email-dmarc-fail (high_risk)", () => {
+  const response: EmailHeaderAnalysis = {
+    spf: "pass", dkim: "pass", dmarc: "fail",
+    fromDomain: "belfius.be", replyToDomain: null, returnPathDomain: null,
+    receivedCountries: [], xMailer: null, error: null,
+  };
+  const reasons = buildEmailHeaderReasons(response);
+  assert.ok(reasons.some((r) => r.id === "email-dmarc-fail" && r.severity === "high_risk"));
+});
+
+test("email header: Reply-To mismatch → email-replyto-mismatch (high_risk)", () => {
+  const response: EmailHeaderAnalysis = {
+    spf: "pass", dkim: "pass", dmarc: "pass",
+    fromDomain: "belfius.be", replyToDomain: "belfius-info.net", returnPathDomain: null,
+    receivedCountries: [], xMailer: null, error: null,
+  };
+  const reasons = buildEmailHeaderReasons(response);
+  assert.ok(reasons.some((r) => r.id === "email-replyto-mismatch" && r.severity === "high_risk"));
+});
+
+test("email header: SPF fail → email-spf-fail (suspicious)", () => {
+  const response: EmailHeaderAnalysis = {
+    spf: "fail", dkim: "pass", dmarc: "pass",
+    fromDomain: "bank.be", replyToDomain: null, returnPathDomain: null,
+    receivedCountries: [], xMailer: null, error: null,
+  };
+  const reasons = buildEmailHeaderReasons(response);
+  assert.ok(reasons.some((r) => r.id === "email-spf-fail" && r.severity === "suspicious"));
+});
+
+test("email header: SPF softfail → email-spf-fail (caution)", () => {
+  const response: EmailHeaderAnalysis = {
+    spf: "softfail", dkim: "pass", dmarc: "pass",
+    fromDomain: "bank.be", replyToDomain: null, returnPathDomain: null,
+    receivedCountries: [], xMailer: null, error: null,
+  };
+  const reasons = buildEmailHeaderReasons(response);
+  const reason = reasons.find((r) => r.id === "email-spf-fail");
+  assert.ok(reason);
+  assert.equal(reason.severity, "caution");
+});
+
+test("email header: DKIM fail → email-dkim-fail (suspicious)", () => {
+  const response: EmailHeaderAnalysis = {
+    spf: "pass", dkim: "fail", dmarc: "pass",
+    fromDomain: "bank.be", replyToDomain: null, returnPathDomain: null,
+    receivedCountries: [], xMailer: null, error: null,
+  };
+  const reasons = buildEmailHeaderReasons(response);
+  assert.ok(reasons.some((r) => r.id === "email-dkim-fail" && r.severity === "suspicious"));
+});
+
+test("email header: Return-Path mismatch → email-returnpath-mismatch (suspicious)", () => {
+  const response: EmailHeaderAnalysis = {
+    spf: "pass", dkim: "pass", dmarc: "pass",
+    fromDomain: "belfius.be", replyToDomain: null, returnPathDomain: "mailer99.biz",
+    receivedCountries: [], xMailer: null, error: null,
+  };
+  const reasons = buildEmailHeaderReasons(response);
+  assert.ok(reasons.some((r) => r.id === "email-returnpath-mismatch" && r.severity === "suspicious"));
+});
+
+test("email header: Reply-To same as From domain → no replyto reason", () => {
+  const response: EmailHeaderAnalysis = {
+    spf: "pass", dkim: "pass", dmarc: "pass",
+    fromDomain: "belfius.be", replyToDomain: "belfius.be", returnPathDomain: null,
+    receivedCountries: [], xMailer: null, error: null,
+  };
+  const reasons = buildEmailHeaderReasons(response);
+  assert.ok(!reasons.some((r) => r.id === "email-replyto-mismatch"));
+});
+
+test("email header: suspicious relay country (RU) → email-suspicious-relay (caution)", () => {
+  const response: EmailHeaderAnalysis = {
+    spf: "pass", dkim: "pass", dmarc: "pass",
+    fromDomain: "bank.be", replyToDomain: null, returnPathDomain: null,
+    receivedCountries: ["BE", "RU"], xMailer: null, error: null,
+  };
+  const reasons = buildEmailHeaderReasons(response);
+  assert.ok(reasons.some((r) => r.id === "email-suspicious-relay" && r.severity === "caution"));
+});
+
+test("email header: safe relay country (BE) → no relay reason", () => {
+  const response: EmailHeaderAnalysis = {
+    spf: "pass", dkim: "pass", dmarc: "pass",
+    fromDomain: "bank.be", replyToDomain: null, returnPathDomain: null,
+    receivedCountries: ["BE", "NL"], xMailer: null, error: null,
+  };
+  const reasons = buildEmailHeaderReasons(response);
+  assert.ok(!reasons.some((r) => r.id === "email-suspicious-relay"));
+});
+
+test("email header: known bulk mailer → email-bulk-mailer (caution)", () => {
+  const response: EmailHeaderAnalysis = {
+    spf: "pass", dkim: "pass", dmarc: "pass",
+    fromDomain: "bank.be", replyToDomain: null, returnPathDomain: null,
+    receivedCountries: [], xMailer: "PHPMailer v6.5.0", error: null,
+  };
+  const reasons = buildEmailHeaderReasons(response);
+  assert.ok(reasons.some((r) => r.id === "email-bulk-mailer" && r.severity === "caution"));
+});
+
+test("email header: all pass, no mismatches → empty reasons", () => {
+  const response: EmailHeaderAnalysis = {
+    spf: "pass", dkim: "pass", dmarc: "pass",
+    fromDomain: "belfius.be", replyToDomain: null, returnPathDomain: null,
+    receivedCountries: ["BE"], xMailer: null, error: null,
+  };
+  const reasons = buildEmailHeaderReasons(response);
+  assert.deepEqual(reasons, []);
+});
+
+test("email header: error → email-header-unavailable (low)", () => {
+  const response: EmailHeaderAnalysis = {
+    spf: null, dkim: null, dmarc: null,
+    fromDomain: null, replyToDomain: null, returnPathDomain: null,
+    receivedCountries: [], xMailer: null, error: "parse_error",
+  };
+  const reasons = buildEmailHeaderReasons(response);
+  assert.ok(reasons.some((r) => r.id === "email-header-unavailable" && r.severity === "low"));
+});
+
+test("email header evidence: SPF pass shows pass, not highlighted", () => {
+  const response: EmailHeaderAnalysis = {
+    spf: "pass", dkim: "pass", dmarc: "pass",
+    fromDomain: "belfius.be", replyToDomain: null, returnPathDomain: null,
+    receivedCountries: [], xMailer: null, error: null,
+  };
+  const evidence = buildEmailHeaderEvidence(response);
+  const spfItem = evidence.find((e) => e.label === "SPF");
+  assert.equal(spfItem?.value, "pass");
+  assert.equal(spfItem?.highlighted, false);
+});
+
+test("email header evidence: DKIM fail is highlighted", () => {
+  const response: EmailHeaderAnalysis = {
+    spf: "pass", dkim: "fail", dmarc: "pass",
+    fromDomain: "bank.be", replyToDomain: null, returnPathDomain: null,
+    receivedCountries: [], xMailer: null, error: null,
+  };
+  const evidence = buildEmailHeaderEvidence(response);
+  const dkimItem = evidence.find((e) => e.label === "DKIM");
+  assert.equal(dkimItem?.highlighted, true);
+});
+
+test("email header input: empty string → validationError", () => {
+  const input = prepareEmailHeaderInput("");
+  assert.ok(input.validationError);
+});
+
+test("email header input: string < 20 chars → validationError", () => {
+  const input = prepareEmailHeaderInput("From: x@y.com");
+  assert.ok(input.validationError);
+});
+
+test("email header input: no colon lines → validationError", () => {
+  const input = prepareEmailHeaderInput("this is not a header block at all really no colons");
+  assert.ok(input.validationError);
+});
+
+test("email header input: valid header block → no validationError", () => {
+  const raw = `From: Belfius <noreply@belfius-info.com>
+To: user@example.com
+Subject: Uw rekening
+Authentication-Results: mx.google.com;
+   dkim=pass header.i=@belfius-info.com;
+   spf=pass smtp.mailfrom=belfius-info.com`;
+  const input = prepareEmailHeaderInput(raw);
+  assert.equal(input.validationError, null);
+  assert.equal(input.raw, raw);
+});
+
+test("email header integration: DMARC fail → high_risk overall", () => {
+  const response: EmailHeaderAnalysis = {
+    spf: "pass", dkim: "pass", dmarc: "fail",
+    fromDomain: "belfius.be", replyToDomain: null, returnPathDomain: null,
+    receivedCountries: [], xMailer: null, error: null,
+  };
+  const reasons = buildEmailHeaderReasons(response);
+  const risk = deriveRiskFromReasons(reasons, "low");
+  assert.equal(risk, "high_risk");
+});
