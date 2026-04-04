@@ -1,13 +1,16 @@
 import type { EmergencyAction } from "./scan";
+import type { SupportedLocale } from "../i18n/types";
 
 export interface AppConfig {
   schemaVersion: number;
+  language: "auto" | SupportedLocale;
   trustedDomains: string[];
   emergencyContacts: EmergencyAction[];
 }
 
 export const defaultConfig: AppConfig = {
   schemaVersion: 1,
+  language: "auto",
   trustedDomains: [
     "belfius.be",
     "kbc.be",

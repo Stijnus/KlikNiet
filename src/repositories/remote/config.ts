@@ -6,14 +6,16 @@ import type { EmergencyAction } from "../../domain/scan";
 import { supabase } from "../../lib/supabase";
 
 const CACHE_KEY = "@klikniet/cache/config";
+const LANGUAGE_KEY = "@klikniet/language";
 
-function assembleConfig(rows: Array<{ key: string; value: unknown }>): AppConfig {
+function assembleConfig(rows: Array<{ key: string; value: unknown }>, language: AppConfig["language"]): AppConfig {
   const map = Object.fromEntries(rows.map((r) => [r.key, r.value]));
   return {
     schemaVersion:
       typeof map["schema_version"] === "number"
         ? map["schema_version"]
         : defaultConfig.schemaVersion,
+    language,
     trustedDomains:
       Array.isArray(map["trusted_domains"])
         ? (map["trusted_domains"] as string[])
@@ -28,6 +30,7 @@ function assembleConfig(rows: Array<{ key: string; value: unknown }>): AppConfig
 export class RemoteConfigRepository implements IConfigRepository {
   async getConfig(): Promise<AppConfig> {
     let cached: AppConfig | null = null;
+    let language: AppConfig["language"] = "auto";
 
     try {
       const raw = await AsyncStorage.getItem(CACHE_KEY);
@@ -39,6 +42,13 @@ export class RemoteConfigRepository implements IConfigRepository {
     }
 
     try {
+      const stored = await AsyncStorage.getItem(LANGUAGE_KEY);
+      if (stored) language = stored as AppConfig["language"];
+    } catch {
+      // use default
+    }
+
+    try {
       const { data, error } = await supabase
         .from("config")
         .select("key, value");
@@ -47,12 +57,17 @@ export class RemoteConfigRepository implements IConfigRepository {
         throw new Error(error?.message ?? "No data");
       }
 
-      const assembled = assembleConfig(data);
+      const assembled = assembleConfig(data, language);
       await AsyncStorage.setItem(CACHE_KEY, JSON.stringify(assembled));
       return assembled;
     } catch {
-      if (cached) return cached;
-      return defaultConfig;
+      if (cached) return { ...cached, language };
+      return { ...defaultConfig, language };
     }
+  }
+
+  async saveConfig(config: AppConfig): Promise<void> {
+    // language is device-local — persist separately
+    await AsyncStorage.setItem(LANGUAGE_KEY, config.language);
   }
 }
