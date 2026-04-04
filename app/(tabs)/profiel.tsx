@@ -9,8 +9,7 @@ import { Stack, Row, Box } from "../../src/components/ui/Layout";
 import { Title, Body, Meta } from "../../src/components/ui/Typography";
 import { colors, radii, spacing } from "../../src/theme/tokens";
 import { clearScanHistory } from "../../src/repositories/scan-history";
-import { configRepo } from "../../src/repositories/config";
-import { useConfig } from "../../src/state/ConfigContext";
+import { useConfig, useUpdateConfig } from "../../src/state/ConfigContext";
 import { useLocale, detectLocale, t } from "../../src/i18n/index";
 import type { SupportedLocale } from "../../src/i18n/types";
 
@@ -73,13 +72,14 @@ function handleClearHistory() {
 
 export default function SettingsScreen() {
   const config = useConfig();
+  const updateConfig = useUpdateConfig();
   const locale = useLocale();
   const detectedLocale = detectLocale();
 
   const autoLabel = `${t("settings.language.auto")} (${t(`settings.language.${detectedLocale}` as Parameters<typeof t>[0])})`;
 
   async function handleLanguageChange(value: "auto" | SupportedLocale) {
-    await configRepo.saveConfig({ ...config, language: value });
+    await updateConfig({ language: value });
   }
 
   return (
