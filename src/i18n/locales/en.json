@@ -304,5 +304,14 @@
   "emergency.description.noResult": "Stay calm. Below are the safest first actions when you're unsure or have already responded.",
   "emergency.checklist.title": "What you can do right now",
   "emergency.checklist.hint": "Complete the checklist in the order below.",
-  "tab.help": "Help"
+  "tab.help": "Help",
+  "home.label.staySafe": "Stay safe",
+  "home.display.line1": "Check first,",
+  "home.display.line2": "then click.",
+  "home.card.title": "When in doubt",
+  "home.card.description": "The app works entirely on your device and helps you step by step with links, numbers and screenshots.",
+  "result.btn.home": "Back to home",
+  "result.btn.checkAnother": "Check something else",
+  "result.btn.official": "Official support channels",
+  "result.reported": "Report submitted — thank you"
 }

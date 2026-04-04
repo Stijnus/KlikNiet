@@ -297,7 +297,7 @@ checksums:
     qrCheck.card.hint: b569a6770e68b3e5f10fdd795957b50e
     qrCheck.btn.cancel: aeec2d519f8b53f4c23229886e4e1616
     qrCheck.btn.analyze: 2bad18cf8c1fdc5a257aa3f9c31e3c7f
-    screenshotCheck.btn.analyze: cd1207c7608a61c14e841f455ba4af2f
+    screenshotCheck.btn.analyze: 891d87053e2c724cbcf129ea8da659f2
     result.btn.another: 458c6276e7bdb498e168fa2ab7dfce34
     emergency.eyebrow: f32aa03c3a40d8ba04b5c86bc4e17de8
     emergency.title: dd07360267624b7bbc53c35283bf5c85
@@ -306,3 +306,12 @@ checksums:
     emergency.checklist.title: 95bb5f7fbbed43ce70dd635331008ab6
     emergency.checklist.hint: f80b6a1db235534dda609da982d2a7db
     tab.help: a8670a975015550a34925485cb108d86
+    home.label.staySafe: 15cec0d2b23f9f239e17f6a671e94f27
+    home.display.line1: 7a0422a87395f287fd41db6a8bb8cf81
+    home.display.line2: 719806e5d607a51b58d37878c1af2f8f
+    home.card.title: 47bd43bfd44ef51d1dab1ab78b38e266
+    home.card.description: 756311709cdd76d99e4a8844bb927f76
+    result.btn.home: 1d5097b08fc2e1e1d2a2082480eaabe9
+    result.btn.checkAnother: 458c6276e7bdb498e168fa2ab7dfce34
+    result.btn.official: e88f7fa85feed13452a262e766b62644
+    result.reported: 2cf76dbbcbdb9777bb5635c38b44c644

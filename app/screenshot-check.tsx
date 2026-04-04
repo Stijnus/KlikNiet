@@ -13,6 +13,7 @@ import { Surface } from "../src/components/ui/Surface";
 import { useAppState } from "../src/state/app-state";
 import { screenshotSignalDefinitions } from "../src/services/screenshot-analysis";
 import { colors, radii, spacing } from "../src/theme/tokens";
+import { t } from "../src/i18n/index";
 
 function ScreenshotCheckScreen() {
   const {
@@ -137,7 +138,7 @@ function ScreenshotCheckScreen() {
           }
         }}
       >
-        Analyseer screenshot
+        {t("screenshotCheck.btn.analyze")}
       </Button>
     </Screen>
   );

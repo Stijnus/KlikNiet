@@ -304,5 +304,14 @@
   "emergency.description.noResult": "Ruhig bleiben. Unten findest du die sichersten ersten Maßnahmen, wenn du unsicher bist oder bereits reagiert hast.",
   "emergency.checklist.title": "Was du jetzt sofort tun kannst",
   "emergency.checklist.hint": "Arbeite die Checkliste in der unten angegebenen Reihenfolge ab.",
-  "tab.help": "Hilfe"
+  "tab.help": "Hilfe",
+  "home.label.staySafe": "Bleib sicher",
+  "home.display.line1": "Erst prüfen,",
+  "home.display.line2": "dann klicken.",
+  "home.card.title": "Erst zweifeln",
+  "home.card.description": "Die App funktioniert vollständig auf dem Gerät und hilft dir Schritt für Schritt bei Links, Nummern und Screenshots.",
+  "result.btn.home": "Zurück zur Startseite",
+  "result.btn.checkAnother": "Etwas anderes überprüfen",
+  "result.btn.official": "Offizielle Hilfekanäle",
+  "result.reported": "Meldung gesendet — vielen Dank"
 }

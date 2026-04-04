@@ -19,6 +19,7 @@ import { submitReport } from "../src/repositories/remote/reports";
 import { useAppState } from "../src/state/app-state";
 import { useConfig } from "../src/state/ConfigContext";
 import { colors } from "../src/theme/tokens";
+import { t } from "../src/i18n/index";
 import { Box, Row, Stack } from "../src/components/ui/Layout";
 import { Body, Headline, Meta, Title } from "../src/components/ui/Typography";
 import { Surface } from "../src/components/ui/Surface";
@@ -199,18 +200,18 @@ function ResultScreen() {
             Bekijk noodstappen
           </Button>
         ) : (
-          <Button onPress={() => router.replace("/")}>Terug naar home</Button>
+          <Button onPress={() => router.replace("/")}>{t("result.btn.home")}</Button>
         )}
         <Button variant="secondary" onPress={() => router.replace("/")}>
-          Controleer iets anders
+          {t("result.btn.checkAnother")}
         </Button>
         {emergencyActions.length > 0 ? (
           <Button variant="ghost" onPress={() => router.push("/nood")}>
-            Officiële hulpkanalen
+            {t("result.btn.official")}
           </Button>
         ) : null}
         {reported ? (
-          <Body color={colors.textSoft} align="center">Melding verzonden — bedankt</Body>
+          <Body color={colors.textSoft} align="center">{t("result.reported")}</Body>
         ) : (
           <Button variant="ghost" onPress={handleMeldDit}>
             Meld dit

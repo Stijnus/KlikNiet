@@ -13,6 +13,7 @@ import { colors, layout, radii, spacing } from "../../src/theme/tokens";
 import { Box, Row, Stack } from "../../src/components/ui/Layout";
 import { Body, Display, Headline, Label, Title } from "../../src/components/ui/Typography";
 import { Surface } from "../../src/components/ui/Surface";
+import { t } from "../../src/i18n/index";
 import type { AlertItem } from "../../src/domain/scan";
 
 export default function HomeScreen() {
@@ -27,10 +28,10 @@ export default function HomeScreen() {
         <TopBar />
 
         <Stack gap="xs">
-          <Label color={colors.textSoft}>Blijf veilig</Label>
+          <Label color={colors.textSoft}>{t("home.label.staySafe")}</Label>
           <Display>
-            Eerst checken,{"\n"}
-            <Display color={colors.brandMuted}>dan pas klikken.</Display>
+            {t("home.display.line1")}{"\n"}
+            <Display color={colors.brandMuted}>{t("home.display.line2")}</Display>
           </Display>
         </Stack>
 
@@ -44,10 +45,10 @@ export default function HomeScreen() {
               <Box background={colors.primaryContainer} radius={12} width={34} height={34} align="center" justify="center">
                 <Ionicons name="bulb" size={18} color={colors.white} />
               </Box>
-              <Title>Twijfel eerst</Title>
+              <Title>{t("home.card.title")}</Title>
             </Row>
             <Body color={colors.textSecondary} style={{ maxWidth: 210 }}>
-              De app werkt volledig op het toestel en helpt je stap voor stap bij links, nummers en screenshots.
+              {t("home.card.description")}
             </Body>
             <Button variant="primary" onPress={() => router.push("/link-check")}>
               Start een controle

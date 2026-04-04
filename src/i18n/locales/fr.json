@@ -304,5 +304,14 @@
   "emergency.description.noResult": "Restez calme. Vous trouverez ci-dessous les premières actions les plus sûres si vous avez des doutes ou si vous avez déjà réagi.",
   "emergency.checklist.title": "Ce que vous pouvez faire immédiatement",
   "emergency.checklist.hint": "Suivez la checklist dans l'ordre ci-dessous.",
-  "tab.help": "Aide"
+  "tab.help": "Aide",
+  "home.label.staySafe": "Restez en sécurité",
+  "home.display.line1": "D'abord vérifier,",
+  "home.display.line2": "puis cliquer.",
+  "home.card.title": "Doutez d'abord",
+  "home.card.description": "L'application fonctionne entièrement sur l'appareil et vous aide étape par étape avec les liens, numéros et captures d'écran.",
+  "result.btn.home": "Retour à l'accueil",
+  "result.btn.checkAnother": "Vérifier autre chose",
+  "result.btn.official": "Canaux d'aide officiels",
+  "result.reported": "Signalement envoyé — merci"
 }

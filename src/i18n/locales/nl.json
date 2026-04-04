@@ -321,5 +321,18 @@
   "emergency.checklist.title": "Wat je nu meteen kunt doen",
   "emergency.checklist.hint": "Werk de checklist af in de volgorde hieronder.",
 
-  "tab.help": "Hulp"
+  "tab.help": "Hulp",
+
+  "home.label.staySafe": "Blijf veilig",
+  "home.display.line1": "Eerst checken,",
+  "home.display.line2": "dan pas klikken.",
+  "home.card.title": "Twijfel eerst",
+  "home.card.description": "De app werkt volledig op het toestel en helpt je stap voor stap bij links, nummers en screenshots.",
+
+  "result.btn.home": "Terug naar home",
+  "result.btn.checkAnother": "Controleer iets anders",
+  "result.btn.official": "Officiële hulpkanalen",
+  "result.reported": "Melding verzonden — bedankt",
+
+  "screenshotCheck.btn.analyze": "Analyseer screenshot"
 }

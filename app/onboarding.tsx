@@ -15,40 +15,34 @@ import { Box, Row, Stack } from "../src/components/ui/Layout";
 import { Body, Headline, Meta } from "../src/components/ui/Typography";
 import { markOnboardingSeen } from "../src/repositories/onboarding";
 import { colors, spacing } from "../src/theme/tokens";
+import { t } from "../src/i18n/index";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
-type Slide = {
-  id: string;
-  icon: keyof typeof Ionicons.glyphMap;
-  eyebrow: string;
-  headline: string;
-  body: string;
-};
 
-const SLIDES: Slide[] = [
+const SLIDES = [
   {
     id: "welcome",
-    icon: "shield-checkmark-outline",
-    eyebrow: "Welkom bij KlikNiet",
-    headline: "Blijf veilig online",
-    body: "KlikNiet helpt je phishing te herkennen voordat je schade ondervindt — voor iedereen in België.",
+    icon: "shield-checkmark-outline" as const,
+    eyebrowKey: "onboarding.slide.welcome.eyebrow" as const,
+    headlineKey: "onboarding.slide.welcome.headline" as const,
+    bodyKey: "onboarding.slide.welcome.body" as const,
   },
   {
     id: "tools",
-    icon: "grid-outline",
-    eyebrow: "5 controlemiddelen",
-    headline: "Controleer links, berichten en QR-codes",
-    body: "Plak een URL, telefoonnummer of berichttekst — of scan een QR-code. KlikNiet analyseert de inhoud op veertien phishingpatronen.",
+    icon: "grid-outline" as const,
+    eyebrowKey: "onboarding.slide.tools.eyebrow" as const,
+    headlineKey: "onboarding.slide.tools.headline" as const,
+    bodyKey: "onboarding.slide.tools.body" as const,
   },
   {
     id: "privacy",
-    icon: "phone-portrait-outline",
-    eyebrow: "Jouw privacy",
-    headline: "Alles blijft op je toestel",
-    body: "KlikNiet analyseert 100% lokaal. Geen accounts, geen cloudopslag, geen tracking. Jouw controles zijn alleen van jou.",
+    icon: "phone-portrait-outline" as const,
+    eyebrowKey: "onboarding.slide.privacy.eyebrow" as const,
+    headlineKey: "onboarding.slide.privacy.headline" as const,
+    bodyKey: "onboarding.slide.privacy.body" as const,
   },
-];
+] as const;
 
 async function complete() {
   await markOnboardingSeen();
@@ -57,7 +51,7 @@ async function complete() {
 
 export default function OnboardingScreen() {
   const [activeIndex, setActiveIndex] = useState(0);
-  const listRef = useRef<FlatList<Slide>>(null);
+  const listRef = useRef<FlatList<any>>(null);
 
   const handleViewableChange = useRef(
     ({ viewableItems }: { viewableItems: ViewToken[] }) => {
@@ -102,9 +96,9 @@ export default function OnboardingScreen() {
                 <Ionicons name={item.icon} size={36} color={colors.primary} />
               </Box>
               <Stack gap="md" align="center">
-                <Meta color={colors.textSoft} align="center">{item.eyebrow.toUpperCase()}</Meta>
-                <Headline align="center">{item.headline}</Headline>
-                <Body color={colors.textSecondary} align="center">{item.body}</Body>
+                <Meta color={colors.textSoft} align="center">{t(item.eyebrowKey).toUpperCase()}</Meta>
+                <Headline align="center">{t(item.headlineKey)}</Headline>
+                <Body color={colors.textSecondary} align="center">{t(item.bodyKey)}</Body>
               </Stack>
             </Stack>
           </View>
@@ -120,11 +114,11 @@ export default function OnboardingScreen() {
 
         <Stack gap="xs" style={styles.actions}>
           <Button onPress={goNext}>
-            {isLast ? "Aan de slag" : "Volgende"}
+            {isLast ? t("onboarding.btn.start") : t("onboarding.btn.next")}
           </Button>
           {!isLast ? (
             <Button variant="ghost" onPress={() => void complete()}>
-              Overslaan
+              {t("onboarding.btn.skip")}
             </Button>
           ) : null}
         </Stack>
