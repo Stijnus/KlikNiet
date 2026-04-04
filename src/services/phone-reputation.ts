@@ -1,4 +1,6 @@
 import type { ScanReason, EvidenceItem } from "../domain/scan";
+import { t } from "../i18n/index";
+import type { TranslationKey } from "../i18n/types";
 
 export interface TellowsResponse {
   score: number | null;
@@ -7,17 +9,18 @@ export interface TellowsResponse {
   error: string | null;
 }
 
-const CALL_TYPE_NL: Record<string, string> = {
-  "Scam call": "oplichting",
-  "Phishing": "phishing",
-  "Ping call": "ping-oproep",
-  "Debt collector": "incassobureau",
-  "Nuisance call": "lastige oproepen",
+const CALL_TYPE_KEY: Record<string, TranslationKey> = {
+  "Scam call": "phone.callType.scam",
+  "Phishing": "phone.callType.phishing",
+  "Ping call": "phone.callType.ping",
+  "Debt collector": "phone.callType.debt",
+  "Nuisance call": "phone.callType.nuisance",
 };
 
-function callTypeInDutch(callType: string | null): string {
-  if (!callType) return "ongewenste oproep";
-  return CALL_TYPE_NL[callType] ?? "ongewenste oproep";
+function callTypeLabel(callType: string | null): string {
+  if (!callType) return t("phone.callType.unknown");
+  const key = CALL_TYPE_KEY[callType];
+  return key ? t(key) : t("phone.callType.unknown");
 }
 
 export function buildTellowsReasons(response: TellowsResponse): ScanReason[] {
@@ -25,9 +28,8 @@ export function buildTellowsReasons(response: TellowsResponse): ScanReason[] {
     return [
       {
         id: "tellows-unavailable",
-        label: "Tellows reputatiecheck niet beschikbaar",
-        detail:
-          "De reputatiecontrole via Tellows kon niet worden uitgevoerd. De analyse is gebaseerd op lokale controles.",
+        label: t("phone.reason.tellowsUnavailable.label"),
+        detail: t("phone.reason.tellowsUnavailable.detail"),
         severity: "low",
       },
     ];
@@ -38,12 +40,14 @@ export function buildTellowsReasons(response: TellowsResponse): ScanReason[] {
   }
 
   if (response.score >= 8) {
-    const typeNl = callTypeInDutch(response.callType);
+    const callType = callTypeLabel(response.callType);
     return [
       {
         id: "tellows-dangerous",
-        label: `Meerdere meldingen: ${typeNl}`,
-        detail: `Dit nummer heeft een gevaarlijkheidsscore van ${response.score}/10 op Tellows${response.numComments ? ` met ${response.numComments} meldingen` : ""}. Het wordt door de community als gevaarlijk beschouwd.`,
+        label: t("phone.reason.tellowsDangerous.label", { callType }),
+        detail: response.numComments
+          ? t("phone.reason.tellowsDangerous.detail.withComments", { score: response.score, numComments: response.numComments })
+          : t("phone.reason.tellowsDangerous.detail.noComments", { score: response.score }),
         severity: "high_risk",
       },
     ];
@@ -53,8 +57,8 @@ export function buildTellowsReasons(response: TellowsResponse): ScanReason[] {
     return [
       {
         id: "tellows-suspicious",
-        label: "Verdacht nummer volgens community",
-        detail: `Dit nummer heeft een score van ${response.score}/10 op Tellows. Meerdere gebruikers hebben het als ongewenst gemeld.`,
+        label: t("phone.reason.tellowsSuspicious.label"),
+        detail: t("phone.reason.tellowsSuspicious.detail", { score: response.score }),
         severity: "suspicious",
       },
     ];
@@ -64,8 +68,8 @@ export function buildTellowsReasons(response: TellowsResponse): ScanReason[] {
     return [
       {
         id: "tellows-caution",
-        label: "Mogelijk ongewenst nummer",
-        detail: `Dit nummer heeft een score van ${response.score}/10 op Tellows. Enkele gebruikers hebben het als ongewenst aangemerkt.`,
+        label: t("phone.reason.tellowsCaution.label"),
+        detail: t("phone.reason.tellowsCaution.detail", { score: response.score }),
         severity: "caution",
       },
     ];
@@ -81,15 +85,15 @@ export function buildTellowsEvidence(response: TellowsResponse): EvidenceItem | 
 
   if (response.score === null) {
     return {
-      label: "Tellows",
-      value: "Geen meldingen",
+      label: t("phone.evidence.tellows"),
+      value: t("phone.evidence.tellowsNoReports"),
       highlighted: false,
     };
   }
 
   return {
-    label: "Tellows",
-    value: `Score ${response.score}/10 · ${response.numComments ?? 0} meldingen`,
+    label: t("phone.evidence.tellows"),
+    value: t("phone.evidence.tellowsScore", { score: response.score, numComments: response.numComments ?? 0 }),
     highlighted: response.score >= 6,
   };
 }
