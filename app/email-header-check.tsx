@@ -65,6 +65,7 @@ function EmailHeaderCheckScreen() {
           {emailHeaderFlow.status === "error" ? (
             <Button
               variant="ghost"
+              size="sm"
               icon="refresh-outline"
               onPress={() => setEmailHeaderInput(emailHeaderFlow.input.raw)}
               accessibilityLabel="Probeer opnieuw"

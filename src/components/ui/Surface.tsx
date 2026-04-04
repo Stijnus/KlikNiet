@@ -73,11 +73,11 @@ const toneStyles = StyleSheet.create({
 });
 
 const variantPaddings: Record<SurfaceVariant, { padding: number | keyof typeof spacing; paddingBottom?: number | keyof typeof spacing }> = {
-  panel: { padding: "md", paddingBottom: "lg" },
-  hero: { padding: "lg", paddingBottom: "xl" },
-  editorial: { padding: "lg", paddingBottom: "xl" },
-  inset: { padding: "md", paddingBottom: "lg" },
-  quiet: { padding: "md", paddingBottom: "lg" },
+  panel: { padding: "sm", paddingBottom: "md" },
+  hero: { padding: "md", paddingBottom: "lg" },
+  editorial: { padding: "sm", paddingBottom: "md" },
+  inset: { padding: "xs", paddingBottom: "sm" },
+  quiet: { padding: "sm", paddingBottom: "md" },
 };
 
 const variantStyles = StyleSheet.create({

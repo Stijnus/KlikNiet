@@ -6,9 +6,11 @@ import { LinearGradient } from "expo-linear-gradient";
 import { colors, gradients, radii, shadows, spacing, typography } from "../theme/tokens";
 
 type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+type ButtonSize = "default" | "sm";
 
 type ButtonProps = PropsWithChildren<{
   variant?: ButtonVariant;
+  size?: ButtonSize;
   icon?: keyof typeof Ionicons.glyphMap;
   onPress?: () => void;
   disabled?: boolean;
@@ -40,7 +42,9 @@ const variantStyles = StyleSheet.create({
   },
 });
 
-export function Button({ children, icon, onPress, variant = "primary", disabled = false, accessibilityLabel }: ButtonProps) {
+export function Button({ children, icon, onPress, variant = "primary", size = "default", disabled = false, accessibilityLabel }: ButtonProps) {
+  const isSm = size === "sm";
+
   return (
     <Pressable
       disabled={disabled}
@@ -53,8 +57,8 @@ export function Button({ children, icon, onPress, variant = "primary", disabled 
       {({ pressed }) => {
         const content = (
           <View style={styles.content}>
-            {icon ? <Ionicons name={icon} size={18} color={disabled ? colors.textMuted : textColor[variant]} /> : null}
-            <Text style={[styles.label, { color: disabled ? colors.textMuted : textColor[variant] }]}>{children}</Text>
+            {icon ? <Ionicons name={icon} size={isSm ? 16 : 18} color={disabled ? colors.textMuted : textColor[variant]} /> : null}
+            <Text style={[styles.label, isSm && styles.labelSm, { color: disabled ? colors.textMuted : textColor[variant] }]}>{children}</Text>
           </View>
         );
 
@@ -70,14 +74,14 @@ export function Button({ children, icon, onPress, variant = "primary", disabled 
               }
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
-              style={[styles.base, variantStyles.primary]}
+              style={[isSm ? styles.baseSm : styles.base, variantStyles.primary]}
             >
               {content}
             </LinearGradient>
           );
         }
 
-        return <View style={[styles.base, variantStyles[variant]]}>{content}</View>;
+        return <View style={[isSm ? styles.baseSm : styles.base, variantStyles[variant]]}>{content}</View>;
       }}
     </Pressable>
   );
@@ -88,10 +92,16 @@ const styles = StyleSheet.create({
     borderRadius: radii.xl,
   },
   base: {
-    minHeight: 56,
+    minHeight: 48,
     borderRadius: radii.xl,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+  },
+  baseSm: {
+    minHeight: 36,
+    borderRadius: radii.xl,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xxs,
   },
   content: {
     flexDirection: "row",
@@ -107,5 +117,9 @@ const styles = StyleSheet.create({
   },
   label: {
     ...typography.button,
+  },
+  labelSm: {
+    fontSize: 14,
+    lineHeight: 18,
   },
 });

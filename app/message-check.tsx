@@ -91,12 +91,13 @@ function MessageCheckScreen() {
         />
 
         <Stack gap="xs">
-          <Button variant="ghost" onPress={loadExampleMessage}>
+          <Button variant="ghost" size="sm" onPress={loadExampleMessage}>
             {t("messageCheck.btn.example")}
           </Button>
           {messageFlow.status === "error" ? (
             <Button
               variant="ghost"
+              size="sm"
               icon="refresh-outline"
               onPress={() => setMessageInput(messageFlow.input.raw)}
               accessibilityLabel="Probeer opnieuw"

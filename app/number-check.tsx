@@ -73,12 +73,13 @@ function NumberCheckScreen() {
         />
 
         <Stack gap="xs">
-          <Button variant="ghost" onPress={loadExamplePhoneNumber}>
+          <Button variant="ghost" size="sm" onPress={loadExamplePhoneNumber}>
             {t("numberCheck.btn.example")}
           </Button>
           {phoneFlow.status === "error" ? (
             <Button
               variant="ghost"
+              size="sm"
               icon="refresh-outline"
               onPress={() => setPhoneNumber(phoneFlow.input.raw)}
               accessibilityLabel={t("numberCheck.btn.retry")}

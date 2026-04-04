@@ -252,23 +252,24 @@ function ResultScreen() {
         ) : (
           <Button onPress={() => router.replace("/")}>{t("result.btn.home")}</Button>
         )}
-        <Button variant="secondary" onPress={() => router.replace("/")}>
+        <Button variant="secondary" size="sm" onPress={() => router.replace("/")}>
           {t("result.btn.checkAnother")}
         </Button>
         {emergencyActions.length > 0 ? (
-          <Button variant="ghost" onPress={() => router.push("/nood")}>
+          <Button variant="ghost" size="sm" onPress={() => router.push("/nood")}>
             {t("result.btn.official")}
           </Button>
         ) : null}
         {reported ? (
           <Body color={colors.textSoft} align="center">{t("result.reported")}</Body>
         ) : (
-          <Button variant="ghost" onPress={handleMeldDit}>
+          <Button variant="ghost" size="sm" onPress={handleMeldDit}>
             Meld dit
           </Button>
         )}
         <Button
           variant="ghost"
+          size="sm"
           icon="image-outline"
           onPress={() => void handleShareCard()}
         >

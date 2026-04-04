@@ -70,11 +70,11 @@ const styles = StyleSheet.create({
     color: colors.onSurfaceVariant,
   },
   input: {
-    minHeight: 56,
+    minHeight: 48,
     borderRadius: radii.lg,
     backgroundColor: colors.surfaceContainerHighest,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.sm,
     borderWidth: 2,
     borderColor: "transparent",
     ...typography.body,
@@ -88,7 +88,7 @@ const styles = StyleSheet.create({
     borderColor: colors.danger,
   },
   multiline: {
-    minHeight: 120,
+    minHeight: 100,
     textAlignVertical: "top",
   },
   helper: {

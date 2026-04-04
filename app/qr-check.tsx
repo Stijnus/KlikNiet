@@ -79,7 +79,7 @@ function QrCheckScreen() {
             </Stack>
           </Row>
 
-          <Button variant="secondary" icon="camera-outline" onPress={handleScanQr}>
+          <Button variant="secondary" size="sm" icon="camera-outline" onPress={handleScanQr}>
             Scan QR-code met camera
           </Button>
 
@@ -102,12 +102,13 @@ function QrCheckScreen() {
           />
 
           <Stack gap="xs">
-            <Button variant="ghost" onPress={loadExampleQrUrl}>
+            <Button variant="ghost" size="sm" onPress={loadExampleQrUrl}>
               Gebruik voorbeeld QR-inhoud
             </Button>
             {qrFlow.status === "error" ? (
               <Button
                 variant="ghost"
+                size="sm"
                 icon="refresh-outline"
                 onPress={() => setQrInput(qrFlow.input.raw)}
                 accessibilityLabel="Probeer opnieuw"

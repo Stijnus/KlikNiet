@@ -67,15 +67,16 @@ function LinkCheckScreen() {
         />
 
         <Stack gap="xs">
-          <Button variant="secondary" icon="clipboard-outline" onPress={() => void pasteLinkFromClipboard()}>
+          <Button variant="secondary" size="sm" icon="clipboard-outline" onPress={() => void pasteLinkFromClipboard()}>
             {t("linkCheck.btn.paste")}
           </Button>
-          <Button variant="ghost" onPress={loadExampleLink}>
+          <Button variant="ghost" size="sm" onPress={loadExampleLink}>
             {t("linkCheck.btn.example")}
           </Button>
           {linkFlow.status === "error" ? (
             <Button
               variant="ghost"
+              size="sm"
               icon="refresh-outline"
               onPress={() => setLinkInput(linkFlow.input.raw)}
               accessibilityLabel={t("linkCheck.btn.retry")}

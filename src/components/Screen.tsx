@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingBottom: layout.tabBarHeight + spacing.xxxl,
+    paddingBottom: layout.tabBarHeight + spacing.xl,
   },
   staticContent: {
     flex: 1,
@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
   inner: {
     paddingHorizontal: layout.screenPadding,
     paddingTop: spacing.sm,
-    gap: spacing.xl,
+    gap: spacing.lg,
   },
   headerRow: {
     flexDirection: "row",
@@ -101,6 +101,6 @@ const styles = StyleSheet.create({
     maxWidth: 360,
   },
   content: {
-    gap: spacing.lg,
+    gap: spacing.md,
   },
 });
