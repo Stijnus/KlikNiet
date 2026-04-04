@@ -3,6 +3,7 @@ import { Tabs } from "expo-router";
 import { StyleSheet, Text, View, Platform } from "react-native";
 
 import { colors, layout, radii, shadows, spacing, typography } from "../../src/theme/tokens";
+import { t } from "../../src/i18n/index";
 
 function TabIcon({
   color,
@@ -95,7 +96,7 @@ export default function TabLayout() {
           tabBarIcon: ({ color, focused }) => (
             <View style={focused ? styles.activePill : styles.iconWrap}>
               <Ionicons name={focused ? "medical" : "medical-outline"} size={20} color={color} />
-              {focused && <Text style={styles.activeLabel}>Hulp</Text>}
+              {focused && <Text style={styles.activeLabel}>{t("tab.help")}</Text>}
             </View>
           ),
         }}

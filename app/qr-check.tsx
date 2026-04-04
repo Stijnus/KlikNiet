@@ -15,6 +15,7 @@ import { Surface } from "../src/components/ui/Surface";
 import { ValidatingSkeleton } from "../src/components/ValidatingSkeleton";
 import { useAppState } from "../src/state/app-state";
 import { colors, radii, spacing } from "../src/theme/tokens";
+import { t } from "../src/i18n/index";
 
 function QrCheckScreen() {
   const { qrFlow, setQrInput, loadExampleQrUrl, analyzeQrFlow } = useAppState();
@@ -48,9 +49,9 @@ function QrCheckScreen() {
   return (
     <Screen
       topSlot={<FlowHeader />}
-      eyebrow="Controleer nu"
-      title="Controleer een QR-code"
-      description="Scan een QR-code met de camera of plak de inhoud handmatig. Verdachte links worden volledig geanalyseerd."
+      eyebrow={t("qrCheck.eyebrow")}
+      title={t("qrCheck.title")}
+      description={t("qrCheck.description")}
     >
       {showCamera ? (
         <Surface tone="default" variant="panel" gap="md">
@@ -63,7 +64,7 @@ function QrCheckScreen() {
             }}
           />
           <Button variant="ghost" onPress={() => setShowCamera(false)}>
-            Annuleren
+            {t("qrCheck.btn.cancel")}
           </Button>
         </Surface>
       ) : (
@@ -73,8 +74,8 @@ function QrCheckScreen() {
               <Ionicons name="qr-code-outline" size={22} color={colors.primary} />
             </Box>
             <Stack flex={1} gap={2}>
-              <Title>QR-code scannen of plakken</Title>
-              <Meta color={colors.textSoft}>Scan met camera of plak de gedecodeerde inhoud hieronder.</Meta>
+              <Title>{t("qrCheck.card.title")}</Title>
+              <Meta color={colors.textSoft}>{t("qrCheck.card.hint")}</Meta>
             </Stack>
           </Row>
 

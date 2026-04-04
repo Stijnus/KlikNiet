@@ -12,6 +12,7 @@ import { colors } from "../../src/theme/tokens";
 import { Row, Stack } from "../../src/components/ui/Layout";
 import { Body, Meta, Title } from "../../src/components/ui/Typography";
 import { Surface } from "../../src/components/ui/Surface";
+import { t } from "../../src/i18n/index";
 
 export default function EmergencyScreen() {
   const { currentResult } = useAppState();
@@ -24,18 +25,21 @@ export default function EmergencyScreen() {
   return (
     <Screen
       topSlot={<TopBar />}
-      eyebrow="Hulp, we openen samen"
-      title="Ik heb al geklikt"
+      eyebrow={t("emergency.eyebrow")}
+      title={t("emergency.title")}
       description={
         currentResult
-          ? `Je laatste ${scanKind === "phone" ? "nummercheck" : scanKind} gaf ${risk.replace("_", " ")} aan. Hieronder staan de eerstvolgende stappen.`
-          : "Rustig. Hieronder staan de veiligste eerste acties wanneer je twijfelt of al hebt gereageerd."
+          ? t("emergency.description.withResult", {
+              scanKind: scanKind === "phone" ? t("common.scanKind.phone") : t(`common.scanKind.${scanKind}`),
+              risk: risk.replace("_", " ")
+            })
+          : t("emergency.description.noResult")
       }
     >
       <Stack gap="md">
         <Stack gap="sm">
-          <Title>Wat je nu meteen kunt doen</Title>
-          <Meta color={colors.textSoft}>Werk de checklist af in de volgorde hieronder.</Meta>
+          <Title>{t("emergency.checklist.title")}</Title>
+          <Meta color={colors.textSoft}>{t("emergency.checklist.hint")}</Meta>
         </Stack>
 
         <Stack gap="md">

@@ -15,6 +15,7 @@ import { Surface } from "../src/components/ui/Surface";
 import { ValidatingSkeleton } from "../src/components/ValidatingSkeleton";
 import { useAppState } from "../src/state/app-state";
 import { colors } from "../src/theme/tokens";
+import { t } from "../src/i18n/index";
 
 const suspiciousSignals = [
   "Onbekend internationaal nummer zonder context",
@@ -40,9 +41,9 @@ function NumberCheckScreen() {
   return (
     <Screen
       topSlot={<FlowHeader />}
-      eyebrow="Controleer nu"
-      title="Controleer een telefoonnummer"
-      description="Onverwachte oproepen en chatberichten gebruiken vaak vertrouwen en urgentie tegelijk."
+      eyebrow={t("numberCheck.eyebrow")}
+      title={t("numberCheck.title")}
+      description={t("numberCheck.description")}
     >
       <Surface tone="default" variant="editorial" gap="md">
         <Row gap="sm">
@@ -50,22 +51,22 @@ function NumberCheckScreen() {
             <Ionicons name="call-outline" size={22} color={colors.primary} />
           </Box>
           <Stack flex={1} gap={2}>
-            <Title>Nummer invullen</Title>
+            <Title>{t("numberCheck.card.title")}</Title>
             <Meta color={colors.textSoft}>
               {phoneFlow.status === "ready"
-                ? "Het formaat is leesbaar en klaar voor controle."
-                : "We doen geen live opzoeking van eigenaars. Dit blijft een transparante format- en risicocheck."}
+                ? t("numberCheck.card.ready")
+                : t("numberCheck.card.invalid")}
             </Meta>
           </Stack>
         </Row>
 
         <InputField
-          label="Telefoonnummer"
-          placeholder="+32 4xx xx xx xx"
+          label={t("numberCheck.input.label")}
+          placeholder={t("numberCheck.input.placeholder")}
           value={phoneFlow.input.raw}
           onChangeText={setPhoneNumber}
           error={phoneFlow.error}
-          helperText="Gebruik spaties of streepjes als dat voor jou leesbaarder is."
+          helperText={t("numberCheck.input.helper")}
           keyboardType="phone-pad"
           autoCapitalize="none"
           autoCorrect={false}
@@ -74,16 +75,16 @@ function NumberCheckScreen() {
 
         <Stack gap="xs">
           <Button variant="ghost" onPress={loadExamplePhoneNumber}>
-            Gebruik voorbeeldnummer
+            {t("numberCheck.btn.example")}
           </Button>
           {phoneFlow.status === "error" ? (
             <Button
               variant="ghost"
               icon="refresh-outline"
               onPress={() => setPhoneNumber(phoneFlow.input.raw)}
-              accessibilityLabel="Probeer opnieuw"
+              accessibilityLabel={t("numberCheck.btn.retry")}
             >
-              Probeer opnieuw
+              {t("numberCheck.btn.retry")}
             </Button>
           ) : null}
           {isValidating ? <ValidatingSkeleton /> : null}
@@ -96,7 +97,7 @@ function NumberCheckScreen() {
               }
             }}
           >
-            Controleer nummer
+            {t("numberCheck.btn.analyze")}
           </Button>
         </Stack>
       </Surface>

@@ -14,6 +14,7 @@ import { Surface } from "../src/components/ui/Surface";
 import { ValidatingSkeleton } from "../src/components/ValidatingSkeleton";
 import { useAppState } from "../src/state/app-state";
 import { colors, radii, spacing } from "../src/theme/tokens";
+import { t } from "../src/i18n/index";
 import type { MessageSource } from "../src/domain/scan";
 
 const SOURCE_OPTIONS: { value: MessageSource; label: string }[] = [
@@ -42,9 +43,9 @@ function MessageCheckScreen() {
   return (
     <Screen
       topSlot={<FlowHeader />}
-      eyebrow="Controleer nu"
-      title="Controleer een bericht"
-      description="Plak de tekst van een verdacht SMS, WhatsApp-bericht of e-mail. Wij analyseren de inhoud op phishingpatronen."
+      eyebrow={t("messageCheck.eyebrow")}
+      title={t("messageCheck.title")}
+      description={t("messageCheck.description")}
     >
       <Surface tone="default" variant="editorial" gap="md">
         <Row gap="sm">
@@ -52,13 +53,13 @@ function MessageCheckScreen() {
             <Ionicons name="chatbubble-outline" size={22} color={colors.primary} />
           </Box>
           <Stack flex={1} gap={2}>
-            <Title>Bericht plakken</Title>
-            <Meta color={colors.textSoft}>Kopieer de volledige berichttekst en plak die hieronder.</Meta>
+            <Title>{t("messageCheck.card.title")}</Title>
+            <Meta color={colors.textSoft}>{t("messageCheck.card.hint")}</Meta>
           </Stack>
         </Row>
 
         <Stack gap="sm">
-          <Label color={colors.textSoft}>Kanaal</Label>
+          <Label color={colors.textSoft}>{t("messageCheck.channel.label")}</Label>
           <Row gap="xs" style={styles.sourceRow}>
             {SOURCE_OPTIONS.map((opt) => {
               const active = messageFlow.input.source === opt.value;
@@ -78,8 +79,8 @@ function MessageCheckScreen() {
         </Stack>
 
         <InputField
-          label="Berichttekst"
-          placeholder="Plak hier de volledige tekst van het verdachte bericht…"
+          label={t("messageCheck.input.label")}
+          placeholder={t("messageCheck.input.placeholder")}
           value={messageFlow.input.raw}
           onChangeText={setMessageInput}
           error={messageFlow.error}
@@ -91,7 +92,7 @@ function MessageCheckScreen() {
 
         <Stack gap="xs">
           <Button variant="ghost" onPress={loadExampleMessage}>
-            Gebruik voorbeeldbericht
+            {t("messageCheck.btn.example")}
           </Button>
           {messageFlow.status === "error" ? (
             <Button
