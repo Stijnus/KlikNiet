@@ -83,7 +83,7 @@ export function buildEmailHeaderReasons(response: EmailHeaderAnalysis): ScanReas
 
   if (response.spf === "softfail") {
     reasons.push({
-      id: "email-spf-softfail",
+      id: "email-spf-fail",
       label: t("emailHeader.reason.spfFail.label.softfail"),
       detail: t("emailHeader.reason.spfFail.detail.softfail"),
       severity: "caution",

@@ -47,6 +47,7 @@ import {
   prepareEmailHeaderInput,
 } from "../services/email-header-analysis";
 import { deriveRiskFromReasons, buildRecommendedActions } from "../services/analysis-helpers";
+import { t } from "../i18n/index";
 
 type LinkFlowState = {
   status: ScanStatus;
@@ -729,17 +730,12 @@ export function AppStateProvider({ children }: PropsWithChildren) {
             evidence: mergedEvidence,
             recommendedActions: buildRecommendedActions(mergedRisk, "link"),
             headline:
-              mergedRisk === "high_risk"
-                ? "Deze link lijkt sterk op phishing."
-                : mergedRisk === "suspicious"
-                  ? "Deze link verdient extra wantrouwen."
-                  : mergedRisk === "caution"
-                    ? "Controleer deze link zorgvuldig."
-                    : "We zien weinig directe alarmsignalen in de link.",
+              mergedRisk === "high_risk" ? t("link.headline.high_risk")
+              : mergedRisk === "suspicious" ? t("link.headline.suspicious")
+              : mergedRisk === "caution" ? t("link.headline.caution")
+              : t("link.headline.low"),
             summary:
-              mergedRisk === "low"
-                ? "De URL oogt technisch rustig, maar verifieer nog steeds via een officieel kanaal."
-                : "De structuur van deze URL bevat signalen die vaak samengaan met misleiding of omleiding.",
+              mergedRisk === "low" ? t("link.summary.low") : t("link.summary.nonLow"),
           };
 
           dispatch({ type: "SET_LINK_RESULT", result: linkResult });
@@ -780,19 +776,14 @@ export function AppStateProvider({ children }: PropsWithChildren) {
             reasons: mergedReasons,
             risk: mergedRisk,
             evidence: mergedEvidence,
-            recommendedActions: buildRecommendedActions(mergedRisk, "oproep of chat"),
+            recommendedActions: buildRecommendedActions(mergedRisk, "phone"),
             headline:
-              mergedRisk === "high_risk"
-                ? "Dit nummer vraagt directe voorzichtigheid."
-                : mergedRisk === "suspicious"
-                  ? "Dit nummer verdient extra verificatie."
-                  : mergedRisk === "caution"
-                    ? "Controleer eerst wie je probeert te bereiken."
-                    : "Het nummerformaat oogt normaal.",
+              mergedRisk === "high_risk" ? t("phone.headline.high_risk")
+              : mergedRisk === "suspicious" ? t("phone.headline.suspicious")
+              : mergedRisk === "caution" ? t("phone.headline.caution")
+              : t("phone.headline.low"),
             summary:
-              mergedRisk === "low"
-                ? "Het formaat oogt Belgisch of vertrouwd, maar geef nooit codes of betaalgegevens via telefoon."
-                : "De combinatie van formaat en context kan worden misbruikt voor phishing, bankfraude of spoofing.",
+              mergedRisk === "low" ? t("phone.summary.low") : t("phone.summary.nonLow"),
           };
 
           dispatch({ type: "SET_PHONE_RESULT", result: phoneResult });
@@ -929,19 +920,14 @@ export function AppStateProvider({ children }: PropsWithChildren) {
             risk,
             reasons,
             evidence,
-            recommendedActions: buildRecommendedActions(risk, "e-mail"),
+            recommendedActions: buildRecommendedActions(risk, "email-header"),
             headline:
-              risk === "high_risk"
-                ? "Deze e-mail vertoont sterke phishingsignalen."
-                : risk === "suspicious"
-                  ? "De headers van deze e-mail verdienen extra aandacht."
-                  : risk === "caution"
-                    ? "Er zijn lichte signalen in de e-mailheaders gevonden."
-                    : "De e-mailheaders zien er normaal uit.",
+              risk === "high_risk" ? t("emailHeader.headline.high_risk")
+              : risk === "suspicious" ? t("emailHeader.headline.suspicious")
+              : risk === "caution" ? t("emailHeader.headline.caution")
+              : t("emailHeader.headline.low"),
             summary:
-              risk === "low"
-                ? "De authenticatieresultaten en afzenderinformatie lijken in orde."
-                : "De headerinformatie bevat signalen die regelmatig voorkomen bij phishing of spoofing.",
+              risk === "low" ? t("emailHeader.summary.low") : t("emailHeader.summary.nonLow"),
             createdAt: new Date().toISOString(),
           };
           dispatch({ type: "SET_EMAIL_HEADER_RESULT", result: emailHeaderResult });
