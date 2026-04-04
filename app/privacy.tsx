@@ -6,6 +6,7 @@ import { Surface } from "../src/components/ui/Surface";
 import { Box, Stack } from "../src/components/ui/Layout";
 import { Body, Title } from "../src/components/ui/Typography";
 import { colors } from "../src/theme/tokens";
+import { t } from "../src/i18n/index";
 
 const sections = [
   {

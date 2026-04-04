@@ -323,5 +323,8 @@
   "tab.profile": "Profil",
   "tab.a11y.alerts": "Onglet Notifications",
   "tab.a11y.profile": "Onglet Profil",
-  "topBar.unreadLabel": "notifications non lues"
+  "topBar.unreadLabel": "notifications non lues",
+  "faq.eyebrow": "Aide",
+  "faq.title": "Questions fréquemment posées",
+  "faq.description": "Tout ce que vous voulez savoir sur le fonctionnement de KlikNiet et ce que vous pouvez faire."
 }

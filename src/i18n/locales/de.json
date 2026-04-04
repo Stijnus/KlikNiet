@@ -323,5 +323,8 @@
   "tab.profile": "Profil",
   "tab.a11y.alerts": "Benachrichtigungen-Tab",
   "tab.a11y.profile": "Profil-Tab",
-  "topBar.unreadLabel": "ungelesene Meldungen"
+  "topBar.unreadLabel": "ungelesene Meldungen",
+  "faq.eyebrow": "Hilfe",
+  "faq.title": "Häufig gestellte Fragen",
+  "faq.description": "Alles, was Sie über die Funktionsweise von KlikNiet wissen möchten und was Sie tun können."
 }

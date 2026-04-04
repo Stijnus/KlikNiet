@@ -14,6 +14,7 @@ import { Surface } from "../src/components/ui/Surface";
 import { ValidatingSkeleton } from "../src/components/ValidatingSkeleton";
 import { useAppState } from "../src/state/app-state";
 import { colors } from "../src/theme/tokens";
+import { t } from "../src/i18n/index";
 
 function EmailHeaderCheckScreen() {
   const { emailHeaderFlow, setEmailHeaderInput, analyzeEmailHeaderFlow } = useAppState();

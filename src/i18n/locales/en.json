@@ -323,5 +323,8 @@
   "tab.profile": "Profile",
   "tab.a11y.alerts": "Alerts tab",
   "tab.a11y.profile": "Profile tab",
-  "topBar.unreadLabel": "unread alerts"
+  "topBar.unreadLabel": "unread alerts",
+  "faq.eyebrow": "Help",
+  "faq.title": "Frequently Asked Questions",
+  "faq.description": "Everything you want to know about how KlikNiet works and what you can do."
 }

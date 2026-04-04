@@ -9,6 +9,7 @@ import { Box, Row, Stack } from "../src/components/ui/Layout";
 import { Body, Title } from "../src/components/ui/Typography";
 import { Surface } from "../src/components/ui/Surface";
 import { colors } from "../src/theme/tokens";
+import { t } from "../src/i18n/index";
 
 type FaqItem = {
   id: string;
@@ -96,9 +97,9 @@ function FaqScreenInner() {
   return (
     <Screen
       topSlot={<FlowHeader />}
-      eyebrow="Hulp"
-      title="Veelgestelde vragen"
-      description="Alles wat je wilt weten over hoe KlikNiet werkt en wat je kunt doen."
+      eyebrow={t("faq.eyebrow")}
+      title={t("faq.title")}
+      description={t("faq.description")}
     >
       <Stack gap="sm">
         {FAQ_ITEMS.map((item) => (

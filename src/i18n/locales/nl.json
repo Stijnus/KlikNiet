@@ -347,5 +347,9 @@
   "tab.a11y.alerts": "Meldingen tabblad",
   "tab.a11y.profile": "Profiel tabblad",
 
-  "topBar.unreadLabel": "ongelezen meldingen"
+  "topBar.unreadLabel": "ongelezen meldingen",
+
+  "faq.eyebrow": "Hulp",
+  "faq.title": "Veelgestelde vragen",
+  "faq.description": "Alles wat je wilt weten over hoe KlikNiet werkt en wat je kunt doen."
 }
