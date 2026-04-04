@@ -79,11 +79,11 @@ export default function TabLayout() {
         name="alerts"
         options={{
           title: "Alerts",
-          tabBarAccessibilityLabel: "Meldingen tabblad",
+          tabBarAccessibilityLabel: t("tab.a11y.alerts"),
           tabBarIcon: ({ color, focused }) => (
             <View style={focused ? styles.activePill : styles.iconWrap}>
               <Ionicons name={focused ? "shield-checkmark" : "shield-checkmark-outline"} size={20} color={color} />
-              {focused && <Text style={styles.activeLabel}>Alerts</Text>}
+              {focused && <Text style={styles.activeLabel}>{t("tab.alerts")}</Text>}
             </View>
           ),
         }}
@@ -105,11 +105,11 @@ export default function TabLayout() {
         name="profiel"
         options={{
           title: "Profiel",
-          tabBarAccessibilityLabel: "Profiel tabblad",
+          tabBarAccessibilityLabel: t("tab.a11y.profile"),
           tabBarIcon: ({ color, focused }) => (
             <View style={focused ? styles.activePill : styles.iconWrap}>
               <Ionicons name={focused ? "person" : "person-outline"} size={20} color={color} />
-              {focused && <Text style={styles.activeLabel}>Profiel</Text>}
+              {focused && <Text style={styles.activeLabel}>{t("tab.profile")}</Text>}
             </View>
           ),
         }}

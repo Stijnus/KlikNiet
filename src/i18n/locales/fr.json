@@ -313,5 +313,15 @@
   "result.btn.home": "Retour à l'accueil",
   "result.btn.checkAnother": "Vérifier autre chose",
   "result.btn.official": "Canaux d'aide officiels",
-  "result.reported": "Signalement envoyé — merci"
+  "result.reported": "Signalement envoyé — merci",
+  "alerts.eyebrow": "Mises à jour en direct",
+  "alerts.title": "Notifications récentes",
+  "alerts.description": "Un fil d'actualité organisé avec les schémas de phishing qui nécessitent une attention particulière en ce moment.",
+  "alerts.empty.title": "Aucune notification active",
+  "alerts.empty.body": "Il n'y a actuellement aucune alerte de phishing pour la Belgique. Pas de nouvelles, bonnes nouvelles.",
+  "tab.alerts": "Alertes",
+  "tab.profile": "Profil",
+  "tab.a11y.alerts": "Onglet Notifications",
+  "tab.a11y.profile": "Onglet Profil",
+  "topBar.unreadLabel": "notifications non lues"
 }

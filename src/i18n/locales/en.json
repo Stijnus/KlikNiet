@@ -313,5 +313,15 @@
   "result.btn.home": "Back to home",
   "result.btn.checkAnother": "Check something else",
   "result.btn.official": "Official support channels",
-  "result.reported": "Report submitted — thank you"
+  "result.reported": "Report submitted — thank you",
+  "alerts.eyebrow": "Live updates",
+  "alerts.title": "Recent alerts",
+  "alerts.description": "A curated feed of phishing patterns that require extra attention right now.",
+  "alerts.empty.title": "No active alerts",
+  "alerts.empty.body": "There are currently no phishing alerts for Belgium. No news is good news.",
+  "tab.alerts": "Alerts",
+  "tab.profile": "Profile",
+  "tab.a11y.alerts": "Alerts tab",
+  "tab.a11y.profile": "Profile tab",
+  "topBar.unreadLabel": "unread alerts"
 }

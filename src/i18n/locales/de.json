@@ -313,5 +313,15 @@
   "result.btn.home": "Zurück zur Startseite",
   "result.btn.checkAnother": "Etwas anderes überprüfen",
   "result.btn.official": "Offizielle Hilfekanäle",
-  "result.reported": "Meldung gesendet — vielen Dank"
+  "result.reported": "Meldung gesendet — vielen Dank",
+  "alerts.eyebrow": "Live-Updates",
+  "alerts.title": "Aktuelle Meldungen",
+  "alerts.description": "Ein kuratierter Feed mit Phishing-Mustern, die derzeit besondere Aufmerksamkeit erfordern.",
+  "alerts.empty.title": "Keine aktiven Meldungen",
+  "alerts.empty.body": "Derzeit gibt es keine Phishing-Meldungen für Belgien. Keine Nachrichten sind gute Nachrichten.",
+  "tab.alerts": "Benachrichtigungen",
+  "tab.profile": "Profil",
+  "tab.a11y.alerts": "Benachrichtigungen-Tab",
+  "tab.a11y.profile": "Profil-Tab",
+  "topBar.unreadLabel": "ungelesene Meldungen"
 }

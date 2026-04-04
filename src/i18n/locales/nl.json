@@ -334,5 +334,18 @@
   "result.btn.official": "Officiële hulpkanalen",
   "result.reported": "Melding verzonden — bedankt",
 
-  "screenshotCheck.btn.analyze": "Analyseer screenshot"
+  "screenshotCheck.btn.analyze": "Analyseer screenshot",
+
+  "alerts.eyebrow": "Live updates",
+  "alerts.title": "Recente meldingen",
+  "alerts.description": "Een gecureerde feed met phishingpatronen die nu extra aandacht vragen.",
+  "alerts.empty.title": "Geen actieve meldingen",
+  "alerts.empty.body": "Er zijn momenteel geen phishingmeldingen voor België. Geen nieuws is goed nieuws.",
+
+  "tab.alerts": "Alerts",
+  "tab.profile": "Profiel",
+  "tab.a11y.alerts": "Meldingen tabblad",
+  "tab.a11y.profile": "Profiel tabblad",
+
+  "topBar.unreadLabel": "ongelezen meldingen"
 }

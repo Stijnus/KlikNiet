@@ -9,6 +9,7 @@ import { colors } from "../../src/theme/tokens";
 import { Stack } from "../../src/components/ui/Layout";
 import { Body, Title } from "../../src/components/ui/Typography";
 import { Surface } from "../../src/components/ui/Surface";
+import { t } from "../../src/i18n/index";
 import type { AlertItem } from "../../src/domain/scan";
 
 export default function AlertsScreen() {
@@ -25,17 +26,17 @@ export default function AlertsScreen() {
   return (
     <Screen
       topSlot={<TopBar />}
-      eyebrow="Live updates"
-      title="Recente meldingen"
-      description="Een gecureerde feed met phishingpatronen die nu extra aandacht vragen."
+      eyebrow={t("alerts.eyebrow")}
+      title={t("alerts.title")}
+      description={t("alerts.description")}
     >
       {isEmpty ? (
         <Surface tone="muted" variant="panel" gap="md">
           <Stack align="center" gap="sm">
             <Ionicons name="checkmark-circle-outline" size={32} color={colors.primary} />
-            <Title>Geen actieve meldingen</Title>
+            <Title>{t("alerts.empty.title")}</Title>
             <Body color={colors.textSoft} align="center">
-              Er zijn momenteel geen phishingmeldingen voor België. Geen nieuws is goed nieuws.
+              {t("alerts.empty.body")}
             </Body>
           </Stack>
         </Surface>

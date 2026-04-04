@@ -315,3 +315,13 @@ checksums:
     result.btn.checkAnother: 458c6276e7bdb498e168fa2ab7dfce34
     result.btn.official: e88f7fa85feed13452a262e766b62644
     result.reported: 2cf76dbbcbdb9777bb5635c38b44c644
+    alerts.eyebrow: ef231202f30accf507189f39d6d07462
+    alerts.title: f60a66aa69e688cef61a294a6bf12efe
+    alerts.description: 8193bbbde98e61278b5e60d438928096
+    alerts.empty.title: 8ded81db5e8542e543f23ee470e2c609
+    alerts.empty.body: 7ba638fab2f18f7eb38fe6b984924893
+    tab.alerts: 1e7f74a4a9404806ffabb29d5379a4d8
+    tab.profile: 0e53f99daa78af602c69d540b863a225
+    tab.a11y.alerts: 658968125ac14e101ce275540c54684f
+    tab.a11y.profile: 97f094c41aa44439cc99024dff1b42b8
+    topBar.unreadLabel: 808bf1b6c04c950b0311c2e12409ca72
