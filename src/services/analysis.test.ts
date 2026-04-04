@@ -1,5 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { setLocale } from "../i18n/index";
+
+// Ensure deterministic Dutch strings throughout all tests
+void setLocale("nl");
 
 import { analyzeLink, prepareLinkInput } from "./link-analysis";
 import { analyzePhone, preparePhoneInput } from "./phone-analysis";
