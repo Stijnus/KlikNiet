@@ -70,7 +70,6 @@ export default function TabLayout() {
           tabBarIcon: ({ color, focused }) => (
             <View style={focused ? styles.activePill : styles.iconWrap}>
               <Ionicons name={focused ? "home" : "home-outline"} size={20} color={color} />
-              {focused && <Text style={styles.activeLabel}>Home</Text>}
             </View>
           ),
         }}
@@ -83,7 +82,6 @@ export default function TabLayout() {
           tabBarIcon: ({ color, focused }) => (
             <View style={focused ? styles.activePill : styles.iconWrap}>
               <Ionicons name={focused ? "shield-checkmark" : "shield-checkmark-outline"} size={20} color={color} />
-              {focused && <Text style={styles.activeLabel}>{t("tab.alerts")}</Text>}
             </View>
           ),
         }}
@@ -96,7 +94,6 @@ export default function TabLayout() {
           tabBarIcon: ({ color, focused }) => (
             <View style={focused ? styles.activePill : styles.iconWrap}>
               <Ionicons name={focused ? "medical" : "medical-outline"} size={20} color={color} />
-              {focused && <Text style={styles.activeLabel}>{t("tab.help")}</Text>}
             </View>
           ),
         }}
@@ -104,12 +101,11 @@ export default function TabLayout() {
       <Tabs.Screen
         name="profiel"
         options={{
-          title: "Profiel",
+          title: "Instellingen",
           tabBarAccessibilityLabel: t("tab.a11y.profile"),
           tabBarIcon: ({ color, focused }) => (
             <View style={focused ? styles.activePill : styles.iconWrap}>
-              <Ionicons name={focused ? "person" : "person-outline"} size={20} color={color} />
-              {focused && <Text style={styles.activeLabel}>{t("tab.profile")}</Text>}
+              <Ionicons name={focused ? "settings" : "settings-outline"} size={20} color={color} />
             </View>
           ),
         }}

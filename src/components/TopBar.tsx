@@ -5,10 +5,12 @@ import { colors, radii, spacing, typography } from "../theme/tokens";
 
 type TopBarProps = {
   onBack?: () => void;
+  onProfile?: () => void;
+  onNotifications?: () => void;
   unreadCount?: number;
 };
 
-export function TopBar({ onBack, unreadCount = 0 }: TopBarProps) {
+export function TopBar({ onBack, onProfile, onNotifications, unreadCount = 0 }: TopBarProps) {
   return (
     <View style={styles.container}>
       <View style={styles.side}>
@@ -21,6 +23,15 @@ export function TopBar({ onBack, unreadCount = 0 }: TopBarProps) {
           >
             <Ionicons name="chevron-back" size={20} color={colors.primary} />
           </Pressable>
+        ) : onProfile ? (
+          <Pressable
+            onPress={onProfile}
+            style={styles.avatar}
+            accessibilityRole="button"
+            accessibilityLabel="Naar instellingen"
+          >
+            <Ionicons name="person" size={14} color={colors.primary} />
+          </Pressable>
         ) : (
           <View style={styles.avatar}>
             <Ionicons name="person" size={14} color={colors.primary} />
@@ -30,15 +41,27 @@ export function TopBar({ onBack, unreadCount = 0 }: TopBarProps) {
       <View style={styles.center}>
         <Text style={styles.brand}>KlikNiet</Text>
       </View>
-      <View style={styles.sideRight}>
-        <Ionicons
-          name="notifications"
-          size={16}
-          color={colors.primary}
+      {onNotifications ? (
+        <Pressable
+          onPress={onNotifications}
+          style={styles.sideRight}
+          accessibilityRole="button"
           accessibilityLabel={unreadCount > 0 ? `${unreadCount} ongelezen meldingen` : "Meldingen"}
-        />
-        {unreadCount > 0 ? <View style={styles.dot} /> : null}
-      </View>
+        >
+          <Ionicons name="notifications" size={16} color={colors.primary} />
+          {unreadCount > 0 ? <View style={styles.dot} /> : null}
+        </Pressable>
+      ) : (
+        <View style={styles.sideRight}>
+          <Ionicons
+            name="notifications"
+            size={16}
+            color={colors.primary}
+            accessibilityLabel={unreadCount > 0 ? `${unreadCount} ongelezen meldingen` : "Meldingen"}
+          />
+          {unreadCount > 0 ? <View style={styles.dot} /> : null}
+        </View>
+      )}
     </View>
   );
 }

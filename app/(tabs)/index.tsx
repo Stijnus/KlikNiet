@@ -22,10 +22,17 @@ export default function HomeScreen() {
   useEffect(() => {
     alertRepo.getAlerts().then(setAlerts).catch(() => {});
   }, []);
+
+  const unreadCount = alerts.length;
+
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <TopBar />
+        <TopBar
+          onProfile={() => router.push("/(tabs)/profiel")}
+          onNotifications={() => router.push("/(tabs)/alerts")}
+          unreadCount={unreadCount}
+        />
 
         <Stack gap="xs">
           <Label color={colors.textSoft}>{t("home.label.staySafe")}</Label>

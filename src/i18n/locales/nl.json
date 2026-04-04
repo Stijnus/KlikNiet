@@ -343,9 +343,9 @@
   "alerts.empty.body": "Er zijn momenteel geen phishingmeldingen voor België. Geen nieuws is goed nieuws.",
 
   "tab.alerts": "Alerts",
-  "tab.profile": "Profiel",
+  "tab.profile": "Instellingen",
   "tab.a11y.alerts": "Meldingen tabblad",
-  "tab.a11y.profile": "Profiel tabblad",
+  "tab.a11y.profile": "Instellingen tabblad",
 
   "topBar.unreadLabel": "ongelezen meldingen",
 
