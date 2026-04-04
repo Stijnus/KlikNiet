@@ -1,5 +1,6 @@
-import type { ScanAction, ScanReason } from "../domain/scan";
+import type { ScanAction, ScanKind, ScanReason } from "../domain/scan";
 import type { RiskLevel } from "../domain/risk";
+import { t } from "../i18n/index";
 
 const riskRank: Record<RiskLevel, number> = {
   low: 0,
@@ -12,7 +13,6 @@ export function getHighestRisk(risks: RiskLevel[], fallback: RiskLevel = "low"):
   if (risks.length === 0) {
     return fallback;
   }
-
   return risks.reduce<RiskLevel>((current, risk) => {
     return riskRank[risk] > riskRank[current] ? risk : current;
   }, risks[0]);
@@ -22,7 +22,6 @@ export function deriveRiskFromReasons(reasons: ScanReason[], fallback: RiskLevel
   if (reasons.length === 0) {
     return fallback;
   }
-
   const highCount = reasons.filter((reason) => reason.severity === "high_risk").length;
   const suspiciousCount = reasons.filter((reason) => reason.severity === "suspicious").length;
   const cautionCount = reasons.filter((reason) => reason.severity === "caution").length;
@@ -31,34 +30,33 @@ export function deriveRiskFromReasons(reasons: ScanReason[], fallback: RiskLevel
   if (highCount >= 1 || suspiciousCount >= 2) {
     return "high_risk";
   }
-
   if (highest === "suspicious" || cautionCount >= 2) {
     return "suspicious";
   }
-
   return highest;
 }
 
-export function buildRecommendedActions(risk: RiskLevel, kindLabel: string): ScanAction[] {
+export function buildRecommendedActions(risk: RiskLevel, kind: ScanKind): ScanAction[] {
+  const kindLabel = t(`common.scanKind.${kind}` as Parameters<typeof t>[0]);
   switch (risk) {
     case "high_risk":
       return [
         {
           id: "stop-now",
-          label: "Stop onmiddellijk",
-          detail: `Open of beantwoord deze ${kindLabel} niet verder.`,
+          label: t("actions.high_risk.stop.label"),
+          detail: t("actions.high_risk.stop.detail", { kind: kindLabel }),
           tone: "danger",
         },
         {
           id: "official-channel",
-          label: "Gebruik alleen officiële kanalen",
-          detail: "Ga zelf naar de app, website of het nummer dat je vertrouwt.",
+          label: t("actions.high_risk.official.label"),
+          detail: t("actions.high_risk.official.detail"),
           tone: "primary",
         },
         {
           id: "report",
-          label: "Meld het incident",
-          detail: "Gebruik de noodstappen als je al hebt gereageerd of betaald.",
+          label: t("actions.high_risk.report.label"),
+          detail: t("actions.high_risk.report.detail"),
           tone: "secondary",
         },
       ];
@@ -66,14 +64,14 @@ export function buildRecommendedActions(risk: RiskLevel, kindLabel: string): Sca
       return [
         {
           id: "pause",
-          label: "Pauzeer eerst",
-          detail: `Klik of antwoord niet tot je deze ${kindLabel} extern hebt bevestigd.`,
+          label: t("actions.suspicious.pause.label"),
+          detail: t("actions.suspicious.pause.detail", { kind: kindLabel }),
           tone: "primary",
         },
         {
           id: "verify",
-          label: "Verifieer apart",
-          detail: "Zoek zelf het officiële kanaal op en controleer daar de vraag.",
+          label: t("actions.suspicious.verify.label"),
+          detail: t("actions.suspicious.verify.detail"),
           tone: "secondary",
         },
       ];
@@ -81,14 +79,14 @@ export function buildRecommendedActions(risk: RiskLevel, kindLabel: string): Sca
       return [
         {
           id: "double-check",
-          label: "Controleer de context",
-          detail: "Vergelijk afzender, kanaal en timing voordat je iets doet.",
+          label: t("actions.caution.check.label"),
+          detail: t("actions.caution.check.detail"),
           tone: "primary",
         },
         {
           id: "wait",
-          label: "Neem geen snelle beslissing",
-          detail: "Tijdsdruk is vaak een manipulatieve techniek.",
+          label: t("actions.caution.wait.label"),
+          detail: t("actions.caution.wait.detail"),
           tone: "secondary",
         },
       ];
@@ -96,8 +94,8 @@ export function buildRecommendedActions(risk: RiskLevel, kindLabel: string): Sca
       return [
         {
           id: "stay-alert",
-          label: "Blijf alert",
-          detail: "Er zijn weinig signalen, maar verifieer nog steeds via een officieel kanaal.",
+          label: t("actions.low.alert.label"),
+          detail: t("actions.low.alert.detail"),
           tone: "primary",
         },
       ];
