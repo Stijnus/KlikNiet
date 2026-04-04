@@ -1,4 +1,5 @@
 import type { ScanReason, EvidenceItem, EmailHeaderScanInput } from "../domain/scan";
+import { t } from "../i18n/index";
 
 export interface EmailHeaderAnalysis {
   spf: "pass" | "fail" | "softfail" | "neutral" | "none" | null;
@@ -20,9 +21,8 @@ export function buildEmailHeaderReasons(response: EmailHeaderAnalysis): ScanReas
     return [
       {
         id: "email-header-unavailable",
-        label: "E-mailheaderanalyse niet beschikbaar",
-        detail:
-          "De analyse van e-mailheaders kon niet worden uitgevoerd. Controleer de headers handmatig of probeer later opnieuw.",
+        label: t("emailHeader.reason.unavailable.label"),
+        detail: t("emailHeader.reason.unavailable.detail"),
         severity: "low",
       },
     ];
@@ -33,9 +33,8 @@ export function buildEmailHeaderReasons(response: EmailHeaderAnalysis): ScanReas
   if (response.dmarc === "fail") {
     reasons.push({
       id: "email-dmarc-fail",
-      label: "DMARC-authenticatie mislukt",
-      detail:
-        "De e-mail is afgewezen door DMARC-verificatie. Dit is een sterk signaal dat de afzender vervalst of niet geautoriseerd is.",
+      label: t("emailHeader.reason.dmarcFail.label"),
+      detail: t("emailHeader.reason.dmarcFail.detail"),
       severity: "high_risk",
     });
   }
@@ -43,8 +42,11 @@ export function buildEmailHeaderReasons(response: EmailHeaderAnalysis): ScanReas
   if (response.replyToDomain && response.fromDomain && response.replyToDomain !== response.fromDomain) {
     reasons.push({
       id: "email-replyto-mismatch",
-      label: "Antwoordadres wijkt af van afzender",
-      detail: `De e-mail komt van ${response.fromDomain}, maar antwoorden gaan naar ${response.replyToDomain}. Dit is een klassieke phishingtechniek.`,
+      label: t("emailHeader.reason.replyToMismatch.label"),
+      detail: t("emailHeader.reason.replyToMismatch.detail", {
+        fromDomain: response.fromDomain,
+        replyToDomain: response.replyToDomain,
+      }),
       severity: "high_risk",
     });
   }
@@ -52,9 +54,8 @@ export function buildEmailHeaderReasons(response: EmailHeaderAnalysis): ScanReas
   if (response.spf === "fail") {
     reasons.push({
       id: "email-spf-fail",
-      label: "SPF-authenticatie mislukt",
-      detail:
-        "De verzendserver is niet geautoriseerd om e-mails te sturen namens dit domein. Dit kan duiden op spoofing.",
+      label: t("emailHeader.reason.spfFail.label.fail"),
+      detail: t("emailHeader.reason.spfFail.detail.fail"),
       severity: "suspicious",
     });
   }
@@ -62,9 +63,8 @@ export function buildEmailHeaderReasons(response: EmailHeaderAnalysis): ScanReas
   if (response.dkim === "fail") {
     reasons.push({
       id: "email-dkim-fail",
-      label: "DKIM-handtekening ongeldig",
-      detail:
-        "De digitale handtekening van de e-mail is ongeldig. De inhoud kan gewijzigd zijn na verzending.",
+      label: t("emailHeader.reason.dkimFail.label"),
+      detail: t("emailHeader.reason.dkimFail.detail"),
       severity: "suspicious",
     });
   }
@@ -72,18 +72,20 @@ export function buildEmailHeaderReasons(response: EmailHeaderAnalysis): ScanReas
   if (response.returnPathDomain && response.fromDomain && response.returnPathDomain !== response.fromDomain) {
     reasons.push({
       id: "email-returnpath-mismatch",
-      label: "Terugkeeradres wijkt af van afzender",
-      detail: `Het afzenderdomein is ${response.fromDomain}, maar het return-path verwijst naar ${response.returnPathDomain}. Dit kan op spoofing duiden.`,
+      label: t("emailHeader.reason.returnPathMismatch.label"),
+      detail: t("emailHeader.reason.returnPathMismatch.detail", {
+        fromDomain: response.fromDomain,
+        returnPathDomain: response.returnPathDomain,
+      }),
       severity: "suspicious",
     });
   }
 
   if (response.spf === "softfail") {
     reasons.push({
-      id: "email-spf-fail",
-      label: "SPF-authenticatie niet geslaagd",
-      detail:
-        "De verzendserver is mogelijk niet geautoriseerd voor dit domein (softfail). Wees extra voorzichtig.",
+      id: "email-spf-softfail",
+      label: t("emailHeader.reason.spfFail.label.softfail"),
+      detail: t("emailHeader.reason.spfFail.detail.softfail"),
       severity: "caution",
     });
   }
@@ -94,8 +96,8 @@ export function buildEmailHeaderReasons(response: EmailHeaderAnalysis): ScanReas
   if (suspiciousCountry) {
     reasons.push({
       id: "email-suspicious-relay",
-      label: "E-mail doorgezonden via verdacht land",
-      detail: `De e-mail is doorgezonden via een server in ${suspiciousCountry}, een land dat vaak voorkomt bij spam- en phishingcampagnes.`,
+      label: t("emailHeader.reason.suspiciousRelay.label"),
+      detail: t("emailHeader.reason.suspiciousRelay.detail", { country: suspiciousCountry }),
       severity: "caution",
     });
   }
@@ -106,8 +108,8 @@ export function buildEmailHeaderReasons(response: EmailHeaderAnalysis): ScanReas
     if (isBulk) {
       reasons.push({
         id: "email-bulk-mailer",
-        label: "Bulkverzendtool herkend",
-        detail: `De e-mail is verstuurd via ${response.xMailer}, een tool die vaak gebruikt wordt voor massamail en phishingcampagnes.`,
+        label: t("emailHeader.reason.bulkMailer.label"),
+        detail: t("emailHeader.reason.bulkMailer.detail", { xMailer: response.xMailer }),
         severity: "caution",
       });
     }
@@ -121,32 +123,30 @@ export function buildEmailHeaderEvidence(response: EmailHeaderAnalysis): Evidenc
     return [];
   }
 
-  const spfValue = response.spf ?? "Onbekend";
-  const dkimValue = response.dkim ?? "Onbekend";
-  const dmarcValue = response.dmarc ?? "Onbekend";
+  const unknown = t("emailHeader.evidence.unknown");
 
   return [
     {
-      label: "SPF",
-      value: spfValue,
+      label: t("emailHeader.evidence.spf"),
+      value: response.spf ?? unknown,
       highlighted: response.spf !== "pass" && response.spf !== null,
     },
     {
-      label: "DKIM",
-      value: dkimValue,
+      label: t("emailHeader.evidence.dkim"),
+      value: response.dkim ?? unknown,
       highlighted: response.dkim === "fail",
     },
     {
-      label: "DMARC",
-      value: dmarcValue,
+      label: t("emailHeader.evidence.dmarc"),
+      value: response.dmarc ?? unknown,
       highlighted: response.dmarc === "fail",
     },
     {
-      label: "Afzender",
-      value: response.fromDomain ?? "Onbekend",
+      label: t("emailHeader.evidence.from"),
+      value: response.fromDomain ?? unknown,
     },
     {
-      label: "Reply-To",
+      label: t("emailHeader.evidence.replyTo"),
       value: response.replyToDomain ?? "–",
     },
   ];
@@ -154,19 +154,11 @@ export function buildEmailHeaderEvidence(response: EmailHeaderAnalysis): Evidenc
 
 export function prepareEmailHeaderInput(raw: string): EmailHeaderScanInput {
   if (!raw.trim() || raw.trim().length < 20) {
-    return {
-      raw,
-      validationError: "Plak de volledige e-mailheaders (minimaal 20 tekens).",
-    };
+    return { raw, validationError: t("emailHeader.validate.empty") };
   }
 
-  const hasHeaderPattern = raw.includes(":");
-  if (!hasHeaderPattern) {
-    return {
-      raw,
-      validationError:
-        "Dit lijkt geen geldige headerblok. Zorg dat de tekst e-mailheaders bevat (regels met een dubbele punt).",
-    };
+  if (!raw.includes(":")) {
+    return { raw, validationError: t("emailHeader.validate.notHeaders") };
   }
 
   return { raw, validationError: null };
@@ -174,14 +166,9 @@ export function prepareEmailHeaderInput(raw: string): EmailHeaderScanInput {
 
 export async function fetchEmailHeaderAnalysis(raw: string): Promise<EmailHeaderAnalysis> {
   const unavailable: EmailHeaderAnalysis = {
-    spf: null,
-    dkim: null,
-    dmarc: null,
-    fromDomain: null,
-    replyToDomain: null,
-    returnPathDomain: null,
-    receivedCountries: [],
-    xMailer: null,
+    spf: null, dkim: null, dmarc: null,
+    fromDomain: null, replyToDomain: null, returnPathDomain: null,
+    receivedCountries: [], xMailer: null,
     error: "email_header_unavailable",
   };
 

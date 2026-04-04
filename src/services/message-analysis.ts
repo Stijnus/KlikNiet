@@ -1,6 +1,8 @@
 import type { LinkScanInput, MessageScanInput, MessageSource, ScanReason, ScanResult } from "../domain/scan";
 import { prepareLinkInput, analyzeLink } from "./link-analysis";
 import { buildRecommendedActions, deriveRiskFromReasons } from "./analysis-helpers";
+import { t } from "../i18n/index";
+import type { TranslationKey } from "../i18n/types";
 
 const URL_REGEX = /https?:\/\/[^\s]+|www\.[^\s]+/gi;
 
@@ -42,12 +44,20 @@ function containsAny(text: string, keywords: string[]): boolean {
   return keywords.some((kw) => lower.includes(kw));
 }
 
+const SOURCE_KEY: Record<MessageSource, TranslationKey> = {
+  sms: "message.source.sms",
+  whatsapp: "message.source.whatsapp",
+  email: "message.source.email",
+  messenger: "message.source.messenger",
+  other: "message.source.other",
+};
+
 export function prepareMessageInput(raw: string, source: MessageSource): MessageScanInput {
   if (!raw.trim()) {
-    return { raw, source, extractedLinks: [], validationError: "Plak eerst een berichtinhoud om te controleren." };
+    return { raw, source, extractedLinks: [], validationError: t("message.validate.empty") };
   }
   if (raw.trim().length < 10) {
-    return { raw, source, extractedLinks: [], validationError: "Het bericht is te kort om zinvol te analyseren." };
+    return { raw, source, extractedLinks: [], validationError: t("message.validate.tooShort") };
   }
 
   const urls = extractUrls(raw);
@@ -67,8 +77,8 @@ export function analyzeMessage(input: MessageScanInput): ScanResult {
   if (containsAny(text, URGENCY_KEYWORDS)) {
     reasons.push({
       id: "urgency_language",
-      label: "Druk- of urgentietaal",
-      detail: "Het bericht gebruikt urgentie of dreiging om snel handelen af te dwingen — een klassiek phishingpatroon.",
+      label: t("message.reason.urgencyLanguage.label"),
+      detail: t("message.reason.urgencyLanguage.detail"),
       severity: "suspicious",
     });
   }
@@ -76,8 +86,8 @@ export function analyzeMessage(input: MessageScanInput): ScanResult {
   if (containsAny(text, CREDENTIAL_KEYWORDS)) {
     reasons.push({
       id: "credential_request",
-      label: "Vraag om inloggegevens of codes",
-      detail: "Het bericht vraagt naar wachtwoorden, pincodes of beveiligingscodes. Legitieme organisaties doen dit nooit via bericht.",
+      label: t("message.reason.credentialRequest.label"),
+      detail: t("message.reason.credentialRequest.detail"),
       severity: "high_risk",
     });
   }
@@ -85,8 +95,8 @@ export function analyzeMessage(input: MessageScanInput): ScanResult {
   if (containsAny(text, PAYMENT_KEYWORDS)) {
     reasons.push({
       id: "payment_pressure",
-      label: "Betaaldruk",
-      detail: "Het bericht probeert je naar een overboeking, boete of cadeaukaart te sturen.",
+      label: t("message.reason.paymentPressure.label"),
+      detail: t("message.reason.paymentPressure.detail"),
       severity: "high_risk",
     });
   }
@@ -94,8 +104,8 @@ export function analyzeMessage(input: MessageScanInput): ScanResult {
   if (containsAny(text, BRAND_KEYWORDS)) {
     reasons.push({
       id: "brand_impersonation",
-      label: "Bekende naam of autoriteit",
-      detail: "Het bericht vermeldt een bank, overheid of bekende dienst. Controleer of het bericht via het echte kanaal is verstuurd.",
+      label: t("message.reason.brandImpersonation.label"),
+      detail: t("message.reason.brandImpersonation.detail"),
       severity: "suspicious",
     });
   }
@@ -103,8 +113,8 @@ export function analyzeMessage(input: MessageScanInput): ScanResult {
   if (containsAny(text, GOOD_OFFER_KEYWORDS)) {
     reasons.push({
       id: "too_good_offer",
-      label: "Te mooi om waar te zijn",
-      detail: "Onverwachte prijzen, terugbetalingen of gratis aanbiedingen zijn een veelgebruikte lokvogel.",
+      label: t("message.reason.tooGoodOffer.label"),
+      detail: t("message.reason.tooGoodOffer.detail"),
       severity: "suspicious",
     });
   }
@@ -117,8 +127,8 @@ export function analyzeMessage(input: MessageScanInput): ScanResult {
       if (riskyLinks.length > 0) {
         reasons.push({
           id: "suspicious_links",
-          label: "Verdachte link(s) in bericht",
-          detail: `Het bericht bevat ${riskyLinks.length} verdachte link(s) die apart als risicovol zijn beoordeeld.`,
+          label: t("message.reason.suspiciousLinks.label"),
+          detail: t("message.reason.suspiciousLinks.detail", { count: riskyLinks.length }),
           severity: riskyLinks.some((r) => r.risk === "high_risk") ? "high_risk" : "suspicious",
         });
       }
@@ -130,40 +140,31 @@ export function analyzeMessage(input: MessageScanInput): ScanResult {
   if (reasons.length === 0) {
     reasons.push({
       id: "neutral_message",
-      label: "Geen directe phishingpatronen gevonden",
-      detail: "De tekst bevat geen directe alarmsignalen, maar controleer altijd afzender en context.",
+      label: t("message.reason.neutralMessage.label"),
+      detail: t("message.reason.neutralMessage.detail"),
       severity: "low",
     });
   }
 
   const risk = deriveRiskFromReasons(reasons, "low");
-
-  const sourceLabels: Record<MessageSource, string> = {
-    sms: "sms",
-    whatsapp: "WhatsApp-bericht",
-    email: "e-mail",
-    messenger: "Messenger-bericht",
-    other: "bericht",
-  };
+  const sourceLabel = t(SOURCE_KEY[input.source]);
 
   return {
     kind: "message",
     risk,
     headline:
-      risk === "high_risk" ? "Dit bericht lijkt sterk op phishing." :
-      risk === "suspicious" ? "Dit bericht verdient extra wantrouwen." :
-      risk === "caution" ? "Controleer dit bericht zorgvuldig." :
-      "We zien weinig directe alarmsignalen in dit bericht.",
+      risk === "high_risk" ? t("message.headline.high_risk")
+      : risk === "suspicious" ? t("message.headline.suspicious")
+      : risk === "caution" ? t("message.headline.caution")
+      : t("message.headline.low"),
     summary:
-      risk === "low"
-        ? "De tekst bevat geen directe phishingpatronen, maar blijf alert op afzender en context."
-        : "De inhoud van dit bericht bevat patronen die vaak voorkomen bij oplichting of phishing.",
+      risk === "low" ? t("message.summary.low") : t("message.summary.nonLow"),
     reasons,
-    recommendedActions: buildRecommendedActions(risk, sourceLabels[input.source]),
+    recommendedActions: buildRecommendedActions(risk, "message"),
     evidence: [
-      { label: "Kanaal", value: sourceLabels[input.source] },
-      { label: "Links gevonden", value: String(input.extractedLinks.length) },
-      { label: "Tekst (begin)", value: text.slice(0, 80) + (text.length > 80 ? "…" : "") },
+      { label: t("message.evidence.channel"), value: sourceLabel },
+      { label: t("message.evidence.linksFound"), value: String(input.extractedLinks.length) },
+      { label: t("message.evidence.textPreview"), value: text.slice(0, 80) + (text.length > 80 ? "…" : "") },
     ],
     createdAt: new Date().toISOString(),
   };

@@ -6,68 +6,73 @@ import type {
   ScanResult,
 } from "../domain/scan";
 import { buildRecommendedActions, deriveRiskFromReasons } from "./analysis-helpers";
+import { t } from "../i18n/index";
 
-export const screenshotSignalDefinitions: ScreenshotSignalDefinition[] = [
-  {
-    id: "security_urgency",
-    label: "Dringend veiligheidsverhaal",
-    description: "Het bericht dreigt met blokkeren, verlies of onmiddellijke actie.",
-    severity: "suspicious",
-  },
-  {
-    id: "credential_request",
-    label: "Vraagt om codes of login",
-    description: "Het bericht vraagt wachtwoorden, itsme-codes, bankcodes of identiteitsgegevens.",
-    severity: "high_risk",
-  },
-  {
-    id: "payment_request",
-    label: "Vraagt om betaling of kaartactie",
-    description: "Het bericht probeert je naar een betaling, terugbetaling of kaartbevestiging te sturen.",
-    severity: "high_risk",
-  },
-  {
-    id: "spoofed_branding",
-    label: "Doet zich voor als een merk of overheid",
-    description: "Logo, naam of afzender lijken officieel maar voelen niet helemaal juist.",
-    severity: "suspicious",
-  },
-  {
-    id: "poor_language",
-    label: "Onnatuurlijke taal of fouten",
-    description: "Spelling, toon of opmaak wijken af van wat je van de afzender verwacht.",
-    severity: "caution",
-  },
-  {
-    id: "unknown_sender",
-    label: "Onbekende afzender zonder context",
-    description: "De afzender past niet bij een lopende bestelling, factuur of accountactie.",
-    severity: "caution",
-  },
-  {
-    id: "short_link_or_qr",
-    label: "Bevat een korte link of QR-code",
-    description: "De afbeelding bevat een verkorte link of QR die het doel kan verbergen.",
-    severity: "suspicious",
-  },
-];
+export function getScreenshotSignalDefinitions(): ScreenshotSignalDefinition[] {
+  return [
+    {
+      id: "security_urgency",
+      label: t("screenshot.reason.securityUrgency.label"),
+      description: t("screenshot.reason.securityUrgency.description"),
+      severity: "suspicious",
+    },
+    {
+      id: "credential_request",
+      label: t("screenshot.reason.credentialRequest.label"),
+      description: t("screenshot.reason.credentialRequest.description"),
+      severity: "high_risk",
+    },
+    {
+      id: "payment_request",
+      label: t("screenshot.reason.paymentRequest.label"),
+      description: t("screenshot.reason.paymentRequest.description"),
+      severity: "high_risk",
+    },
+    {
+      id: "spoofed_branding",
+      label: t("screenshot.reason.spoofedBranding.label"),
+      description: t("screenshot.reason.spoofedBranding.description"),
+      severity: "suspicious",
+    },
+    {
+      id: "poor_language",
+      label: t("screenshot.reason.poorLanguage.label"),
+      description: t("screenshot.reason.poorLanguage.description"),
+      severity: "caution",
+    },
+    {
+      id: "unknown_sender",
+      label: t("screenshot.reason.unknownSender.label"),
+      description: t("screenshot.reason.unknownSender.description"),
+      severity: "caution",
+    },
+    {
+      id: "short_link_or_qr",
+      label: t("screenshot.reason.shortLinkOrQr.label"),
+      description: t("screenshot.reason.shortLinkOrQr.description"),
+      severity: "suspicious",
+    },
+  ];
+}
+
+// Keep the const array for backward compat (used in createInitialScreenshotSignalSelection)
+export const screenshotSignalDefinitions: ScreenshotSignalDefinition[] = getScreenshotSignalDefinitions();
 
 export function createInitialScreenshotSignalSelection(): ScreenshotSignalSelection {
-  return screenshotSignalDefinitions.reduce<ScreenshotSignalSelection>((selection, signal) => {
+  return getScreenshotSignalDefinitions().reduce<ScreenshotSignalSelection>((selection, signal) => {
     selection[signal.id] = false;
     return selection;
   }, {} as ScreenshotSignalSelection);
 }
 
 export function getSelectedScreenshotSignals(selection: ScreenshotSignalSelection) {
-  return screenshotSignalDefinitions.filter((signal) => selection[signal.id]);
+  return getScreenshotSignalDefinitions().filter((signal) => selection[signal.id]);
 }
 
 export function validateScreenshotInput(input: ScreenshotScanInput) {
   if (!input.asset) {
-    return "Selecteer eerst een screenshot of maak een foto.";
+    return t("screenshot.validate.noAsset");
   }
-
   return null;
 }
 
@@ -92,8 +97,8 @@ export function analyzeScreenshotChecklist(input: ScreenshotScanInput): ScanResu
   if (reasons.length === 0) {
     reasons.push({
       id: "no-signal",
-      label: "Geen phishingsignalen aangevinkt",
-      detail: "Je hebt geen duidelijke phishingpatronen bevestigd in het beeld. Controleer nog steeds afzender en kanaal.",
+      label: t("screenshot.reason.noSignal.label"),
+      detail: t("screenshot.reason.noSignal.detail"),
       severity: "low",
     });
   }
@@ -104,23 +109,18 @@ export function analyzeScreenshotChecklist(input: ScreenshotScanInput): ScanResu
     kind: "screenshot",
     risk,
     headline:
-      risk === "high_risk"
-        ? "Dit screenshot bevat duidelijke phishingsignalen."
-        : risk === "suspicious"
-          ? "Dit screenshot lijkt verdacht."
-          : risk === "caution"
-            ? "Er zijn lichte alarmsignalen in dit screenshot."
-            : "Je screenshot oogt voorlopig rustig.",
+      risk === "high_risk" ? t("screenshot.headline.high_risk")
+      : risk === "suspicious" ? t("screenshot.headline.suspicious")
+      : risk === "caution" ? t("screenshot.headline.caution")
+      : t("screenshot.headline.low"),
     summary:
-      risk === "low"
-        ? "Dit is een begeleide controle op basis van wat jij in het beeld bevestigt. Het is geen automatische OCR-scan."
-        : "Deze beoordeling is gebaseerd op de signalen die jij in het beeld hebt bevestigd. Behandel het als een handmatige veiligheidscheck.",
+      risk === "low" ? t("screenshot.summary.low") : t("screenshot.summary.nonLow"),
     reasons,
-    recommendedActions: buildRecommendedActions(risk, "boodschap of screenshot"),
+    recommendedActions: buildRecommendedActions(risk, "screenshot"),
     evidence: [
-      { label: "Bestand", value: input.asset?.fileName ?? "Onbekend" },
-      { label: "Afmetingen", value: `${input.asset?.width ?? 0} × ${input.asset?.height ?? 0}` },
-      { label: "Aangevinkte signalen", value: `${selectedSignals.length}` },
+      { label: t("screenshot.evidence.file"), value: input.asset?.fileName ?? t("screenshot.evidence.unknown") },
+      { label: t("screenshot.evidence.dimensions"), value: `${input.asset?.width ?? 0} × ${input.asset?.height ?? 0}` },
+      { label: t("screenshot.evidence.checkedSignals"), value: `${selectedSignals.length}` },
     ],
     createdAt: new Date().toISOString(),
   };
