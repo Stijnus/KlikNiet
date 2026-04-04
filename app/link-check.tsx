@@ -4,7 +4,6 @@ import { router, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 
 import { Button } from "../src/components/Button";
-import { Cell } from "../src/components/Cell";
 import { ErrorBoundary } from "../src/components/ErrorBoundary";
 import { FlowHeader } from "../src/components/FlowHeader";
 import { InputField } from "../src/components/InputField";
@@ -100,8 +99,10 @@ function LinkCheckScreen() {
       </Surface>
 
       <Surface tone="muted" variant="panel" gap="md">
-        <Row gap="xs">
-          <Ionicons name="eye-outline" size={16} color={colors.primary} />
+        <Row gap="sm" align="center">
+          <Box background={colors.secondaryContainer} radius={12} width={36} height={36} align="center" justify="center">
+            <Ionicons name="eye-outline" size={18} color={colors.primary} />
+          </Box>
           <Title>Waar we op letten</Title>
         </Row>
         <Stack gap="sm">
@@ -110,7 +111,12 @@ function LinkCheckScreen() {
             "Verkorte links en misleidende merknamen",
             "Onveilige protocollen, verborgen omleidingen of nep-logins",
           ].map((item) => (
-            <Cell key={item} title={item} icon="checkmark" iconColor={colors.primary} />
+            <Row key={item} gap="sm" align="center">
+              <Box background={colors.secondaryContainer} radius={8} width={28} height={28} align="center" justify="center">
+                <Ionicons name="checkmark" size={14} color={colors.primary} />
+              </Box>
+              <Body color={colors.textSecondary} style={{ flex: 1 }}>{item}</Body>
+            </Row>
           ))}
         </Stack>
       </Surface>

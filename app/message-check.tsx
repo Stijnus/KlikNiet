@@ -120,8 +120,10 @@ function MessageCheckScreen() {
       </Surface>
 
       <Surface tone="muted" variant="panel" gap="md">
-        <Row gap="xs">
-          <Ionicons name="eye-outline" size={16} color={colors.primary} />
+        <Row gap="sm" align="center">
+          <Box background={colors.secondaryContainer} radius={12} width={36} height={36} align="center" justify="center">
+            <Ionicons name="eye-outline" size={18} color={colors.primary} />
+          </Box>
           <Title>Waar we op letten</Title>
         </Row>
         <Stack gap="sm">
@@ -131,9 +133,11 @@ function MessageCheckScreen() {
             "Imitatie van banken, overheid of itsme",
             "Verdachte links in de berichttekst",
           ].map((item) => (
-            <Row key={item} gap="xs" align="center">
-              <Ionicons name="checkmark" size={14} color={colors.primary} />
-              <Body color={colors.textSecondary}>{item}</Body>
+            <Row key={item} gap="sm" align="center">
+              <Box background={colors.secondaryContainer} radius={8} width={28} height={28} align="center" justify="center">
+                <Ionicons name="checkmark" size={14} color={colors.primary} />
+              </Box>
+              <Body color={colors.textSecondary} style={{ flex: 1 }}>{item}</Body>
             </Row>
           ))}
         </Stack>

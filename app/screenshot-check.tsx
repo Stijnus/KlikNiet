@@ -48,15 +48,17 @@ function ScreenshotCheckScreen() {
       description="Kies een screenshot of maak een foto. Daarna loop je handmatig door de belangrijkste phishingsignalen."
     >
       <Surface tone="default" variant="editorial" gap="md">
-        <Stack align="center" gap="sm">
-          <Box background={colors.secondaryContainer} radius={32} width={64} height={64} align="center" justify="center">
+        <Row gap="sm">
+          <Box background={colors.secondaryContainer} radius={22} width={44} height={44} align="center" justify="center">
             <Ionicons name="camera" size={22} color={colors.primary} />
           </Box>
-          <Title align="center">Kies een screenshot of maak een foto</Title>
-          <Body color={colors.textSoft} align="center">
-            Deze v1 gebruikt geen OCR of AI. Jij bevestigt zelf wat je in het bericht of scherm ziet.
-          </Body>
-        </Stack>
+          <Stack flex={1} gap={2}>
+            <Title>Kies een screenshot of maak een foto</Title>
+            <Body color={colors.textSoft}>
+              Deze v1 gebruikt geen OCR of AI. Jij bevestigt zelf wat je in het bericht of scherm ziet.
+            </Body>
+          </Stack>
+        </Row>
 
         <Stack gap="xs">
           <Button variant="secondary" icon="image" onPress={() => void pickScreenshotFromLibrary()}>
@@ -98,8 +100,10 @@ function ScreenshotCheckScreen() {
       </Surface>
 
       <Surface tone="muted" variant="panel" gap="md">
-        <Row gap="xs">
-          <Ionicons name="checkmark-done-circle-outline" size={16} color={colors.primary} />
+        <Row gap="sm" align="center">
+          <Box background={colors.secondaryContainer} radius={12} width={36} height={36} align="center" justify="center">
+            <Ionicons name="checkmark-done-circle-outline" size={18} color={colors.primary} />
+          </Box>
           <Title>Begeleide checklist</Title>
         </Row>
         <Meta color={colors.textSoft}>{selectedCount} van {screenshotSignalDefinitions.length} signalen aangevinkt</Meta>
