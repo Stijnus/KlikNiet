@@ -15,6 +15,7 @@ import { Surface } from "../src/components/ui/Surface";
 import { ValidatingSkeleton } from "../src/components/ValidatingSkeleton";
 import { useAppState } from "../src/state/app-state";
 import { colors } from "../src/theme/tokens";
+import { t } from "../src/i18n/index";
 
 function LinkCheckScreen() {
   const { linkFlow, setLinkInput, pasteLinkFromClipboard, loadExampleLink, analyzeLinkFlow } = useAppState();
@@ -34,9 +35,9 @@ function LinkCheckScreen() {
   return (
     <Screen
       topSlot={<FlowHeader />}
-      eyebrow="Controleer nu"
-      title="Controleer een link"
-      description="Plak een URL hier. Klik niet eerst op de link. Wij beoordelen alleen de structuur van wat je invoert."
+      eyebrow={t("linkCheck.eyebrow")}
+      title={t("linkCheck.title")}
+      description={t("linkCheck.description")}
     >
       <Surface tone="default" variant="editorial" gap="md">
         <Row gap="sm">
@@ -44,22 +45,22 @@ function LinkCheckScreen() {
             <Ionicons name="link-outline" size={22} color={colors.primary} />
           </Box>
           <Stack flex={1} gap={2}>
-            <Title>Link plakken</Title>
+            <Title>{t("linkCheck.card.title")}</Title>
             <Meta color={colors.textSoft}>
               {linkFlow.status === "ready"
-                ? "Deze link kan technisch worden gelezen en is klaar voor controle."
-                : "Plak de volledige link of domeinnaam. We openen niets automatisch."}
+                ? t("linkCheck.card.ready")
+                : t("linkCheck.card.invalid")}
             </Meta>
           </Stack>
         </Row>
 
         <InputField
-          label="URL"
-          placeholder="https://voorbeeld.be"
+          label={t("linkCheck.input.label")}
+          placeholder={t("linkCheck.input.placeholder")}
           value={linkFlow.input.raw}
           onChangeText={setLinkInput}
           error={linkFlow.error}
-          helperText="Voorbeelden: banklogin, pakketmelding, itsme-verificatie."
+          helperText={t("linkCheck.input.helper")}
           keyboardType="url"
           autoCapitalize="none"
           autoCorrect={false}
@@ -68,19 +69,19 @@ function LinkCheckScreen() {
 
         <Stack gap="xs">
           <Button variant="secondary" icon="clipboard-outline" onPress={() => void pasteLinkFromClipboard()}>
-            Plak uit klembord
+            {t("linkCheck.btn.paste")}
           </Button>
           <Button variant="ghost" onPress={loadExampleLink}>
-            Gebruik voorbeeldlink
+            {t("linkCheck.btn.example")}
           </Button>
           {linkFlow.status === "error" ? (
             <Button
               variant="ghost"
               icon="refresh-outline"
               onPress={() => setLinkInput(linkFlow.input.raw)}
-              accessibilityLabel="Probeer opnieuw"
+              accessibilityLabel={t("linkCheck.btn.retry")}
             >
-              Probeer opnieuw
+              {t("linkCheck.btn.retry")}
             </Button>
           ) : null}
           {isValidating ? <ValidatingSkeleton /> : null}
@@ -93,7 +94,7 @@ function LinkCheckScreen() {
               }
             }}
           >
-            Controleer link
+            {t("linkCheck.btn.analyze")}
           </Button>
         </Stack>
       </Surface>

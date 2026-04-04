@@ -256,3 +256,25 @@ checksums:
     onboarding.btn.next: 5d573db3e442408fe1dc52493bdcf333
     onboarding.btn.start: ed7e2215f5160b1a0b0fce53f9cea83c
     onboarding.btn.skip: 53e339c6b5e30f2694690a75fecca3f3
+    linkCheck.card.title: 542becc98829002c799dc71fb16c28e8
+    linkCheck.card.ready: 71c3429d4d195d20acb93d20d9ac556d
+    linkCheck.card.invalid: 462fe65a8e563214d20f669b4530cd24
+    linkCheck.input.label: ca97457614226960d41dd18c3c29c86b
+    linkCheck.input.helper: 770f6ac505821046bda42b0aba2d7d12
+    linkCheck.btn.paste: 08b28f87bc948e57971de39918191aef
+    linkCheck.btn.example: ae50f5ffe2d56ac48df0bd256a30075b
+    linkCheck.btn.retry: bb567e5c3e0d791777db5f6c7f71189f
+    linkCheck.btn.analyze: ea7243d97595b5953fe017b2884dca7c
+    numberCheck.input.label: dce458d445b701198a14bfda7b9c4176
+    numberCheck.input.placeholder: 3b67ceecbc1991ac216892f37c00173a
+    numberCheck.btn.analyze: 4e48b85b12d0070545faf3dbd93a75ad
+    messageCheck.input.label: 2029cc344e8a9f777ed796426f8b2fa5
+    messageCheck.input.placeholder: a79b5cdf63e6c575d3766a719c4d8d37
+    messageCheck.btn.analyze: 28becea2adba98723f4f6037676aaf95
+    qrCheck.card.title: 2e6648209814a260f4e8ee6e91a94526
+    qrCheck.btn.camera: 4907a1020793272f7c116dacca9e56c9
+    qrCheck.btn.cancel: aeec2d519f8b53f4c23229886e4e1616
+    qrCheck.btn.analyze: 2bad18cf8c1fdc5a257aa3f9c31e3c7f
+    screenshotCheck.btn.analyze: cd1207c7608a61c14e841f455ba4af2f
+    result.btn.another: 458c6276e7bdb498e168fa2ab7dfce34
+    tab.help: a8670a975015550a34925485cb108d86

@@ -262,5 +262,35 @@
 
   "onboarding.btn.next": "Volgende",
   "onboarding.btn.start": "Aan de slag",
-  "onboarding.btn.skip": "Overslaan"
+  "onboarding.btn.skip": "Overslaan",
+
+  "linkCheck.card.title": "Link plakken",
+  "linkCheck.card.ready": "Deze link kan technisch worden gelezen en is klaar voor controle.",
+  "linkCheck.card.invalid": "Plak de volledige link of domeinnaam. We openen niets automatisch.",
+  "linkCheck.input.label": "URL",
+  "linkCheck.input.placeholder": "https://voorbeeld.be",
+  "linkCheck.input.helper": "Voorbeelden: banklogin, pakketmelding, itsme-verificatie.",
+  "linkCheck.btn.paste": "Plak uit klembord",
+  "linkCheck.btn.example": "Gebruik voorbeeldlink",
+  "linkCheck.btn.retry": "Probeer opnieuw",
+  "linkCheck.btn.analyze": "Controleer link",
+
+  "numberCheck.input.label": "Telefoonnummer",
+  "numberCheck.input.placeholder": "+32 472 12 34 56",
+  "numberCheck.btn.analyze": "Controleer nummer",
+
+  "messageCheck.input.label": "Berichttekst",
+  "messageCheck.input.placeholder": "Plak hier de volledige tekst van het verdachte bericht…",
+  "messageCheck.btn.analyze": "Controleer bericht",
+
+  "qrCheck.card.title": "Scan een QR-code",
+  "qrCheck.btn.camera": "Open camera",
+  "qrCheck.btn.cancel": "Annuleren",
+  "qrCheck.btn.analyze": "Controleer QR-code",
+
+  "screenshotCheck.btn.analyze": "Controleer screenshot",
+
+  "result.btn.another": "Controleer iets anders",
+
+  "tab.help": "Hulp"
 }
