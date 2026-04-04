@@ -1,4 +1,4 @@
-import { Alert, StyleSheet, Pressable } from "react-native";
+import { Alert, StyleSheet, Pressable, TouchableOpacity } from "react-native";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -7,8 +7,12 @@ import { Surface } from "../../src/components/ui/Surface";
 import { TopBar } from "../../src/components/TopBar";
 import { Stack, Row, Box } from "../../src/components/ui/Layout";
 import { Title, Body, Meta } from "../../src/components/ui/Typography";
-import { colors } from "../../src/theme/tokens";
+import { colors, radii, spacing } from "../../src/theme/tokens";
 import { clearScanHistory } from "../../src/repositories/scan-history";
+import { configRepo } from "../../src/repositories/config";
+import { useConfig } from "../../src/state/ConfigContext";
+import { useLocale, detectLocale, t } from "../../src/i18n/index";
+import type { SupportedLocale } from "../../src/i18n/types";
 
 type SettingsRowProps = {
   icon: keyof typeof Ionicons.glyphMap;
@@ -29,14 +33,7 @@ function SettingsRow({ icon, title, subtitle, onPress, chevron = true }: Setting
       <Surface tone="default" variant="panel" padding="md">
         <Row gap="sm" justify="space-between" align="center">
           <Row gap="sm" flex={1} align="center">
-            <Box
-              background={colors.secondaryContainer}
-              radius={18}
-              width={36}
-              height={36}
-              align="center"
-              justify="center"
-            >
+            <Box background={colors.secondaryContainer} radius={18} width={36} height={36} align="center" justify="center">
               <Ionicons name={icon} size={18} color={colors.primary} />
             </Box>
             <Stack flex={1} gap={2}>
@@ -51,6 +48,14 @@ function SettingsRow({ icon, title, subtitle, onPress, chevron = true }: Setting
   );
 }
 
+const LANGUAGE_OPTIONS: { value: "auto" | SupportedLocale; labelKey: "settings.language.auto" | "settings.language.nl" | "settings.language.fr" | "settings.language.en" | "settings.language.de" }[] = [
+  { value: "auto", labelKey: "settings.language.auto" },
+  { value: "nl", labelKey: "settings.language.nl" },
+  { value: "fr", labelKey: "settings.language.fr" },
+  { value: "en", labelKey: "settings.language.en" },
+  { value: "de", labelKey: "settings.language.de" },
+];
+
 function handleClearHistory() {
   Alert.alert(
     "Geschiedenis wissen",
@@ -60,15 +65,23 @@ function handleClearHistory() {
       {
         text: "Wissen",
         style: "destructive",
-        onPress: () => {
-          void clearScanHistory();
-        },
+        onPress: () => { void clearScanHistory(); },
       },
     ]
   );
 }
 
 export default function SettingsScreen() {
+  const config = useConfig();
+  const locale = useLocale();
+  const detectedLocale = detectLocale();
+
+  const autoLabel = `${t("settings.language.auto")} (${t(`settings.language.${detectedLocale}` as Parameters<typeof t>[0])})`;
+
+  async function handleLanguageChange(value: "auto" | SupportedLocale) {
+    await configRepo.saveConfig({ ...config, language: value });
+  }
+
   return (
     <Screen
       topSlot={<TopBar />}
@@ -76,6 +89,35 @@ export default function SettingsScreen() {
       title="Instellingen"
       description="Beheer je gegevens en leer meer over KlikNiet."
     >
+      <Surface tone="default" variant="editorial" gap="md">
+        <Row gap="sm" align="center">
+          <Box background={colors.secondaryContainer} radius={18} width={36} height={36} align="center" justify="center">
+            <Ionicons name="language-outline" size={18} color={colors.primary} />
+          </Box>
+          <Stack flex={1} gap={2}>
+            <Title>{t("settings.language.label")}</Title>
+            <Body color={colors.textSoft}>{t("settings.language.subtitle")}</Body>
+          </Stack>
+        </Row>
+        <Row gap="xs" style={styles.chipRow}>
+          {LANGUAGE_OPTIONS.map((opt) => {
+            const active = config.language === opt.value;
+            const label = opt.value === "auto" ? autoLabel : t(opt.labelKey);
+            return (
+              <TouchableOpacity
+                key={opt.value}
+                onPress={() => void handleLanguageChange(opt.value)}
+                accessibilityRole="button"
+                accessibilityLabel={label}
+                style={[styles.chip, active && styles.chipActive]}
+              >
+                <Meta color={active ? colors.primary : colors.textSoft}>{label}</Meta>
+              </TouchableOpacity>
+            );
+          })}
+        </Row>
+      </Surface>
+
       <Stack gap="sm">
         <SettingsRow
           icon="time-outline"
@@ -117,5 +159,17 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
   pressed: {
     opacity: 0.85,
+  },
+  chipRow: {
+    flexWrap: "wrap",
+  },
+  chip: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radii.pill,
+    backgroundColor: colors.surfaceContainerHigh,
+  },
+  chipActive: {
+    backgroundColor: colors.secondaryContainer,
   },
 });
