@@ -258,5 +258,9 @@
   "settings.language.nl": "Nederlands",
   "settings.language.fr": "Français",
   "settings.language.en": "English",
-  "settings.language.de": "Deutsch"
+  "settings.language.de": "Deutsch",
+
+  "onboarding.btn.next": "Volgende",
+  "onboarding.btn.start": "Aan de slag",
+  "onboarding.btn.skip": "Overslaan"
 }

@@ -10,7 +10,6 @@
   "common.scanKind.screenshot": "message ou capture d'écran",
   "common.scanKind.qr": "contenu QR",
   "common.scanKind.email-header": "e-mail",
-
   "actions.high_risk.stop.label": "Arrêtez immédiatement",
   "actions.high_risk.stop.detail": "N'ouvrez pas et ne répondez plus à ce {{kind}}.",
   "actions.high_risk.official.label": "Utilisez uniquement les canaux officiels",
@@ -27,7 +26,6 @@
   "actions.caution.wait.detail": "La pression temporelle est souvent une technique de manipulation.",
   "actions.low.alert.label": "Restez vigilant",
   "actions.low.alert.detail": "Peu de signaux détectés, mais vérifiez quand même via un canal officiel.",
-
   "link.validate.empty": "Collez d'abord un lien à vérifier.",
   "link.validate.spaces": "Ce lien contient des espaces et semble incomplet ou incorrect.",
   "link.validate.noDomain": "Nous ne reconnaissons pas de domaine complet dans ce lien.",
@@ -92,7 +90,6 @@
   "link.evidence.safeBrowsing": "Google Safe Browsing",
   "link.evidence.safeBrowsingDetected": "Phishing détecté",
   "link.evidence.safeBrowsingClean": "Aucun signalement",
-
   "phone.validate.empty": "Entrez d'abord un numéro de téléphone.",
   "phone.validate.invalidChars": "Ce numéro contient des caractères qui ne font pas partie d'un numéro de téléphone.",
   "phone.validate.plusPosition": "Un signe plus ne peut apparaître qu'au début du numéro.",
@@ -143,7 +140,6 @@
   "phone.callType.debt": "recouvrement",
   "phone.callType.nuisance": "appels indésirables",
   "phone.callType.unknown": "appel indésirable",
-
   "message.validate.empty": "Collez d'abord le contenu d'un message à vérifier.",
   "message.validate.tooShort": "Le message est trop court pour être analysé de manière significative.",
   "message.reason.urgencyLanguage.label": "Langage de pression ou d'urgence",
@@ -174,7 +170,6 @@
   "message.evidence.channel": "Canal",
   "message.evidence.linksFound": "Liens trouvés",
   "message.evidence.textPreview": "Texte (début)",
-
   "screenshot.validate.noAsset": "Sélectionnez d'abord une capture d'écran ou prenez une photo.",
   "screenshot.reason.securityUrgency.label": "Récit d'urgence sécuritaire",
   "screenshot.reason.securityUrgency.description": "Le message menace de blocage, de perte ou d'action immédiate.",
@@ -202,7 +197,6 @@
   "screenshot.evidence.dimensions": "Dimensions",
   "screenshot.evidence.checkedSignals": "Signaux cochés",
   "screenshot.evidence.unknown": "Inconnu",
-
   "qr.reason.unreadableUrl.label": "Lien QR illisible",
   "qr.reason.unreadableUrl.detail": "L'URL dans le code QR n'a pas pu être analysée. Soyez prudent avec les liens illisibles.",
   "qr.reason.nonUrlQr.label": "QR contient {{contentType}}",
@@ -218,7 +212,6 @@
   "qr.contentType.url": "URL",
   "qr.evidence.type": "Type QR",
   "qr.evidence.preview": "Contenu (début)",
-
   "emailHeader.validate.empty": "Collez les en-têtes d'e-mail complets (au moins 20 caractères).",
   "emailHeader.validate.notHeaders": "Ceci ne semble pas être un bloc d'en-têtes valide. Assurez-vous que le texte contient des en-têtes d'e-mail (lignes avec deux-points).",
   "emailHeader.reason.unavailable.label": "Analyse des en-têtes d'e-mail non disponible",
@@ -251,12 +244,14 @@
   "emailHeader.evidence.from": "Expéditeur",
   "emailHeader.evidence.replyTo": "Répondre à",
   "emailHeader.evidence.unknown": "Inconnu",
-
   "settings.language.label": "Langue",
   "settings.language.subtitle": "Choisissez la langue de l'application",
   "settings.language.auto": "Auto",
   "settings.language.nl": "Nederlands",
   "settings.language.fr": "Français",
   "settings.language.en": "English",
-  "settings.language.de": "Deutsch"
+  "settings.language.de": "Deutsch",
+  "onboarding.btn.next": "Suivant",
+  "onboarding.btn.start": "Commencer",
+  "onboarding.btn.skip": "Ignorer"
 }

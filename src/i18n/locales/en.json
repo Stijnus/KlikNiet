@@ -10,7 +10,6 @@
   "common.scanKind.screenshot": "message or screenshot",
   "common.scanKind.qr": "QR content",
   "common.scanKind.email-header": "email",
-
   "actions.high_risk.stop.label": "Stop immediately",
   "actions.high_risk.stop.detail": "Do not open or respond to this {{kind}} any further.",
   "actions.high_risk.official.label": "Use only official channels",
@@ -27,7 +26,6 @@
   "actions.caution.wait.detail": "Time pressure is often a manipulative technique.",
   "actions.low.alert.label": "Stay alert",
   "actions.low.alert.detail": "Few signals detected, but still verify through an official channel.",
-
   "link.validate.empty": "Paste a link first to check.",
   "link.validate.spaces": "This link contains spaces and seems incomplete or incorrect.",
   "link.validate.noDomain": "We don't recognize a complete domain in this link.",
@@ -92,7 +90,6 @@
   "link.evidence.safeBrowsing": "Google Safe Browsing",
   "link.evidence.safeBrowsingDetected": "Phishing detected",
   "link.evidence.safeBrowsingClean": "No reports",
-
   "phone.validate.empty": "Enter a phone number first.",
   "phone.validate.invalidChars": "This number contains characters that don't belong in a phone number.",
   "phone.validate.plusPosition": "A plus sign may only appear at the beginning of the number.",
@@ -143,7 +140,6 @@
   "phone.callType.debt": "debt collector",
   "phone.callType.nuisance": "nuisance calls",
   "phone.callType.unknown": "unwanted call",
-
   "message.validate.empty": "Paste message content first to check.",
   "message.validate.tooShort": "The message is too short to analyze meaningfully.",
   "message.reason.urgencyLanguage.label": "Pressure or urgency language",
@@ -174,7 +170,6 @@
   "message.evidence.channel": "Channel",
   "message.evidence.linksFound": "Links found",
   "message.evidence.textPreview": "Text (start)",
-
   "screenshot.validate.noAsset": "Select a screenshot first or take a photo.",
   "screenshot.reason.securityUrgency.label": "Urgent security story",
   "screenshot.reason.securityUrgency.description": "The message threatens blocking, loss, or immediate action.",
@@ -202,7 +197,6 @@
   "screenshot.evidence.dimensions": "Dimensions",
   "screenshot.evidence.checkedSignals": "Checked signals",
   "screenshot.evidence.unknown": "Unknown",
-
   "qr.reason.unreadableUrl.label": "QR link could not be read",
   "qr.reason.unreadableUrl.detail": "The URL in the QR code could not be analyzed. Be careful with unreadable links.",
   "qr.reason.nonUrlQr.label": "QR contains {{contentType}}",
@@ -218,7 +212,6 @@
   "qr.contentType.url": "URL",
   "qr.evidence.type": "QR type",
   "qr.evidence.preview": "Content (start)",
-
   "emailHeader.validate.empty": "Paste the complete email headers (at least 20 characters).",
   "emailHeader.validate.notHeaders": "This doesn't look like a valid header block. Make sure the text contains email headers (lines with colons).",
   "emailHeader.reason.unavailable.label": "Email header analysis not available",
@@ -251,12 +244,14 @@
   "emailHeader.evidence.from": "Sender",
   "emailHeader.evidence.replyTo": "Reply-To",
   "emailHeader.evidence.unknown": "Unknown",
-
   "settings.language.label": "Language",
   "settings.language.subtitle": "Choose the app language",
   "settings.language.auto": "Auto",
   "settings.language.nl": "Nederlands",
   "settings.language.fr": "Français",
   "settings.language.en": "English",
-  "settings.language.de": "Deutsch"
+  "settings.language.de": "Deutsch",
+  "onboarding.btn.next": "Next",
+  "onboarding.btn.start": "Get started",
+  "onboarding.btn.skip": "Skip"
 }

@@ -10,7 +10,6 @@
   "common.scanKind.screenshot": "Nachricht oder Screenshot",
   "common.scanKind.qr": "QR-Inhalt",
   "common.scanKind.email-header": "E-Mail",
-
   "actions.high_risk.stop.label": "Sofort stoppen",
   "actions.high_risk.stop.detail": "Öffnen Sie diesen {{kind}} nicht weiter und antworten Sie nicht darauf.",
   "actions.high_risk.official.label": "Nur offizielle Kanäle verwenden",
@@ -27,7 +26,6 @@
   "actions.caution.wait.detail": "Zeitdruck ist oft eine manipulative Technik.",
   "actions.low.alert.label": "Wachsam bleiben",
   "actions.low.alert.detail": "Wenige Signale erkannt, aber trotzdem über einen offiziellen Kanal verifizieren.",
-
   "link.validate.empty": "Fügen Sie zuerst einen Link zum Prüfen ein.",
   "link.validate.spaces": "Dieser Link enthält Leerzeichen und scheint unvollständig oder fehlerhaft.",
   "link.validate.noDomain": "Wir erkennen keine vollständige Domain in diesem Link.",
@@ -92,7 +90,6 @@
   "link.evidence.safeBrowsing": "Google Safe Browsing",
   "link.evidence.safeBrowsingDetected": "Phishing erkannt",
   "link.evidence.safeBrowsingClean": "Keine Meldungen",
-
   "phone.validate.empty": "Geben Sie zuerst eine Telefonnummer ein.",
   "phone.validate.invalidChars": "Diese Nummer enthält Zeichen, die nicht in eine Telefonnummer gehören.",
   "phone.validate.plusPosition": "Ein Pluszeichen darf nur am Anfang der Nummer stehen.",
@@ -143,7 +140,6 @@
   "phone.callType.debt": "Inkasso",
   "phone.callType.nuisance": "Belästigungsanrufe",
   "phone.callType.unknown": "unerwünschter Anruf",
-
   "message.validate.empty": "Fügen Sie zuerst einen Nachrichteninhalt zum Prüfen ein.",
   "message.validate.tooShort": "Die Nachricht ist zu kurz, um sie sinnvoll zu analysieren.",
   "message.reason.urgencyLanguage.label": "Druck- oder Dringlichkeitssprache",
@@ -174,7 +170,6 @@
   "message.evidence.channel": "Kanal",
   "message.evidence.linksFound": "Links gefunden",
   "message.evidence.textPreview": "Text (Anfang)",
-
   "screenshot.validate.noAsset": "Wählen Sie zuerst einen Screenshot aus oder machen Sie ein Foto.",
   "screenshot.reason.securityUrgency.label": "Dringende Sicherheitsgeschichte",
   "screenshot.reason.securityUrgency.description": "Die Nachricht droht mit Sperrung, Verlust oder sofortigem Handlungsbedarf.",
@@ -202,7 +197,6 @@
   "screenshot.evidence.dimensions": "Abmessungen",
   "screenshot.evidence.checkedSignals": "Angekreuzte Signale",
   "screenshot.evidence.unknown": "Unbekannt",
-
   "qr.reason.unreadableUrl.label": "QR-Link konnte nicht gelesen werden",
   "qr.reason.unreadableUrl.detail": "Die URL im QR-Code konnte nicht analysiert werden. Seien Sie vorsichtig mit unlesbaren Links.",
   "qr.reason.nonUrlQr.label": "QR enthält {{contentType}}",
@@ -218,7 +212,6 @@
   "qr.contentType.url": "URL",
   "qr.evidence.type": "QR-Typ",
   "qr.evidence.preview": "Inhalt (Anfang)",
-
   "emailHeader.validate.empty": "Fügen Sie die vollständigen E-Mail-Header ein (mindestens 20 Zeichen).",
   "emailHeader.validate.notHeaders": "Das sieht nicht nach einem gültigen Header-Block aus. Stellen Sie sicher, dass der Text E-Mail-Header enthält (Zeilen mit Doppelpunkten).",
   "emailHeader.reason.unavailable.label": "E-Mail-Header-Analyse nicht verfügbar",
@@ -251,12 +244,14 @@
   "emailHeader.evidence.from": "Absender",
   "emailHeader.evidence.replyTo": "Antwort an",
   "emailHeader.evidence.unknown": "Unbekannt",
-
   "settings.language.label": "Sprache",
   "settings.language.subtitle": "Wählen Sie die App-Sprache",
   "settings.language.auto": "Auto",
   "settings.language.nl": "Nederlands",
   "settings.language.fr": "Français",
   "settings.language.en": "English",
-  "settings.language.de": "Deutsch"
+  "settings.language.de": "Deutsch",
+  "onboarding.btn.next": "Weiter",
+  "onboarding.btn.start": "Loslegen",
+  "onboarding.btn.skip": "Überspringen"
 }
