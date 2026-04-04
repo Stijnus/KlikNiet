@@ -2,6 +2,7 @@ import type { LinkScanInput, ScanReason, ScanResult } from "../domain/scan";
 import type { AppConfig } from "../domain/config";
 import { defaultConfig } from "../domain/config";
 import { buildRecommendedActions, deriveRiskFromReasons } from "./analysis-helpers";
+import { t } from "../i18n/index";
 
 const BRAND_KEYWORDS = ["belfius", "kbc", "ing", "itsme", "bancontact", "bank", "visa", "mastercard"];
 const SUSPICIOUS_TERMS = ["verify", "secure", "update", "wallet", "gift", "reward", "login", "account", "unlock"];
@@ -42,7 +43,7 @@ export function prepareLinkInput(raw: string): LinkScanInput {
       hostname: "",
       protocol: "",
       hadImplicitProtocol: false,
-      validationError: "Plak eerst een link om te controleren.",
+      validationError: t("link.validate.empty"),
     };
   }
 
@@ -53,7 +54,7 @@ export function prepareLinkInput(raw: string): LinkScanInput {
       hostname: "",
       protocol: "",
       hadImplicitProtocol: false,
-      validationError: "Deze link bevat spaties en lijkt daardoor onvolledig of onjuist.",
+      validationError: t("link.validate.spaces"),
     };
   }
 
@@ -71,7 +72,7 @@ export function prepareLinkInput(raw: string): LinkScanInput {
         hostname: "",
         protocol: "",
         hadImplicitProtocol: !hasScheme,
-        validationError: "We herkennen geen volledig domein in deze link.",
+        validationError: t("link.validate.noDomain"),
       };
     }
 
@@ -90,7 +91,7 @@ export function prepareLinkInput(raw: string): LinkScanInput {
       hostname: "",
       protocol: "",
       hadImplicitProtocol: !hasScheme,
-      validationError: "Deze link kon niet veilig worden gelezen. Controleer of de URL volledig is.",
+      validationError: t("link.validate.malformed"),
     };
   }
 }
@@ -107,16 +108,16 @@ export function analyzeLink(input: LinkScanInput, config: AppConfig = defaultCon
   const pathAndQuery = `${parsed.pathname}${parsed.search}`.toLowerCase();
   const reasons: ScanReason[] = [];
   const evidence = [
-    { label: "Domein", value: host },
-    { label: "Protocol", value: input.protocol.toUpperCase(), highlighted: input.protocol !== "https" },
-    { label: "Pad + query", value: `${parsed.pathname}${parsed.search}` || "/" },
+    { label: t("link.evidence.domain"), value: host },
+    { label: t("link.evidence.protocol"), value: input.protocol.toUpperCase(), highlighted: input.protocol !== "https" },
+    { label: t("link.evidence.pathQuery"), value: `${parsed.pathname}${parsed.search}` || "/" },
   ];
 
   if (input.protocol === "http") {
     reasons.push({
       id: "http",
-      label: "Geen beveiligde verbinding",
-      detail: "De link gebruikt geen HTTPS. Dat is ongebruikelijk voor een betrouwbare login- of betaalpagina.",
+      label: t("link.reason.http.label"),
+      detail: t("link.reason.http.detail"),
       severity: "caution",
     });
   }
@@ -124,8 +125,8 @@ export function analyzeLink(input: LinkScanInput, config: AppConfig = defaultCon
   if (SHORTENER_HOSTS.some((item) => host === item || host.endsWith(`.${item}`))) {
     reasons.push({
       id: "shortener",
-      label: "Verkorte link",
-      detail: "Verkorte links verbergen het echte doel en worden vaak misbruikt in phishingcampagnes.",
+      label: t("link.reason.shortener.label"),
+      detail: t("link.reason.shortener.detail"),
       severity: "suspicious",
     });
   }
@@ -133,8 +134,8 @@ export function analyzeLink(input: LinkScanInput, config: AppConfig = defaultCon
   if (hasSuspiciousTld(host) || isIpHost(host) || host.startsWith("xn--")) {
     reasons.push({
       id: "host-shape",
-      label: "Ongebruikelijk domein",
-      detail: "De domeinvorm wijkt af van wat je verwacht bij een officiële organisatie.",
+      label: t("link.reason.hostShape.label"),
+      detail: t("link.reason.hostShape.detail"),
       severity: "suspicious",
     });
   }
@@ -142,8 +143,8 @@ export function analyzeLink(input: LinkScanInput, config: AppConfig = defaultCon
   if (parsed.username || parsed.password || rawLower.includes("@")) {
     reasons.push({
       id: "at-sign",
-      label: "Misleidende login-structuur",
-      detail: "Deze link gebruikt een vorm die het echte doel kan verbergen voor de gebruiker.",
+      label: t("link.reason.atSign.label"),
+      detail: t("link.reason.atSign.detail"),
       severity: "high_risk",
     });
   }
@@ -151,8 +152,8 @@ export function analyzeLink(input: LinkScanInput, config: AppConfig = defaultCon
   if (host.split(".").length > 4) {
     reasons.push({
       id: "subdomains",
-      label: "Veel subdomeinen",
-      detail: "Een lange keten van subdomeinen komt vaak voor bij imitatie- of omleidingslinks.",
+      label: t("link.reason.subdomains.label"),
+      detail: t("link.reason.subdomains.detail"),
       severity: "caution",
     });
   }
@@ -160,8 +161,8 @@ export function analyzeLink(input: LinkScanInput, config: AppConfig = defaultCon
   if (hasBrandKeyword(host) && !trustedDomain) {
     reasons.push({
       id: "brand-impersonation",
-      label: "Merknaam in verdacht domein",
-      detail: "De link verwijst naar een merk of banknaam, maar niet via het verwachte officiële domein.",
+      label: t("link.reason.brandImpersonation.label"),
+      detail: t("link.reason.brandImpersonation.detail"),
       severity: "high_risk",
     });
   }
@@ -169,8 +170,8 @@ export function analyzeLink(input: LinkScanInput, config: AppConfig = defaultCon
   if (hasSuspiciousTerm(host) || (!trustedDomain && hasSuspiciousTerm(pathAndQuery))) {
     reasons.push({
       id: "manipulative-terms",
-      label: "Druk- of verificatietaal in de link",
-      detail: "Woorden zoals verify, secure of update worden vaak gebruikt om vertrouwen of urgentie te forceren.",
+      label: t("link.reason.manipulativeTerms.label"),
+      detail: t("link.reason.manipulativeTerms.detail"),
       severity: "suspicious",
     });
   }
@@ -178,8 +179,8 @@ export function analyzeLink(input: LinkScanInput, config: AppConfig = defaultCon
   if (parsed.search.length > 90 || parsed.searchParams.size >= 4 || parsed.pathname.length > 40) {
     reasons.push({
       id: "long-query",
-      label: "Onnodig complexe link",
-      detail: "Een lange query of ongewone padstructuur kan wijzen op tracking, omleiding of imitatie.",
+      label: t("link.reason.longQuery.label"),
+      detail: t("link.reason.longQuery.detail"),
       severity: "caution",
     });
   }
@@ -187,8 +188,8 @@ export function analyzeLink(input: LinkScanInput, config: AppConfig = defaultCon
   if (input.hadImplicitProtocol) {
     reasons.push({
       id: "implicit-protocol",
-      label: "Link was onvolledig geplakt",
-      detail: "Er stond geen protocol bij de invoer. Controleer extra zorgvuldig of de bron en het domein kloppen.",
+      label: t("link.reason.implicitProtocol.label"),
+      detail: t("link.reason.implicitProtocol.detail"),
       severity: "caution",
     });
   }
@@ -196,8 +197,8 @@ export function analyzeLink(input: LinkScanInput, config: AppConfig = defaultCon
   if (reasons.length === 0 && trustedDomain && input.protocol === "https") {
     reasons.push({
       id: "trusted-domain",
-      label: "Officieel ogend domein",
-      detail: "De link gebruikt HTTPS en het domein past bij een bekende Belgische organisatie of bank.",
+      label: t("link.reason.trustedDomain.label"),
+      detail: t("link.reason.trustedDomain.detail"),
       severity: "low",
     });
   }
@@ -205,8 +206,8 @@ export function analyzeLink(input: LinkScanInput, config: AppConfig = defaultCon
   if (reasons.length === 0) {
     reasons.push({
       id: "neutral-link",
-      label: "Beperkte technische signalen",
-      detail: "De link valt niet direct op als phishing, maar controleer nog steeds afzender en context.",
+      label: t("link.reason.neutralLink.label"),
+      detail: t("link.reason.neutralLink.detail"),
       severity: "low",
     });
   }
@@ -217,17 +218,12 @@ export function analyzeLink(input: LinkScanInput, config: AppConfig = defaultCon
     kind: "link",
     risk,
     headline:
-      risk === "high_risk"
-        ? "Deze link lijkt sterk op phishing."
-        : risk === "suspicious"
-          ? "Deze link verdient extra wantrouwen."
-          : risk === "caution"
-            ? "Controleer deze link zorgvuldig."
-            : "We zien weinig directe alarmsignalen in de link.",
+      risk === "high_risk" ? t("link.headline.high_risk")
+      : risk === "suspicious" ? t("link.headline.suspicious")
+      : risk === "caution" ? t("link.headline.caution")
+      : t("link.headline.low"),
     summary:
-      risk === "low"
-        ? "De URL oogt technisch rustig, maar verifieer nog steeds via een officieel kanaal."
-        : "De structuur van deze URL bevat signalen die vaak samengaan met misleiding of omleiding.",
+      risk === "low" ? t("link.summary.low") : t("link.summary.nonLow"),
     reasons,
     recommendedActions: buildRecommendedActions(risk, "link"),
     evidence,

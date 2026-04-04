@@ -1,4 +1,5 @@
 import type { ScanReason, EvidenceItem } from "../domain/scan";
+import { t } from "../i18n/index";
 
 // --- Safe Browsing ---
 
@@ -12,9 +13,8 @@ export function buildSafeBrowsingReasons(response: SafeBrowsingResponse): ScanRe
     return [
       {
         id: "safe-browsing-unavailable",
-        label: "Google Safe Browsing niet beschikbaar",
-        detail:
-          "De reputatiecontrole via Google kon niet worden uitgevoerd. De analyse is gebaseerd op lokale controles.",
+        label: t("link.reason.safeBrowsingUnavailable.label"),
+        detail: t("link.reason.safeBrowsingUnavailable.detail"),
         severity: "low",
       },
     ];
@@ -25,9 +25,8 @@ export function buildSafeBrowsingReasons(response: SafeBrowsingResponse): ScanRe
   if (response.threats.includes("SOCIAL_ENGINEERING")) {
     reasons.push({
       id: "safe-browsing-phishing",
-      label: "Phishing gemeld door Google",
-      detail:
-        "Google Safe Browsing heeft deze URL gemarkeerd als phishing. Dit is een sterk signaal dat de link gevaarlijk is.",
+      label: t("link.reason.safeBrowsingPhishing.label"),
+      detail: t("link.reason.safeBrowsingPhishing.detail"),
       severity: "high_risk",
     });
   }
@@ -35,9 +34,8 @@ export function buildSafeBrowsingReasons(response: SafeBrowsingResponse): ScanRe
   if (response.threats.includes("MALWARE")) {
     reasons.push({
       id: "safe-browsing-malware",
-      label: "Malware gemeld door Google",
-      detail:
-        "Google Safe Browsing heeft deze URL gemarkeerd als malware. De link kan schadelijke software bevatten.",
+      label: t("link.reason.safeBrowsingMalware.label"),
+      detail: t("link.reason.safeBrowsingMalware.detail"),
       severity: "high_risk",
     });
   }
@@ -45,8 +43,8 @@ export function buildSafeBrowsingReasons(response: SafeBrowsingResponse): ScanRe
   if (response.threats.includes("UNWANTED_SOFTWARE")) {
     reasons.push({
       id: "safe-browsing-unwanted",
-      label: "Ongewenste software gemeld",
-      detail: "Google Safe Browsing meldt dat deze URL gelinkt is aan ongewenste software.",
+      label: t("link.reason.safeBrowsingUnwanted.label"),
+      detail: t("link.reason.safeBrowsingUnwanted.detail"),
       severity: "suspicious",
     });
   }
@@ -60,8 +58,8 @@ export function buildSafeBrowsingEvidence(response: SafeBrowsingResponse): Evide
   }
 
   return {
-    label: "Google Safe Browsing",
-    value: response.threats.length > 0 ? "Phishing gedetecteerd" : "Geen meldingen",
+    label: t("link.evidence.safeBrowsing"),
+    value: response.threats.length > 0 ? t("link.evidence.safeBrowsingDetected") : t("link.evidence.safeBrowsingClean"),
     highlighted: response.threats.length > 0,
   };
 }
@@ -80,9 +78,8 @@ export function buildVirusTotalReasons(response: VirusTotalResponse): ScanReason
     return [
       {
         id: "virustotal-unavailable",
-        label: "VirusTotal niet beschikbaar",
-        detail:
-          "De VirusTotal-controle kon niet worden uitgevoerd. De analyse is gebaseerd op andere beschikbare controles.",
+        label: t("link.reason.virusTotalUnavailable.label"),
+        detail: t("link.reason.virusTotalUnavailable.detail"),
         severity: "low",
       },
     ];
@@ -96,8 +93,11 @@ export function buildVirusTotalReasons(response: VirusTotalResponse): ScanReason
     return [
       {
         id: "virustotal-dangerous",
-        label: "Meerdere beveiligingsdiensten melden gevaar",
-        detail: `${response.maliciousCount} van ${response.totalVendors} beveiligingsdiensten markeren deze URL als gevaarlijk.`,
+        label: t("link.reason.virusTotalDangerous.label"),
+        detail: t("link.reason.virusTotalDangerous.detail", {
+          maliciousCount: response.maliciousCount,
+          totalVendors: response.totalVendors ?? 0,
+        }),
         severity: "high_risk",
       },
     ];
@@ -107,8 +107,11 @@ export function buildVirusTotalReasons(response: VirusTotalResponse): ScanReason
     return [
       {
         id: "virustotal-flagged",
-        label: "Enkele beveiligingsdiensten melden verdachte link",
-        detail: `${response.maliciousCount} van ${response.totalVendors} beveiligingsdiensten hebben deze URL gemarkeerd.`,
+        label: t("link.reason.virusTotalFlagged.label"),
+        detail: t("link.reason.virusTotalFlagged.detail", {
+          maliciousCount: response.maliciousCount,
+          totalVendors: response.totalVendors ?? 0,
+        }),
         severity: "suspicious",
       },
     ];

@@ -1,4 +1,5 @@
 import type { ScanReason, EvidenceItem } from "../domain/scan";
+import { t } from "../i18n/index";
 
 export interface DomainAgeResponse {
   registeredDays: number | null;
@@ -11,9 +12,8 @@ export function buildDomainAgeReasons(response: DomainAgeResponse): ScanReason[]
     return [
       {
         id: "service-unavailable",
-        label: "Externe controle niet beschikbaar",
-        detail:
-          "De externe domeininformatie kon niet worden opgehaald. De analyse is gebaseerd op lokale controles.",
+        label: t("link.reason.domainAgeUnavailable.label"),
+        detail: t("link.reason.domainAgeUnavailable.detail"),
         severity: "low",
       },
     ];
@@ -27,9 +27,8 @@ export function buildDomainAgeReasons(response: DomainAgeResponse): ScanReason[]
     return [
       {
         id: "domain-age-critical",
-        label: "Zeer recent geregistreerd domein",
-        detail:
-          "Dit domein is minder dan een week oud. Nieuwe domeinen worden vaak aangemaakt voor phishingcampagnes.",
+        label: t("link.reason.domainAgeCritical.label"),
+        detail: t("link.reason.domainAgeCritical.detail"),
         severity: "high_risk",
       },
     ];
@@ -39,9 +38,8 @@ export function buildDomainAgeReasons(response: DomainAgeResponse): ScanReason[]
     return [
       {
         id: "domain-age-warning",
-        label: "Recent geregistreerd domein",
-        detail:
-          "Dit domein is minder dan een maand oud. Dat is ongebruikelijk voor een betrouwbare organisatie.",
+        label: t("link.reason.domainAgeWarning.label"),
+        detail: t("link.reason.domainAgeWarning.detail"),
         severity: "suspicious",
       },
     ];
@@ -51,9 +49,8 @@ export function buildDomainAgeReasons(response: DomainAgeResponse): ScanReason[]
     return [
       {
         id: "domain-age-notice",
-        label: "Relatief nieuw domein",
-        detail:
-          "Dit domein is minder dan drie maanden oud. Controleer extra of de organisatie echt is.",
+        label: t("link.reason.domainAgeNotice.label"),
+        detail: t("link.reason.domainAgeNotice.detail"),
         severity: "caution",
       },
     ];
@@ -69,13 +66,13 @@ export function buildDomainAgeEvidence(response: DomainAgeResponse): EvidenceIte
 
   const value =
     response.registeredDays === 0
-      ? "Vandaag"
+      ? t("link.evidence.domainAgeToday")
       : response.registeredDays === 1
-        ? "1 dag"
-        : `${response.registeredDays} dagen`;
+        ? t("link.evidence.domainAgeDay")
+        : t("link.evidence.domainAgeDays", { days: response.registeredDays });
 
   return {
-    label: "Domeinleeftijd",
+    label: t("link.evidence.domainAge"),
     value,
     highlighted: response.registeredDays < 30,
   };
