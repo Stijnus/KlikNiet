@@ -23,14 +23,27 @@ import { t } from "../src/i18n/index";
 import { Box, Row, Stack } from "../src/components/ui/Layout";
 import { Body, Headline, Meta, Title } from "../src/components/ui/Typography";
 import { Surface } from "../src/components/ui/Surface";
+import type { RiskLevel } from "../src/domain/risk";
 
-const flowLabels: Record<import("../src/domain/scan").ScanKind, string> = {
-  link: "Linkcontrole",
-  phone: "Nummercontrole",
-  screenshot: "Schermafbeelding",
-  message: "Berichtcontrole",
-  qr: "QR-controle",
-  "email-header": "E-mailheadercontrole",
+const riskIcon: Record<RiskLevel, keyof typeof Ionicons.glyphMap> = {
+  low: "checkmark-circle-outline",
+  caution: "alert-circle-outline",
+  suspicious: "warning-outline",
+  high_risk: "flame-outline",
+};
+
+const riskSurface: Record<RiskLevel, string> = {
+  low: colors.secondaryContainer,
+  caution: colors.cautionSoft,
+  suspicious: colors.tertiaryFixed,
+  high_risk: colors.errorContainer,
+};
+
+const riskAccent: Record<RiskLevel, string> = {
+  low: colors.onSecondaryContainer,
+  caution: colors.caution,
+  suspicious: colors.tertiary,
+  high_risk: colors.error,
 };
 
 function ResultScreen() {
@@ -130,47 +143,72 @@ function ResultScreen() {
 
       <Surface tone={requiresEmergency ? "critical" : "tint"} variant="hero" gap="md">
         <Row justify="space-between" align="center">
+          <Box
+            background={riskSurface[currentResult.risk]}
+            radius={12}
+            width={52}
+            height={52}
+            align="center"
+            justify="center"
+          >
+            <Ionicons name={riskIcon[currentResult.risk]} size={28} color={riskAccent[currentResult.risk]} />
+          </Box>
           <RiskBadge risk={currentResult.risk} />
-          <Meta color={requiresEmergency ? colors.danger : colors.textSoft}>{flowLabels[currentResult.kind]}</Meta>
         </Row>
         <Stack gap="xs">
+          <Meta color={riskAccent[currentResult.risk]}>
+            {t(`result.flowLabel.${currentResult.kind}` as Parameters<typeof t>[0])}
+          </Meta>
           <Headline>{currentResult.headline}</Headline>
           <Body color={colors.textSecondary}>{currentResult.summary}</Body>
         </Stack>
       </Surface>
 
       <Surface tone="default" variant="panel" gap="md">
-        <Row gap="xs">
-          <Ionicons name="search-outline" size={16} color={colors.primary} />
+        <Row gap="sm" align="center">
+          <Box background={colors.secondaryContainer} radius={12} width={36} height={36} align="center" justify="center">
+            <Ionicons name="search-outline" size={18} color={colors.primary} />
+          </Box>
           <Title>Waarom we dit denken</Title>
         </Row>
         <Stack gap="sm">
-          {currentResult.reasons.map((reason) => (
-            <Cell
-              key={reason.id}
-              title={reason.label}
-              subtitle={reason.detail}
-              icon={reason.id.endsWith("-unavailable") ? "information-circle-outline" : "alert-circle"}
-              iconColor={
-                reason.id.endsWith("-unavailable")
-                  ? colors.textSoft
-                  : reason.severity === "high_risk"
-                    ? colors.danger
-                    : colors.primary
-              }
-              style={{ alignItems: "flex-start" }}
-            />
-          ))}
+          {currentResult.reasons.map((reason) => {
+            const isUnavailable = reason.id.endsWith("-unavailable");
+            const isHighRisk = reason.severity === "high_risk";
+            const iconBg = isUnavailable ? colors.surfaceContainerHigh : isHighRisk ? colors.errorContainer : colors.secondaryContainer;
+            const iconColor = isUnavailable ? colors.textSoft : isHighRisk ? colors.error : colors.primary;
+            const iconName: keyof typeof Ionicons.glyphMap = isUnavailable ? "information-circle-outline" : "alert-circle";
+            return (
+              <Row key={reason.id} gap="sm" align="flex-start">
+                <Box background={iconBg} radius={10} width={32} height={32} align="center" justify="center">
+                  <Ionicons name={iconName} size={16} color={iconColor} />
+                </Box>
+                <Stack flex={1} gap={2}>
+                  <Body weight="600">{reason.label}</Body>
+                  {reason.detail ? <Meta color={colors.textSoft}>{reason.detail}</Meta> : null}
+                </Stack>
+              </Row>
+            );
+          })}
         </Stack>
       </Surface>
 
       <Surface tone="default" variant="panel" gap="md">
-        <Title>Waargenomen details</Title>
-        <Stack gap="sm">
+        <Row gap="sm" align="center">
+          <Box background={colors.secondaryContainer} radius={12} width={36} height={36} align="center" justify="center">
+            <Ionicons name="list-outline" size={18} color={colors.primary} />
+          </Box>
+          <Title>Waargenomen details</Title>
+        </Row>
+        <Stack gap="xs">
           {currentResult.evidence.map((item) => (
             <Row key={`${item.label}-${item.value}`} justify="space-between" align="flex-start">
-              <Meta color={colors.textSoft}>{item.label}</Meta>
-              <Body color={item.highlighted ? colors.danger : colors.text} style={{ flex: 1, textAlign: "right" }}>
+              <Meta color={colors.textSoft} style={{ flex: 1 }}>{item.label}</Meta>
+              <Body
+                color={item.highlighted ? colors.error : colors.text}
+                weight={item.highlighted ? "600" : undefined}
+                style={{ flex: 1, textAlign: "right" }}
+              >
                 {item.value}
               </Body>
             </Row>
@@ -179,18 +217,30 @@ function ResultScreen() {
       </Surface>
 
       <Surface tone="default" variant="panel" gap="md">
-        <Title>Wat je nu best doet</Title>
+        <Row gap="sm" align="center">
+          <Box background={colors.secondaryContainer} radius={12} width={36} height={36} align="center" justify="center">
+            <Ionicons name="shield-checkmark-outline" size={18} color={colors.primary} />
+          </Box>
+          <Title>Wat je nu best doet</Title>
+        </Row>
         <Stack gap="sm">
-          {currentResult.recommendedActions.map((action) => (
-            <Cell
-              key={action.id}
-              title={action.label}
-              subtitle={action.detail}
-              icon={action.tone === "danger" ? "warning-outline" : "checkmark-circle-outline"}
-              iconColor={action.tone === "danger" ? colors.danger : colors.primary}
-              style={{ alignItems: "flex-start" }}
-            />
-          ))}
+          {currentResult.recommendedActions.map((action) => {
+            const isDanger = action.tone === "danger";
+            const iconBg = isDanger ? colors.tertiaryFixed : colors.secondaryContainer;
+            const iconColor = isDanger ? colors.tertiary : colors.primary;
+            const iconName: keyof typeof Ionicons.glyphMap = isDanger ? "warning-outline" : "checkmark-circle-outline";
+            return (
+              <Row key={action.id} gap="sm" align="flex-start">
+                <Box background={iconBg} radius={10} width={32} height={32} align="center" justify="center">
+                  <Ionicons name={iconName} size={16} color={iconColor} />
+                </Box>
+                <Stack flex={1} gap={2}>
+                  <Body weight="600">{action.label}</Body>
+                  {action.detail ? <Meta color={colors.textSoft}>{action.detail}</Meta> : null}
+                </Stack>
+              </Row>
+            );
+          })}
         </Stack>
       </Surface>
 
