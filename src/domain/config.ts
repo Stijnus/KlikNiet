@@ -9,6 +9,8 @@ export interface AppFeatureFlags {
   enableTellows: boolean;
   enableEmailHeader: boolean;
   enableLiveAlerts: boolean;
+  enablePushAlerts: boolean;
+  enableShareIn: boolean;
 }
 
 export interface AppConfig {
@@ -32,6 +34,8 @@ export const defaultConfig: AppConfig = {
     enableTellows: true,
     enableEmailHeader: true,
     enableLiveAlerts: true,
+    enablePushAlerts: false,
+    enableShareIn: false,
   },
   maintenanceMessage: null,
   trustedDomains: [

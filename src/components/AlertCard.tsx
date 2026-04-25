@@ -3,7 +3,7 @@ import { Ionicons } from "@expo/vector-icons";
 
 import type { AlertItem } from "../domain/scan";
 import type { RiskLevel } from "../domain/risk";
-import { spacing } from "../theme/tokens";
+import { spacing, withOpacity } from "../theme/tokens";
 import { useThemeColors } from "../theme/ThemeContext";
 import { formatTimeAgo } from "../utils/time";
 import { Surface } from "./ui/Surface";
@@ -62,7 +62,7 @@ export function AlertCard({ alert, variant = "brief" }: AlertCardProps) {
             height={containerSize}
             align="center"
             justify="center"
-            style={lead ? styles.leadIconContainer : undefined}
+            style={lead ? { backgroundColor: withOpacity(themeColors.white, 0.55) } : undefined}
           >
             <Ionicons name={riskIcon[alert.risk]} size={iconSize} color={accent} />
           </Box>
@@ -97,8 +97,5 @@ const styles = StyleSheet.create({
   leadTitle: {
     fontSize: 20,
     lineHeight: 24,
-  },
-  leadIconContainer: {
-    backgroundColor: "rgba(255,255,255,0.55)",
   },
 });

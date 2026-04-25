@@ -1,3 +1,12 @@
+import {
+  createRequestId,
+  log,
+  validateStringField,
+  jsonResponse,
+  errorResponse,
+  checkRateLimit,
+} from "../_shared/hardening.ts";
+
 const MULTI_PART_TLDS = [
   "co.uk", "org.uk", "net.uk", "ac.uk",
   "com.au", "net.au", "org.au",
@@ -8,32 +17,21 @@ const MULTI_PART_TLDS = [
 
 function extractRegistrableDomain(hostname: string): string | null {
   const host = hostname.toLowerCase().replace(/\.$/, "");
-
-  // Skip IP addresses
-  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) {
-    return null;
-  }
-
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return null;
   const parts = host.split(".");
-  if (parts.length < 2) {
-    return null;
-  }
-
-  // Check multi-part TLDs
+  if (parts.length < 2) return null;
   for (const tld of MULTI_PART_TLDS) {
     if (host.endsWith(`.${tld}`)) {
       const tldParts = tld.split(".").length;
-      const domainParts = parts.slice(-(tldParts + 1));
-      return domainParts.join(".");
+      return parts.slice(-(tldParts + 1)).join(".");
     }
   }
-
-  // Default: last two parts
   return parts.slice(-2).join(".");
 }
 
 Deno.serve(async (req) => {
-  // CORS preflight
+  const requestId = createRequestId();
+
   if (req.method === "OPTIONS") {
     return new Response(null, {
       headers: {
@@ -49,26 +47,29 @@ Deno.serve(async (req) => {
     "Content-Type": "application/json",
   };
 
+  const rate = checkRateLimit("domain-age", 120, 60_000);
+  if (!rate.allowed) {
+    log("warn", "domain-age rate limited", { requestId });
+    return errorResponse("rate_limited", 429, `Retry after ${rate.retryAfterSec}s`);
+  }
+
   try {
-    const { hostname } = await req.json();
+    const body = await req.json();
+    const validated = validateStringField(body, "hostname", 256);
 
-    if (!hostname || typeof hostname !== "string") {
-      return new Response(
-        JSON.stringify({ registeredDays: null, registrationDate: null, error: "invalid_hostname" }),
-        { headers: corsHeaders },
-      );
+    if (!validated.ok) {
+      log("warn", "domain-age invalid input", { requestId, error: validated.error });
+      return errorResponse(validated.error, validated.status);
     }
 
-    const domain = extractRegistrableDomain(hostname);
-
+    const domain = extractRegistrableDomain(validated.value);
     if (!domain) {
-      return new Response(
-        JSON.stringify({ registeredDays: null, registrationDate: null, error: "domain_not_found" }),
-        { headers: corsHeaders },
-      );
+      log("info", "domain-age domain not extractable", { requestId, hostname: validated.value });
+      return jsonResponse({ registeredDays: null, registrationDate: null, error: "domain_not_found" }, 200);
     }
 
-    // Query RDAP with 5s timeout
+    log("info", "domain-age querying RDAP", { requestId, domain });
+
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 5000);
 
@@ -78,51 +79,34 @@ Deno.serve(async (req) => {
         signal: controller.signal,
         headers: { Accept: "application/rdap+json" },
       });
-    } catch {
+    } catch (e) {
       clearTimeout(timeout);
-      return new Response(
-        JSON.stringify({ registeredDays: null, registrationDate: null, error: "rdap_unavailable" }),
-        { headers: corsHeaders },
-      );
+      log("error", "domain-age RDAP fetch failed", { requestId, domain, error: String(e) });
+      return jsonResponse({ registeredDays: null, registrationDate: null, error: "rdap_unavailable" }, 200);
     }
     clearTimeout(timeout);
 
     if (!rdapResponse.ok) {
-      return new Response(
-        JSON.stringify({ registeredDays: null, registrationDate: null, error: "domain_not_found" }),
-        { headers: corsHeaders },
-      );
+      log("warn", "domain-age RDAP non-ok", { requestId, domain, status: rdapResponse.status });
+      return jsonResponse({ registeredDays: null, registrationDate: null, error: "domain_not_found" }, 200);
     }
 
     const rdapData = await rdapResponse.json();
-
-    // Find registration event
     const events = rdapData.events as Array<{ eventAction: string; eventDate: string }> | undefined;
     const registrationEvent = events?.find((e) => e.eventAction === "registration");
 
     if (!registrationEvent?.eventDate) {
-      return new Response(
-        JSON.stringify({ registeredDays: null, registrationDate: null, error: "parse_error" }),
-        { headers: corsHeaders },
-      );
+      log("warn", "domain-age no registration date", { requestId, domain });
+      return jsonResponse({ registeredDays: null, registrationDate: null, error: "parse_error" }, 200);
     }
 
     const registrationDate = new Date(registrationEvent.eventDate);
-    const now = new Date();
-    const registeredDays = Math.floor((now.getTime() - registrationDate.getTime()) / 86_400_000);
+    const registeredDays = Math.floor((Date.now() - registrationDate.getTime()) / 86_400_000);
 
-    return new Response(
-      JSON.stringify({
-        registeredDays,
-        registrationDate: registrationDate.toISOString(),
-        error: null,
-      }),
-      { headers: corsHeaders },
-    );
-  } catch {
-    return new Response(
-      JSON.stringify({ registeredDays: null, registrationDate: null, error: "rdap_unavailable" }),
-      { headers: corsHeaders },
-    );
+    log("info", "domain-age success", { requestId, domain, registeredDays });
+    return jsonResponse({ registeredDays, registrationDate: registrationDate.toISOString(), error: null }, 200);
+  } catch (e) {
+    log("error", "domain-age internal error", { requestId, error: String(e) });
+    return jsonResponse({ registeredDays: null, registrationDate: null, error: "rdap_unavailable" }, 200);
   }
 });

@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { BackHandler, StyleSheet } from "react-native";
+import { BackHandler, Linking, StyleSheet } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { CameraView, useCameraPermissions } from "expo-camera";
@@ -86,9 +86,19 @@ function QrCheckScreen() {
           </Button>
 
           {!permission?.granted && permission?.canAskAgain === false ? (
-            <Meta color={colors.danger}>
-              Cameratoegang is permanent geweigerd. Ga naar Instellingen om dit te wijzigen.
-            </Meta>
+            <>
+              <Meta color={colors.danger}>
+                Cameratoegang is permanent geweigerd. Ga naar Instellingen om dit te wijzigen.
+              </Meta>
+              <Button
+                variant="secondary"
+                icon="settings-outline"
+                onPress={() => void Linking.openSettings()}
+                accessibilityLabel="Open Instellingen om toestemming te geven"
+              >
+                Open Instellingen
+              </Button>
+            </>
           ) : null}
 
           <InputField

@@ -1,7 +1,7 @@
 import type { TextStyle, ViewStyle } from "react-native";
 import type { ColorSchemeName } from "react-native";
 
-function withOpacity(hex: string, opacity: number) {
+export function withOpacity(hex: string, opacity: number) {
   const normalized = hex.replace("#", "");
   const value = normalized.length === 3
     ? normalized

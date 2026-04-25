@@ -9,6 +9,7 @@ import { AlertCard } from "../../src/components/AlertCard";
 import { Button } from "../../src/components/Button";
 import { TopBar } from "../../src/components/TopBar";
 import { alertRepo } from "../../src/repositories/alerts";
+import { useConfig } from "../../src/state/ConfigContext";
 import { colors, layout, radii, spacing } from "../../src/theme/tokens";
 import { useThemeColors } from "../../src/theme/ThemeContext";
 import { Box, Row, Stack } from "../../src/components/ui/Layout";
@@ -20,6 +21,7 @@ import type { AlertItem } from "../../src/domain/scan";
 export default function HomeScreen() {
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const themeColors = useThemeColors();
+  const config = useConfig();
 
   useEffect(() => {
     alertRepo.getAlerts().then(setAlerts).catch(() => {});
@@ -35,6 +37,15 @@ export default function HomeScreen() {
           onNotifications={() => router.push("/(tabs)/alerts")}
           unreadCount={unreadCount}
         />
+
+        {config.maintenanceMessage ? (
+          <Surface tone="accent" variant="panel" padding={16} gap="xs" style={{ marginBottom: spacing.sm }}>
+            <Row gap="xs">
+              <Ionicons name="warning-outline" size={18} color={colors.caution} />
+              <Body color={colors.caution}>{config.maintenanceMessage}</Body>
+            </Row>
+          </Surface>
+        ) : null}
 
         <Stack gap="xs">
           <Label color={colors.textSoft}>{t("home.label.staySafe")}</Label>

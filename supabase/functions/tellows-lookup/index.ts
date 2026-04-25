@@ -1,4 +1,15 @@
+import {
+  createRequestId,
+  log,
+  validateStringField,
+  jsonResponse,
+  errorResponse,
+  checkRateLimit,
+} from "../_shared/hardening.ts";
+
 Deno.serve(async (req) => {
+  const requestId = createRequestId();
+
   if (req.method === "OPTIONS") {
     return new Response(null, {
       headers: {
@@ -17,20 +28,29 @@ Deno.serve(async (req) => {
   const noData = { score: null, callType: null, numComments: null, error: null };
   const unavailable = { score: null, callType: null, numComments: null, error: "tellows_unavailable" };
 
-  try {
-    const { phone } = await req.json();
+  const rate = checkRateLimit("tellows", 60, 60_000);
+  if (!rate.allowed) {
+    log("warn", "tellows rate limited", { requestId });
+    return errorResponse("rate_limited", 429, `Retry after ${rate.retryAfterSec}s`);
+  }
 
-    if (!phone || typeof phone !== "string") {
-      return new Response(JSON.stringify(unavailable), { headers: corsHeaders });
+  try {
+    const body = await req.json();
+    const validated = validateStringField(body, "phone", 30);
+
+    if (!validated.ok) {
+      log("warn", "tellows invalid input", { requestId, error: validated.error });
+      return errorResponse(validated.error, validated.status);
     }
 
     const apiKey = Deno.env.get("TELLOWS_API_KEY");
     if (!apiKey) {
-      return new Response(JSON.stringify(unavailable), { headers: corsHeaders });
+      log("error", "tellows missing API key", { requestId });
+      return jsonResponse(unavailable, 200);
     }
 
-    // Strip leading + for Tellows API (it expects digits only or local format)
-    const phoneClean = phone.replace(/^\+/, "");
+    const phoneClean = validated.value.replace(/^\+/, "");
+    log("info", "tellows looking up phone", { requestId });
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 5000);
@@ -44,42 +64,42 @@ Deno.serve(async (req) => {
           headers: { Accept: "application/json" },
         },
       );
-    } catch {
+    } catch (e) {
       clearTimeout(timeout);
-      return new Response(JSON.stringify(unavailable), { headers: corsHeaders });
+      log("error", "tellows fetch failed", { requestId, error: String(e) });
+      return jsonResponse(unavailable, 200);
     }
     clearTimeout(timeout);
 
     if (!response.ok) {
-      // 404 = number not found = no data
       if (response.status === 404) {
-        return new Response(JSON.stringify(noData), { headers: corsHeaders });
+        log("info", "tellows number not found", { requestId });
+        return jsonResponse(noData, 200);
       }
-      return new Response(JSON.stringify(unavailable), { headers: corsHeaders });
+      log("warn", "tellows API non-ok", { requestId, status: response.status });
+      return jsonResponse(unavailable, 200);
     }
 
     const data = await response.json();
-
-    // Tellows returns { tellows: { score, scoreName, numComments, ... } }
     const tellows = data?.tellows;
     if (!tellows) {
-      return new Response(JSON.stringify(noData), { headers: corsHeaders });
+      log("info", "tellows no data in response", { requestId });
+      return jsonResponse(noData, 200);
     }
 
     const score = typeof tellows.score === "number" ? tellows.score : null;
     const callType = typeof tellows.scoreName === "string" ? tellows.scoreName : null;
     const numComments = typeof tellows.numComments === "number" ? tellows.numComments : null;
 
-    // score 0 with no comments = no meaningful data
     if (score === 0 && (!numComments || numComments === 0)) {
-      return new Response(JSON.stringify(noData), { headers: corsHeaders });
+      log("info", "tellows score 0 with no comments", { requestId });
+      return jsonResponse(noData, 200);
     }
 
-    return new Response(
-      JSON.stringify({ score, callType, numComments, error: null }),
-      { headers: corsHeaders },
-    );
-  } catch {
-    return new Response(JSON.stringify(unavailable), { headers: corsHeaders });
+    log("info", "tellows complete", { requestId, score, numComments });
+    return jsonResponse({ score, callType, numComments, error: null }, 200);
+  } catch (e) {
+    log("error", "tellows internal error", { requestId, error: String(e) });
+    return jsonResponse(unavailable, 200);
   }
 });

@@ -21,6 +21,12 @@ import {
   subscribeToOnboarding,
 } from "../src/repositories/onboarding";
 import { initializeCrashReporting } from "../src/services/crash-reporting";
+import { useShareIntent } from "./useShareIntent";
+
+function ShareIntentHandler() {
+  useShareIntent();
+  return null;
+}
 
 function ThemedRootStack() {
   const { colors, isDark } = useTheme();
@@ -100,6 +106,7 @@ export default function RootLayout() {
   return (
     <ConfigProvider>
       <AppStateProvider>
+        <ShareIntentHandler />
         <ThemeProvider>
           <ThemedRootStack />
         </ThemeProvider>

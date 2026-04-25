@@ -279,6 +279,10 @@ function ResultScreen() {
         </Button>
       </Stack>
 
+      <Meta color={colors.textMuted} align="center" style={{ marginTop: 8 }}>
+        KlikNiet biedt geen garantie. Neem bij twijfel rechtstreeks contact op met de officiele organisatie via haar officiele website of telefoonnummer.
+      </Meta>
+
       {/* Off-screen capture target */}
       <ViewShot
         ref={cardRef}

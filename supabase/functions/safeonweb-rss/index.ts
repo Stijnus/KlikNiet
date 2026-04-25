@@ -1,3 +1,5 @@
+import { createRequestId, log, errorResponse, checkRateLimit } from "../_shared/hardening.ts";
+
 const SAFEONWEB_RSS_URL = "https://safeonweb.be/nl/rss";
 
 const CORS_HEADERS = {
@@ -7,21 +9,28 @@ const CORS_HEADERS = {
 };
 
 Deno.serve(async (req) => {
+  const requestId = createRequestId();
+
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: CORS_HEADERS });
   }
 
   if (req.method !== "GET") {
-    return new Response(JSON.stringify({ error: "method_not_allowed" }), {
-      status: 405,
-      headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
-    });
+    log("warn", "safeonweb-rss method not allowed", { requestId, method: req.method });
+    return errorResponse("method_not_allowed", 405);
+  }
+
+  const rate = checkRateLimit("safeonweb-rss", 30, 60_000);
+  if (!rate.allowed) {
+    log("warn", "safeonweb-rss rate limited", { requestId });
+    return errorResponse("rate_limited", 429, `Retry after ${rate.retryAfterSec}s`);
   }
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 8000);
 
   try {
+    log("info", "safeonweb-rss fetching upstream", { requestId });
     const upstream = await fetch(SAFEONWEB_RSS_URL, {
       signal: controller.signal,
       headers: {
@@ -33,16 +42,12 @@ Deno.serve(async (req) => {
     clearTimeout(timeout);
 
     if (!upstream.ok) {
-      return new Response(
-        JSON.stringify({ error: `upstream_${upstream.status}` }),
-        {
-          status: 502,
-          headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
-        },
-      );
+      log("warn", "safeonweb-rss upstream error", { requestId, status: upstream.status });
+      return errorResponse(`upstream_${upstream.status}`, 502);
     }
 
     const xml = await upstream.text();
+    log("info", "safeonweb-rss success", { requestId, xmlLength: xml.length });
 
     return new Response(xml, {
       headers: {
@@ -54,12 +59,7 @@ Deno.serve(async (req) => {
   } catch (err) {
     clearTimeout(timeout);
     const isTimeout = err instanceof Error && err.name === "AbortError";
-    return new Response(
-      JSON.stringify({ error: isTimeout ? "upstream_timeout" : "upstream_error" }),
-      {
-        status: 502,
-        headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
-      },
-    );
+    log("error", "safeonweb-rss fetch failed", { requestId, timeout: isTimeout, error: String(err) });
+    return errorResponse(isTimeout ? "upstream_timeout" : "upstream_error", 502);
   }
 });
