@@ -1,4 +1,5 @@
 import type { ScanReason, EvidenceItem } from "../domain/scan";
+import type { AppFeatureFlags } from "../domain/config";
 import { t } from "../i18n/index";
 
 export interface DomainAgeResponse {
@@ -8,6 +9,10 @@ export interface DomainAgeResponse {
 }
 
 export function buildDomainAgeReasons(response: DomainAgeResponse): ScanReason[] {
+  if (response.error === "domain_age_disabled") {
+    return [];
+  }
+
   if (response.error) {
     return [
       {
@@ -78,14 +83,21 @@ export function buildDomainAgeEvidence(response: DomainAgeResponse): EvidenceIte
   };
 }
 
-export async function fetchDomainAge(hostname: string): Promise<DomainAgeResponse> {
+export async function fetchDomainAge(
+  hostname: string,
+  featureFlags?: AppFeatureFlags
+): Promise<DomainAgeResponse> {
+  if (featureFlags?.enableDomainAge === false) {
+    return { registeredDays: null, registrationDate: null, error: "domain_age_disabled" };
+  }
+
   if (process.env.EXPO_PUBLIC_USE_REMOTE !== "true") {
     return { registeredDays: null, registrationDate: null, error: "rdap_unavailable" };
   }
 
   try {
-    const { supabase } = await import("../lib/supabase");
-    const { data, error } = await supabase.functions.invoke("domain-age", {
+    const { getSupabaseClient } = await import("../lib/supabase");
+    const { data, error } = await getSupabaseClient().functions.invoke("domain-age", {
       body: { hostname },
     });
 

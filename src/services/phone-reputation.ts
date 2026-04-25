@@ -1,4 +1,5 @@
 import type { ScanReason, EvidenceItem } from "../domain/scan";
+import type { AppFeatureFlags } from "../domain/config";
 import { t } from "../i18n/index";
 import type { TranslationKey } from "../i18n/types";
 
@@ -24,6 +25,10 @@ function callTypeLabel(callType: string | null): string {
 }
 
 export function buildTellowsReasons(response: TellowsResponse): ScanReason[] {
+  if (response.error === "tellows_disabled") {
+    return [];
+  }
+
   if (response.error) {
     return [
       {
@@ -98,14 +103,21 @@ export function buildTellowsEvidence(response: TellowsResponse): EvidenceItem | 
   };
 }
 
-export async function fetchTellows(phone: string): Promise<TellowsResponse> {
+export async function fetchTellows(
+  phone: string,
+  featureFlags?: AppFeatureFlags
+): Promise<TellowsResponse> {
+  if (featureFlags?.enableTellows === false) {
+    return { score: null, callType: null, numComments: null, error: "tellows_disabled" };
+  }
+
   if (process.env.EXPO_PUBLIC_USE_REMOTE !== "true") {
     return { score: null, callType: null, numComments: null, error: "tellows_unavailable" };
   }
 
   try {
-    const { supabase } = await import("../lib/supabase");
-    const { data, error } = await supabase.functions.invoke("tellows-lookup", {
+    const { getSupabaseClient } = await import("../lib/supabase");
+    const { data, error } = await getSupabaseClient().functions.invoke("tellows-lookup", {
       body: { phone },
     });
 

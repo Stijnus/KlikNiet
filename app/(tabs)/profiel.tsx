@@ -8,6 +8,8 @@ import { TopBar } from "../../src/components/TopBar";
 import { Stack, Row, Box } from "../../src/components/ui/Layout";
 import { Title, Body, Meta } from "../../src/components/ui/Typography";
 import { colors, radii, spacing } from "../../src/theme/tokens";
+import { useThemeColors, useTheme } from "../../src/theme/ThemeContext";
+import type { ThemePreference } from "../../src/theme/tokens";
 import { clearScanHistory } from "../../src/repositories/scan-history";
 import { useConfig, useUpdateConfig } from "../../src/state/ConfigContext";
 import { useLocale, detectLocale, t } from "../../src/i18n/index";
@@ -22,6 +24,7 @@ type SettingsRowProps = {
 };
 
 function SettingsRow({ icon, title, subtitle, onPress, chevron = true }: SettingsRowProps) {
+  const themeColors = useThemeColors();
   return (
     <Pressable
       onPress={onPress}
@@ -32,15 +35,15 @@ function SettingsRow({ icon, title, subtitle, onPress, chevron = true }: Setting
       <Surface tone="default" variant="panel" padding="md">
         <Row gap="sm" justify="space-between" align="center">
           <Row gap="sm" flex={1} align="center">
-            <Box background={colors.secondaryContainer} radius={18} width={36} height={36} align="center" justify="center">
-              <Ionicons name={icon} size={18} color={colors.primary} />
+            <Box background={themeColors.secondaryContainer} radius={18} width={36} height={36} align="center" justify="center">
+              <Ionicons name={icon} size={18} color={themeColors.primary} />
             </Box>
             <Stack flex={1} gap={2}>
               <Title>{title}</Title>
-              <Body color={colors.textSoft}>{subtitle}</Body>
+              <Body color={themeColors.textSoft}>{subtitle}</Body>
             </Stack>
           </Row>
-          {chevron ? <Ionicons name="chevron-forward" size={18} color={colors.textSoft} /> : null}
+          {chevron ? <Ionicons name="chevron-forward" size={18} color={themeColors.textSoft} /> : null}
         </Row>
       </Surface>
     </Pressable>
@@ -53,6 +56,12 @@ const LANGUAGE_OPTIONS: { value: "auto" | SupportedLocale; labelKey: "settings.l
   { value: "fr", labelKey: "settings.language.fr" },
   { value: "en", labelKey: "settings.language.en" },
   { value: "de", labelKey: "settings.language.de" },
+];
+
+const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
+  { value: "system", label: "Systeem" },
+  { value: "light", label: "Licht" },
+  { value: "dark", label: "Donker" },
 ];
 
 function handleClearHistory() {
@@ -75,11 +84,17 @@ export default function SettingsScreen() {
   const updateConfig = useUpdateConfig();
   const locale = useLocale();
   const detectedLocale = detectLocale();
+  const themeColors = useThemeColors();
+  const { name: resolvedTheme } = useTheme();
 
   const autoLabel = `${t("settings.language.auto")} (${t(`settings.language.${detectedLocale}` as Parameters<typeof t>[0])})`;
 
   async function handleLanguageChange(value: "auto" | SupportedLocale) {
     await updateConfig({ language: value });
+  }
+
+  async function handleThemeChange(value: ThemePreference) {
+    await updateConfig({ theme: value });
   }
 
   return (
@@ -91,8 +106,8 @@ export default function SettingsScreen() {
     >
       <Surface tone="default" variant="editorial" gap="md">
         <Row gap="sm" align="center">
-          <Box background={colors.secondaryContainer} radius={18} width={36} height={36} align="center" justify="center">
-            <Ionicons name="language-outline" size={18} color={colors.primary} />
+          <Box background={themeColors.secondaryContainer} radius={18} width={36} height={36} align="center" justify="center">
+            <Ionicons name="language-outline" size={18} color={themeColors.primary} />
           </Box>
           <Stack flex={1} gap={2}>
             <Title>{t("settings.language.label")}</Title>
@@ -109,9 +124,47 @@ export default function SettingsScreen() {
                 onPress={() => void handleLanguageChange(opt.value)}
                 accessibilityRole="button"
                 accessibilityLabel={label}
-                style={[styles.chip, active && styles.chipActive]}
+                style={[
+                  styles.chip,
+                  { backgroundColor: themeColors.surfaceContainerHigh },
+                  active && { backgroundColor: themeColors.secondaryContainer },
+                ]}
               >
-                <Meta color={active ? colors.primary : colors.textSoft}>{label}</Meta>
+                <Meta color={active ? themeColors.primary : themeColors.textSoft}>{label}</Meta>
+              </TouchableOpacity>
+            );
+          })}
+        </Row>
+      </Surface>
+
+      <Surface tone="default" variant="editorial" gap="md">
+        <Row gap="sm" align="center">
+          <Box background={themeColors.secondaryContainer} radius={18} width={36} height={36} align="center" justify="center">
+            <Ionicons name="moon-outline" size={18} color={themeColors.primary} />
+          </Box>
+          <Stack flex={1} gap={2}>
+            <Title>Weergave</Title>
+            <Body color={themeColors.textSoft}>
+              {config.theme === "system" ? `Volgt systeem (${resolvedTheme === "dark" ? "donker" : "licht"})` : "Kies een vaste appweergave"}
+            </Body>
+          </Stack>
+        </Row>
+        <Row gap="xs" style={styles.chipRow}>
+          {THEME_OPTIONS.map((opt) => {
+            const active = config.theme === opt.value;
+            return (
+              <TouchableOpacity
+                key={opt.value}
+                onPress={() => void handleThemeChange(opt.value)}
+                accessibilityRole="button"
+                accessibilityLabel={opt.label}
+                style={[
+                  styles.chip,
+                  { backgroundColor: themeColors.surfaceContainerHigh },
+                  active && { backgroundColor: themeColors.secondaryContainer },
+                ]}
+              >
+                <Meta color={active ? themeColors.primary : themeColors.textSoft}>{opt.label}</Meta>
               </TouchableOpacity>
             );
           })}
@@ -148,8 +201,8 @@ export default function SettingsScreen() {
 
       <Surface tone="muted" variant="panel" padding="md">
         <Stack gap={2} align="center">
-          <Meta color={colors.textMuted}>KlikNiet versie 1.0.0</Meta>
-          <Meta color={colors.textMuted}>Bescherm jezelf. Bescherm anderen.</Meta>
+          <Meta color={themeColors.textMuted}>KlikNiet versie 1.0.0</Meta>
+          <Meta color={themeColors.textMuted}>Bescherm jezelf. Bescherm anderen.</Meta>
         </Stack>
       </Surface>
     </Screen>

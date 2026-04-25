@@ -688,8 +688,8 @@ export function AppStateProvider({ children }: PropsWithChildren) {
 
           // Fetch domain age and Safe Browsing in parallel — never blocks or throws
           const [domainAgeResponse, safeBrowsingResponse] = await Promise.all([
-            fetchDomainAge(prepared.hostname),
-            fetchSafeBrowsing(prepared.normalized),
+            fetchDomainAge(prepared.hostname, config.featureFlags),
+            fetchSafeBrowsing(prepared.normalized, config.featureFlags),
           ]);
 
           const domainAgeReasons = buildDomainAgeReasons(domainAgeResponse);
@@ -703,7 +703,7 @@ export function AppStateProvider({ children }: PropsWithChildren) {
           const sbClean = safeBrowsingResponse.threats.length === 0 && !safeBrowsingResponse.error;
 
           if (sbClean && (localResult.risk === "caution" || localResult.risk === "suspicious" || localResult.risk === "high_risk")) {
-            const vtResponse = await fetchVirusTotal(prepared.normalized);
+            const vtResponse = await fetchVirusTotal(prepared.normalized, config.featureFlags);
             vtReasons = buildVirusTotalReasons(vtResponse);
             vtEvidence = buildVirusTotalEvidence(vtResponse);
           }
@@ -760,7 +760,7 @@ export function AppStateProvider({ children }: PropsWithChildren) {
           const localResult = analyzePhone(prepared);
 
           // Fetch Tellows reputation — never blocks or throws
-          const tellowsResponse = await fetchTellows(prepared.normalized);
+          const tellowsResponse = await fetchTellows(prepared.normalized, config.featureFlags);
           const tellowsReasons = buildTellowsReasons(tellowsResponse);
           const tellowsEvidence = buildTellowsEvidence(tellowsResponse);
 
@@ -911,7 +911,7 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         dispatch({ type: "SET_EMAIL_HEADER_VALIDATING" });
         await new Promise<void>((resolve) => setTimeout(resolve, 0));
         try {
-          const response = await fetchEmailHeaderAnalysis(state.emailHeader.input.raw);
+          const response = await fetchEmailHeaderAnalysis(state.emailHeader.input.raw, config.featureFlags);
           const reasons = buildEmailHeaderReasons(response);
           const evidence = buildEmailHeaderEvidence(response);
           const risk = deriveRiskFromReasons(reasons, "low");

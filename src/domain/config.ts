@@ -1,9 +1,22 @@
 import type { EmergencyAction } from "./scan";
 import type { SupportedLocale } from "../i18n/types";
+import type { ThemePreference } from "../theme/tokens";
+
+export interface AppFeatureFlags {
+  enableDomainAge: boolean;
+  enableSafeBrowsing: boolean;
+  enableVirusTotal: boolean;
+  enableTellows: boolean;
+  enableEmailHeader: boolean;
+  enableLiveAlerts: boolean;
+}
 
 export interface AppConfig {
   schemaVersion: number;
   language: "auto" | SupportedLocale;
+  theme: ThemePreference;
+  featureFlags: AppFeatureFlags;
+  maintenanceMessage: string | null;
   trustedDomains: string[];
   emergencyContacts: EmergencyAction[];
 }
@@ -11,6 +24,16 @@ export interface AppConfig {
 export const defaultConfig: AppConfig = {
   schemaVersion: 1,
   language: "auto",
+  theme: "system",
+  featureFlags: {
+    enableDomainAge: true,
+    enableSafeBrowsing: true,
+    enableVirusTotal: true,
+    enableTellows: true,
+    enableEmailHeader: true,
+    enableLiveAlerts: true,
+  },
+  maintenanceMessage: null,
   trustedDomains: [
     "belfius.be",
     "kbc.be",

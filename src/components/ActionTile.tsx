@@ -2,6 +2,7 @@ import React from "react";
 import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, radii, spacing } from "../theme/tokens";
+import { useThemeColors } from "../theme/ThemeContext";
 import { Typography, Title, Meta } from "./ui/Typography";
 import { Stack, Row } from "./ui/Layout";
 
@@ -28,6 +29,7 @@ export const ActionTile: React.FC<ActionTileProps> = ({
   warning = false,
   accessibilityLabel,
 }) => {
+  const themeColors = useThemeColors();
   return (
     <Pressable
       onPress={onPress}
@@ -35,8 +37,9 @@ export const ActionTile: React.FC<ActionTileProps> = ({
       accessibilityLabel={accessibilityLabel}
       style={({ pressed }) => [
         styles.tile,
-        muted && styles.tileMuted,
-        warning && styles.tileWarning,
+        { backgroundColor: themeColors.surfaceRaised },
+        muted && { backgroundColor: themeColors.surfaceContainerLow },
+        warning && { backgroundColor: themeColors.suspiciousTint },
         compact && styles.tileCompact,
         style,
         pressed && styles.tilePressed,
@@ -45,14 +48,14 @@ export const ActionTile: React.FC<ActionTileProps> = ({
       <Ionicons
         name={icon}
         size={compact ? 24 : 26}
-        color={warning ? colors.tertiary : colors.primary}
+        color={warning ? themeColors.tertiary : themeColors.primary}
         style={styles.tileIcon}
       />
-      <Title color={warning ? colors.tertiary : colors.text} align={compact ? "center" : "left"}>
+      <Title color={warning ? themeColors.tertiary : themeColors.text} align={compact ? "center" : "left"}>
         {title}
       </Title>
       {description ? (
-        <Meta color={warning ? colors.suspiciousMuted : colors.textSoft} align={compact ? "center" : "left"} style={styles.description}>
+        <Meta color={warning ? themeColors.suspiciousMuted : themeColors.textSoft} align={compact ? "center" : "left"} style={styles.description}>
           {description}
         </Meta>
       ) : null}

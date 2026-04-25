@@ -8,6 +8,7 @@ const BRAND_KEYWORDS = ["belfius", "kbc", "ing", "itsme", "bancontact", "bank", 
 const SUSPICIOUS_TERMS = ["verify", "secure", "update", "wallet", "gift", "reward", "login", "account", "unlock"];
 const SHORTENER_HOSTS = ["bit.ly", "tinyurl.com", "t.co", "shorturl.at", "tiny.cc", "cutt.ly"];
 const SUSPICIOUS_TLDS = [".click", ".top", ".xyz", ".ru", ".zip"];
+const MAX_LINK_LENGTH = 2048;
 
 function normalizeHostname(hostname: string) {
   return hostname.toLowerCase().replace(/\.$/, "");
@@ -44,6 +45,17 @@ export function prepareLinkInput(raw: string): LinkScanInput {
       protocol: "",
       hadImplicitProtocol: false,
       validationError: t("link.validate.empty"),
+    };
+  }
+
+  if (trimmed.length > MAX_LINK_LENGTH) {
+    return {
+      raw,
+      normalized: "",
+      hostname: "",
+      protocol: "",
+      hadImplicitProtocol: false,
+      validationError: t("link.validate.tooLong"),
     };
   }
 

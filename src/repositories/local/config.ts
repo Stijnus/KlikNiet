@@ -10,7 +10,15 @@ export class LocalConfigRepository implements IConfigRepository {
     try {
       const raw = await AsyncStorage.getItem(STORAGE_KEY);
       if (raw) {
-        return { ...defaultConfig, ...(JSON.parse(raw) as Partial<AppConfig>) };
+        const parsed = JSON.parse(raw) as Partial<AppConfig>;
+        return {
+          ...defaultConfig,
+          ...parsed,
+          featureFlags: {
+            ...defaultConfig.featureFlags,
+            ...(parsed.featureFlags ?? {}),
+          },
+        };
       }
     } catch {
       // unreadable — use default

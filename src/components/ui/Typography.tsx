@@ -1,6 +1,7 @@
 import React from "react";
 import { Text as RNText, type TextProps as RNTextProps, StyleSheet, type TextStyle } from "react-native";
-import { typography, colors } from "../../theme/tokens";
+import { typography } from "../../theme/tokens";
+import { useThemeColors } from "../../theme/ThemeContext";
 
 export type TypographyVariant = keyof typeof typography;
 
@@ -21,8 +22,13 @@ export const Typography: React.FC<TypographyProps> = ({
   style,
   ...props
 }) => {
+  const colors = useThemeColors();
   const baseStyle = typography[variant];
+  const defaultColor = variant === "meta" || variant === "caption" || variant === "label" || variant === "eyebrow"
+    ? colors.textSoft
+    : colors.text;
   const customStyle: TextStyle = {
+    color: color ?? defaultColor,
     ...(color && { color }),
     ...(align && { textAlign: align }),
     ...(weight && { fontWeight: weight }),

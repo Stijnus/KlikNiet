@@ -1,9 +1,9 @@
 import type { ScanResult } from "../../domain/scan";
-import { supabase } from "../../lib/supabase";
+import { getSupabaseClient } from "../../lib/supabase";
 
 export async function submitReport(result: ScanResult, inputRaw: string): Promise<void> {
   try {
-    await supabase.from("reports").insert({
+    await getSupabaseClient().from("reports").insert({
       scan_kind: result.kind,
       risk_level: result.risk,
       headline: result.headline,

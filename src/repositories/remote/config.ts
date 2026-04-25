@@ -3,19 +3,34 @@ import type { AppConfig } from "../../domain/config";
 import { defaultConfig } from "../../domain/config";
 import type { IConfigRepository } from "../interfaces/IConfigRepository";
 import type { EmergencyAction } from "../../domain/scan";
-import { supabase } from "../../lib/supabase";
+import { getSupabaseClient } from "../../lib/supabase";
 
 const CACHE_KEY = "@klikniet/cache/config";
 const LANGUAGE_KEY = "@klikniet/language";
 
 function assembleConfig(rows: Array<{ key: string; value: unknown }>, language: AppConfig["language"]): AppConfig {
   const map = Object.fromEntries(rows.map((r) => [r.key, r.value]));
+  const theme = map["theme"];
+  const featureFlags = map["feature_flags"];
+  const maintenanceMessage = map["maintenance_message"];
   return {
     schemaVersion:
       typeof map["schema_version"] === "number"
         ? map["schema_version"]
         : defaultConfig.schemaVersion,
     language,
+    theme:
+      theme === "system" || theme === "light" || theme === "dark"
+        ? theme
+        : defaultConfig.theme,
+    featureFlags:
+      featureFlags && typeof featureFlags === "object" && !Array.isArray(featureFlags)
+        ? { ...defaultConfig.featureFlags, ...(featureFlags as Partial<AppConfig["featureFlags"]>) }
+        : defaultConfig.featureFlags,
+    maintenanceMessage:
+      typeof maintenanceMessage === "string" && maintenanceMessage.trim()
+        ? maintenanceMessage
+        : defaultConfig.maintenanceMessage,
     trustedDomains:
       Array.isArray(map["trusted_domains"])
         ? (map["trusted_domains"] as string[])
@@ -49,7 +64,7 @@ export class RemoteConfigRepository implements IConfigRepository {
     }
 
     try {
-      const { data, error } = await supabase
+      const { data, error } = await getSupabaseClient()
         .from("config")
         .select("key, value");
 

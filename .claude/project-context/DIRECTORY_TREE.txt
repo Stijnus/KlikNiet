@@ -1,0 +1,501 @@
+├── .agents
+│   └── skills
+│       └── supabase-postgres-best-practices
+│           ├── AGENTS.md
+│           ├── CLAUDE.md
+│           ├── README.md
+│           ├── SKILL.md
+│           └── references
+│               ├── _contributing.md
+│               ├── _sections.md
+│               ├── _template.md
+│               ├── advanced-full-text-search.md
+│               ├── advanced-jsonb-indexing.md
+│               ├── conn-idle-timeout.md
+│               ├── conn-limits.md
+│               ├── conn-pooling.md
+│               ├── conn-prepared-statements.md
+│               ├── data-batch-inserts.md
+│               ├── data-n-plus-one.md
+│               ├── data-pagination.md
+│               ├── data-upsert.md
+│               ├── lock-advisory.md
+│               ├── lock-deadlock-prevention.md
+│               ├── lock-short-transactions.md
+│               ├── lock-skip-locked.md
+│               ├── monitor-explain-analyze.md
+│               ├── monitor-pg-stat-statements.md
+│               ├── monitor-vacuum-analyze.md
+│               ├── query-composite-indexes.md
+│               ├── query-covering-indexes.md
+│               ├── query-index-types.md
+│               ├── query-missing-indexes.md
+│               ├── query-partial-indexes.md
+│               ├── schema-constraints.md
+│               ├── schema-data-types.md
+│               ├── schema-foreign-key-indexes.md
+│               ├── schema-lowercase-identifiers.md
+│               ├── schema-partitioning.md
+│               ├── schema-primary-keys.md
+│               ├── security-privileges.md
+│               ├── security-rls-basics.md
+│               └── security-rls-performance.md
+├── .claude
+│   ├── settings.json
+│   └── settings.local.json
+├── .env.local
+├── .gitignore
+├── .mcp.json
+├── CLAUDE.md
+├── README.md
+├── android
+│   ├── .gitignore
+│   ├── app
+│   │   ├── .cxx
+│   │   │   ├── Debug
+│   │   │   │   └── 6f5u5h40
+│   │   │   │       ├── arm64-v8a
+│   │   │   │       │   ├── .cmake
+│   │   │   │       │   │   └── api
+│   │   │   │       │   │       └── v1
+│   │   │   │       │   │           ├── query
+│   │   │   │       │   │           │   └── client-agp
+│   │   │   │       │   │           │       ├── cache-v2
+│   │   │   │       │   │           │       ├── cmakeFiles-v1
+│   │   │   │       │   │           │       └── codemodel-v2
+│   │   │   │       │   │           └── reply
+│   │   │   │       │   │               ├── cache-v2-d7fc37e771b9d8361407.json
+│   │   │   │       │   │               ├── cmakeFiles-v1-2ba581300fbba9fea6ed.json
+│   │   │   │       │   │               ├── codemodel-v2-149caa597140da3a689a.json
+│   │   │   │       │   │               ├── directory-.-Debug-d0094a50bb2071803777.json
+│   │   │   │       │   │               ├── directory-rnasyncstorage_autolinked_build-Debug-647531310e0a9fa8c812.json
+│   │   │   │       │   │               ├── directory-rnscreens_autolinked_build-Debug-70d829db9d3085b197c8.json
+│   │   │   │       │   │               ├── directory-rnviewshot_autolinked_build-Debug-c5d40ffda1254a547df5.json
+│   │   │   │       │   │               ├── directory-safeareacontext_autolinked_build-Debug-15af963fdc94e201804d.json
+│   │   │   │       │   │               ├── index-2026-03-28T23-49-06-0570.json
+│   │   │   │       │   │               ├── target-appmodules-Debug-64aab3509be1f2056ae0.json
+│   │   │   │       │   │               ├── target-react_codegen_rnasyncstorage-Debug-eb0e98418d366dffff8f.json
+│   │   │   │       │   │               ├── target-react_codegen_rnscreens-Debug-02c213413f1d0822677f.json
+│   │   │   │       │   │               ├── target-react_codegen_rnviewshot-Debug-2895eaac131e961f4497.json
+│   │   │   │       │   │               └── target-react_codegen_safeareacontext-Debug-be658f5d8f55b98348ca.json
+│   │   │   │       │   ├── .ninja_deps
+│   │   │   │       │   ├── .ninja_log
+│   │   │   │       │   ├── CMakeCache.txt
+│   │   │   │       │   ├── CMakeFiles
+│   │   │   │       │   │   ├── 3.22.1-g37088a8-dirty
+│   │   │   │       │   │   │   ├── CMakeCCompiler.cmake
+│   │   │   │       │   │   │   ├── CMakeCXXCompiler.cmake
+│   │   │   │       │   │   │   ├── CMakeDetermineCompilerABI_C.bin
+│   │   │   │       │   │   │   ├── CMakeDetermineCompilerABI_CXX.bin
+│   │   │   │       │   │   │   ├── CMakeSystem.cmake
+│   │   │   │       │   │   │   ├── CompilerIdC
+│   │   │   │       │   │   │   │   ├── CMakeCCompilerId.c
+│   │   │   │       │   │   │   │   └── CMakeCCompilerId.o
+│   │   │   │       │   │   │   └── CompilerIdCXX
+│   │   │   │       │   │   │       ├── CMakeCXXCompilerId.cpp
+│   │   │   │       │   │   │       └── CMakeCXXCompilerId.o
+│   │   │   │       │   │   ├── TargetDirectories.txt
+│   │   │   │       │   │   ├── VerifyGlobs.cmake
+│   │   │   │       │   │   ├── _CMakeLTOTest-CXX
+│   │   │   │       │   │   │   ├── bin
+│   │   │   │       │   │   │   │   ├── .ninja_deps
+│   │   │   │       │   │   │   │   ├── .ninja_log
+│   │   │   │       │   │   │   │   ├── CMakeCache.txt
+│   │   │   │       │   │   │   │   ├── CMakeFiles
+│   │   │   │       │   │   │   │   │   ├── TargetDirectories.txt
+│   │   │   │       │   │   │   │   │   ├── boo.dir
+│   │   │   │       │   │   │   │   │   │   └── main.cpp.o
+│   │   │   │       │   │   │   │   │   ├── cmake.check_cache
+│   │   │   │       │   │   │   │   │   ├── foo.dir
+│   │   │   │       │   │   │   │   │   │   └── foo.cpp.o
+│   │   │   │       │   │   │   │   │   └── rules.ninja
+│   │   │   │       │   │   │   │   ├── build.ninja
+│   │   │   │       │   │   │   │   ├── cmake_install.cmake
+│   │   │   │       │   │   │   │   └── libfoo.a
+│   │   │   │       │   │   │   └── src
+│   │   │   │       │   │   │       ├── CMakeLists.txt
+│   │   │   │       │   │   │       ├── foo.cpp
+│   │   │   │       │   │   │       └── main.cpp
+│   │   │   │       │   │   ├── appmodules.dir
+│   │   │   │       │   │   │   └── OnLoad.cpp.o
+│   │   │   │       │   │   ├── cmake.check_cache
+│   │   │   │       │   │   ├── cmake.verify_globs
+│   │   │   │       │   │   └── rules.ninja
+│   │   │   │       │   ├── additional_project_files.txt
+│   │   │   │       │   ├── android_gradle_build.json
+│   │   │   │       │   ├── android_gradle_build_mini.json
+│   │   │   │       │   ├── build.ninja
+│   │   │   │       │   ├── build_file_index.txt
+│   │   │   │       │   ├── cmake_install.cmake
+│   │   │   │       │   ├── compile_commands.json
+│   │   │   │       │   ├── compile_commands.json.bin
+│   │   │   │       │   ├── configure_fingerprint.bin
+│   │   │   │       │   ├── metadata_generation_command.txt
+│   │   │   │       │   ├── prefab_config.json
+│   │   │   │       │   ├── rnasyncstorage_autolinked_build
+│   │   │   │       │   │   ├── CMakeFiles
+│   │   │   │       │   │   │   └── react_codegen_rnasyncstorage.dir
+│   │   │   │       │   │   │       ├── react
+│   │   │   │       │   │   │       │   └── renderer
+│   │   │   │       │   │   │       │       └── components
+│   │   │   │       │   │   │       │           └── rnasyncstorage
+│   │   │   │       │   │   │       │               ├── ComponentDescriptors.cpp.o
+│   │   │   │       │   │   │       │               ├── EventEmitters.cpp.o
+│   │   │   │       │   │   │       │               ├── Props.cpp.o
+│   │   │   │       │   │   │       │               ├── ShadowNodes.cpp.o
+│   │   │   │       │   │   │       │               ├── States.cpp.o
+│   │   │   │       │   │   │       │               └── rnasyncstorageJSI-generated.cpp.o
+│   │   │   │       │   │   │       └── rnasyncstorage-generated.cpp.o
+│   │   │   │       │   │   └── cmake_install.cmake
+│   │   │   │       │   ├── rnscreens_autolinked_build
+│   │   │   │       │   │   ├── CMakeFiles
+│   │   │   │       │   │   │   └── react_codegen_rnscreens.dir
+│   │   │   │       │   │   │       ├── 5072577212ffb6c71e4d29265d2df4b5
+│   │   │   │       │   │   │       │   └── generated
+│   │   │   │       │   │   │       │       └── source
+│   │   │   │       │   │   │       │           └── codegen
+│   │   │   │       │   │   │       │               └── jni
+│   │   │   │       │   │   │       │                   └── react
+│   │   │   │       │   │   │       │                       └── renderer
+│   │   │   │       │   │   │       │                           └── components
+│   │   │   │       │   │   │       │                               └── rnscreens
+│   │   │   │       │   │   │       │                                   └── EventEmitters.cpp.o
+│   │   │   │       │   │   │       ├── 97d1f35d6039cc00ac35b90e8ac94647
+│   │   │   │       │   │   │       │   └── source
+│   │   │   │       │   │   │       │       └── codegen
+│   │   │   │       │   │   │       │           └── jni
+│   │   │   │       │   │   │       │               └── react
+│   │   │   │       │   │   │       │                   └── renderer
+│   │   │   │       │   │   │       │                       └── components
+│   │   │   │       │   │   │       │                           └── rnscreens
+│   │   │   │       │   │   │       │                               ├── ComponentDescriptors.cpp.o
+│   │   │   │       │   │   │       │                               └── rnscreensJSI-generated.cpp.o
+│   │   │   │       │   │   │       ├── efdadeb04a0260388f5f9cff1a12a0e6
+│   │   │   │       │   │   │       │   └── common
+│   │   │   │       │   │   │       │       └── cpp
+│   │   │   │       │   │   │       │           └── react
+│   │   │   │       │   │   │       │               └── renderer
+│   │   │   │       │   │   │       │                   └── components
+│   │   │   │       │   │   │       │                       └── rnscreens
+│   │   │   │       │   │   │       │                           ├── RNSBottomTabsShadowNode.cpp.o
+│   │   │   │       │   │   │       │                           ├── RNSBottomTabsState.cpp.o
+│   │   │   │       │   │   │       │                           ├── RNSFullWindowOverlayShadowNode.cpp.o
+│   │   │   │       │   │   │       │                           ├── RNSModalScreenShadowNode.cpp.o
+│   │   │   │       │   │   │       │                           ├── RNSScreenShadowNode.cpp.o
+│   │   │   │       │   │   │       │                           ├── RNSScreenStackHeaderConfigState.cpp.o
+│   │   │   │       │   │   │       │                           ├── RNSScreenStackHeaderSubviewState.cpp.o
+│   │   │   │       │   │   │       │                           └── RNSSplitViewScreenShadowNode.cpp.o
+│   │   │   │       │   │   │       ├── feaf7dd6e4be70d1897689170a6f0990
+│   │   │   │       │   │   │       │   └── cpp
+│   │   │   │       │   │   │       │       └── react
+│   │   │   │       │   │   │       │           └── renderer
+│   │   │   │       │   │   │       │               └── components
+│   │   │   │       │   │   │       │                   └── rnscreens
+│   │   │   │       │   │   │       │                       ├── RNSScreenStackHeaderConfigShadowNode.cpp.o
+│   │   │   │       │   │   │       │                       └── RNSScreenStackHeaderSubviewShadowNode.cpp.o
+│   │   │   │       │   │   │       └── rnscreens.cpp.o
+│   │   │   │       │   │   └── cmake_install.cmake
+│   │   │   │       │   ├── rnviewshot_autolinked_build
+│   │   │   │       │   │   ├── CMakeFiles
+│   │   │   │       │   │   │   └── react_codegen_rnviewshot.dir
+│   │   │   │       │   │   │       ├── react
+│   │   │   │       │   │   │       │   └── renderer
+│   │   │   │       │   │   │       │       └── components
+│   │   │   │       │   │   │       │           └── rnviewshot
+│   │   │   │       │   │   │       │               ├── ComponentDescriptors.cpp.o
+│   │   │   │       │   │   │       │               ├── EventEmitters.cpp.o
+│   │   │   │       │   │   │       │               ├── Props.cpp.o
+│   │   │   │       │   │   │       │               ├── ShadowNodes.cpp.o
+│   │   │   │       │   │   │       │               ├── States.cpp.o
+│   │   │   │       │   │   │       │               └── rnviewshotJSI-generated.cpp.o
+│   │   │   │       │   │   │       └── rnviewshot-generated.cpp.o
+│   │   │   │       │   │   └── cmake_install.cmake
+│   │   │   │       │   ├── safeareacontext_autolinked_build
+│   │   │   │       │   │   ├── CMakeFiles
+│   │   │   │       │   │   │   └── react_codegen_safeareacontext.dir
+│   │   │   │       │   │   │       ├── 08bd199059430038ee9884e3f82cb1b1
+│   │   │   │       │   │   │       │   └── source
+│   │   │   │       │   │   │       │       └── codegen
+│   │   │   │       │   │   │       │           └── jni
+│   │   │   │       │   │   │       │               └── react
+│   │   │   │       │   │   │       │                   └── renderer
+│   │   │   │       │   │   │       │                       └── components
+│   │   │   │       │   │   │       │                           └── safeareacontext
+│   │   │   │       │   │   │       │                               ├── Props.cpp.o
+│   │   │   │       │   │   │       │                               └── States.cpp.o
+│   │   │   │       │   │   │       ├── 7628beb89d538c4dc16d14ff553e9c92
+│   │   │   │       │   │   │       │   └── codegen
+│   │   │   │       │   │   │       │       └── jni
+│   │   │   │       │   │   │       │           └── react
+│   │   │   │       │   │   │       │               └── renderer
+│   │   │   │       │   │   │       │                   └── components
+│   │   │   │       │   │   │       │                       └── safeareacontext
+│   │   │   │       │   │   │       │                           ├── EventEmitters.cpp.o
+│   │   │   │       │   │   │       │                           └── ShadowNodes.cpp.o
+│   │   │   │       │   │   │       ├── b2cfb4cc8018516b327d2fc392e28c65
+│   │   │   │       │   │   │       │   └── jni
+│   │   │   │       │   │   │       │       └── react
+│   │   │   │       │   │   │       │           └── renderer
+│   │   │   │       │   │   │       │               └── components
+│   │   │   │       │   │   │       │                   └── safeareacontext
+│   │   │   │       │   │   │       │                       └── ComponentDescriptors.cpp.o
+│   │   │   │       │   │   │       ├── b5613dc24c01137497395341becfe854
+│   │   │   │       │   │   │       │   └── react
+│   │   │   │       │   │   │       │       └── renderer
+│   │   │   │       │   │   │       │           └── components
+│   │   │   │       │   │   │       │               └── safeareacontext
+│   │   │   │       │   │   │       │                   └── safeareacontextJSI-generated.cpp.o
+│   │   │   │       │   │   │       ├── c5deb7930b0c261fdc7bc1b0d8e9c760
+│   │   │   │       │   │   │       │   └── cpp
+│   │   │   │       │   │   │       │       └── react
+│   │   │   │       │   │   │       │           └── renderer
+│   │   │   │       │   │   │       │               └── components
+│   │   │   │       │   │   │       │                   └── safeareacontext
+│   │   │   │       │   │   │       │                       └── RNCSafeAreaViewState.cpp.o
+│   │   │   │       │   │   │       └── fa60aadffde61c49290e08e80f4146d2
+│   │   │   │       │   │   │           └── react
+│   │   │   │       │   │   │               └── renderer
+│   │   │   │       │   │   │                   └── components
+│   │   │   │       │   │   │                       └── safeareacontext
+│   │   │   │       │   │   │                           └── RNCSafeAreaViewShadowNode.cpp.o
+│   │   │   │       │   │   └── cmake_install.cmake
+│   │   │   │       │   └── symbol_folder_index.txt
+│   │   │   │       ├── armeabi-v7a
+│   │   │   │       │   ├── .cmake
+│   │   │   │       │   │   └── api
+│   │   │   │       │   │       └── v1
+│   │   │   │       │   │           ├── query
+│   │   │   │       │   │           │   └── client-agp
+│   │   │   │       │   │           │       ├── cache-v2
+│   │   │   │       │   │           │       ├── cmakeFiles-v1
+│   │   │   │       │   │           │       └── codemodel-v2
+│   │   │   │       │   │           └── reply
+│   │   │   │       │   │               ├── cache-v2-8bacc22d2b6559098938.json
+│   │   │   │       │   │               ├── cmakeFiles-v1-8b0586a65efc0a2a6584.json
+│   │   │   │       │   │               ├── codemodel-v2-d2a374581cd40d6152ca.json
+│   │   │   │       │   │               ├── directory-.-Debug-d0094a50bb2071803777.json
+│   │   │   │       │   │               ├── directory-rnasyncstorage_autolinked_build-Debug-647531310e0a9fa8c812.json
+│   │   │   │       │   │               ├── directory-rnscreens_autolinked_build-Debug-70d829db9d3085b197c8.json
+│   │   │   │       │   │               ├── directory-rnviewshot_autolinked_build-Debug-c5d40ffda1254a547df5.json
+│   │   │   │       │   │               ├── directory-safeareacontext_autolinked_build-Debug-15af963fdc94e201804d.json
+│   │   │   │       │   │               ├── index-2026-03-28T23-48-08-0501.json
+│   │   │   │       │   │               ├── target-appmodules-Debug-b7dbb6c9ba36f960c45d.json
+│   │   │   │       │   │               ├── target-react_codegen_rnasyncstorage-Debug-8ae0c7da93ff95147b88.json
+│   │   │   │       │   │               ├── target-react_codegen_rnscreens-Debug-d777cc25544919ef5142.json
+│   │   │   │       │   │               ├── target-react_codegen_rnviewshot-Debug-a80145ee87180d28d8ca.json
+│   │   │   │       │   │               └── target-react_codegen_safeareacontext-Debug-f6b500ce779ad3e427e3.json
+│   │   │   │       │   ├── .ninja_deps
+│   │   │   │       │   ├── .ninja_log
+│   │   │   │       │   ├── CMakeCache.txt
+│   │   │   │       │   ├── CMakeFiles
+│   │   │   │       │   │   ├── 3.22.1-g37088a8-dirty
+│   │   │   │       │   │   │   ├── CMakeCCompiler.cmake
+│   │   │   │       │   │   │   ├── CMakeCXXCompiler.cmake
+│   │   │   │       │   │   │   ├── CMakeDetermineCompilerABI_C.bin
+│   │   │   │       │   │   │   ├── CMakeDetermineCompilerABI_CXX.bin
+│   │   │   │       │   │   │   ├── CMakeSystem.cmake
+│   │   │   │       │   │   │   ├── CompilerIdC
+│   │   │   │       │   │   │   │   ├── CMakeCCompilerId.c
+│   │   │   │       │   │   │   │   └── CMakeCCompilerId.o
+│   │   │   │       │   │   │   └── CompilerIdCXX
+│   │   │   │       │   │   │       ├── CMakeCXXCompilerId.cpp
+│   │   │   │       │   │   │       └── CMakeCXXCompilerId.o
+│   │   │   │       │   │   ├── TargetDirectories.txt
+│   │   │   │       │   │   ├── VerifyGlobs.cmake
+│   │   │   │       │   │   ├── _CMakeLTOTest-CXX
+│   │   │   │       │   │   │   ├── bin
+│   │   │   │       │   │   │   │   ├── .ninja_deps
+│   │   │   │       │   │   │   │   ├── .ninja_log
+│   │   │   │       │   │   │   │   ├── CMakeCache.txt
+│   │   │   │       │   │   │   │   ├── CMakeFiles
+│   │   │   │       │   │   │   │   │   ├── TargetDirectories.txt
+│   │   │   │       │   │   │   │   │   ├── boo.dir
+│   │   │   │       │   │   │   │   │   │   └── main.cpp.o
+│   │   │   │       │   │   │   │   │   ├── cmake.check_cache
+│   │   │   │       │   │   │   │   │   ├── foo.dir
+│   │   │   │       │   │   │   │   │   │   └── foo.cpp.o
+│   │   │   │       │   │   │   │   │   └── rules.ninja
+│   │   │   │       │   │   │   │   ├── build.ninja
+│   │   │   │       │   │   │   │   ├── cmake_install.cmake
+│   │   │   │       │   │   │   │   └── libfoo.a
+│   │   │   │       │   │   │   └── src
+│   │   │   │       │   │   │       ├── CMakeLists.txt
+│   │   │   │       │   │   │       ├── foo.cpp
+│   │   │   │       │   │   │       └── main.cpp
+│   │   │   │       │   │   ├── appmodules.dir
+│   │   │   │       │   │   │   └── OnLoad.cpp.o
+│   │   │   │       │   │   ├── cmake.check_cache
+│   │   │   │       │   │   ├── cmake.verify_globs
+│   │   │   │       │   │   └── rules.ninja
+│   │   │   │       │   ├── additional_project_files.txt
+│   │   │   │       │   ├── android_gradle_build.json
+│   │   │   │       │   ├── android_gradle_build_mini.json
+│   │   │   │       │   ├── build.ninja
+│   │   │   │       │   ├── build_file_index.txt
+│   │   │   │       │   ├── cmake_install.cmake
+│   │   │   │       │   ├── compile_commands.json
+│   │   │   │       │   ├── compile_commands.json.bin
+│   │   │   │       │   ├── configure_fingerprint.bin
+│   │   │   │       │   ├── metadata_generation_command.txt
+│   │   │   │       │   ├── prefab_config.json
+│   │   │   │       │   ├── rnasyncstorage_autolinked_build
+│   │   │   │       │   │   ├── CMakeFiles
+│   │   │   │       │   │   │   └── react_codegen_rnasyncstorage.dir
+│   │   │   │       │   │   │       ├── react
+│   │   │   │       │   │   │       │   └── renderer
+│   │   │   │       │   │   │       │       └── components
+│   │   │   │       │   │   │       │           └── rnasyncstorage
+│   │   │   │       │   │   │       │               ├── ComponentDescriptors.cpp.o
+│   │   │   │       │   │   │       │               ├── EventEmitters.cpp.o
+│   │   │   │       │   │   │       │               ├── Props.cpp.o
+│   │   │   │       │   │   │       │               ├── ShadowNodes.cpp.o
+│   │   │   │       │   │   │       │               ├── States.cpp.o
+│   │   │   │       │   │   │       │               └── rnasyncstorageJSI-generated.cpp.o
+│   │   │   │       │   │   │       └── rnasyncstorage-generated.cpp.o
+│   │   │   │       │   │   └── cmake_install.cmake
+│   │   │   │       │   ├── rnscreens_autolinked_build
+│   │   │   │       │   │   ├── CMakeFiles
+│   │   │   │       │   │   │   └── react_codegen_rnscreens.dir
+│   │   │   │       │   │   │       ├── 5072577212ffb6c71e4d29265d2df4b5
+│   │   │   │       │   │   │       │   └── generated
+│   │   │   │       │   │   │       │       └── source
+│   │   │   │       │   │   │       │           └── codegen
+│   │   │   │       │   │   │       │               └── jni
+│   │   │   │       │   │   │       │                   └── react
+│   │   │   │       │   │   │       │                       └── renderer
+│   │   │   │       │   │   │       │                           └── components
+│   │   │   │       │   │   │       │                               └── rnscreens
+│   │   │   │       │   │   │       │                                   ├── EventEmitters.cpp.o
+│   │   │   │       │   │   │       │                                   └── ShadowNodes.cpp.o
+│   │   │   │       │   │   │       ├── 97d1f35d6039cc00ac35b90e8ac94647
+│   │   │   │       │   │   │       │   └── source
+│   │   │   │       │   │   │       │       └── codegen
+│   │   │   │       │   │   │       │           └── jni
+│   │   │   │       │   │   │       │               └── react
+│   │   │   │       │   │   │       │                   └── renderer
+│   │   │   │       │   │   │       │                       └── components
+│   │   │   │       │   │   │       │                           └── rnscreens
+│   │   │   │       │   │   │       │                               ├── ComponentDescriptors.cpp.o
+│   │   │   │       │   │   │       │                               └── rnscreensJSI-generated.cpp.o
+│   │   │   │       │   │   │       ├── efdadeb04a0260388f5f9cff1a12a0e6
+│   │   │   │       │   │   │       │   └── common
+│   │   │   │       │   │   │       │       └── cpp
+│   │   │   │       │   │   │       │           └── react
+│   │   │   │       │   │   │       │               └── renderer
+│   │   │   │       │   │   │       │                   └── components
+│   │   │   │       │   │   │       │                       └── rnscreens
+│   │   │   │       │   │   │       │                           ├── RNSBottomTabsShadowNode.cpp.o
+│   │   │   │       │   │   │       │                           ├── RNSBottomTabsState.cpp.o
+│   │   │   │       │   │   │       │                           ├── RNSFullWindowOverlayShadowNode.cpp.o
+│   │   │   │       │   │   │       │                           ├── RNSModalScreenShadowNode.cpp.o
+│   │   │   │       │   │   │       │                           ├── RNSScreenShadowNode.cpp.o
+│   │   │   │       │   │   │       │                           ├── RNSScreenStackHeaderConfigState.cpp.o
+│   │   │   │       │   │   │       │                           ├── RNSScreenStackHeaderSubviewState.cpp.o
+│   │   │   │       │   │   │       │                           ├── RNSScreenState.cpp.o
+│   │   │   │       │   │   │       │                           └── RNSSplitViewScreenShadowNode.cpp.o
+│   │   │   │       │   │   │       ├── feaf7dd6e4be70d1897689170a6f0990
+│   │   │   │       │   │   │       │   └── cpp
+│   │   │   │       │   │   │       │       └── react
+│   │   │   │       │   │   │       │           └── renderer
+│   │   │   │       │   │   │       │               └── components
+│   │   │   │       │   │   │       │                   └── rnscreens
+│   │   │   │       │   │   │       │                       ├── RNSScreenStackHeaderConfigShadowNode.cpp.o
+│   │   │   │       │   │   │       │                       └── RNSScreenStackHeaderSubviewShadowNode.cpp.o
+│   │   │   │       │   │   │       └── rnscreens.cpp.o
+│   │   │   │       │   │   └── cmake_install.cmake
+│   │   │   │       │   ├── rnviewshot_autolinked_build
+│   │   │   │       │   │   ├── CMakeFiles
+│   │   │   │       │   │   │   └── react_codegen_rnviewshot.dir
+│   │   │   │       │   │   │       ├── react
+│   │   │   │       │   │   │       │   └── renderer
+│   │   │   │       │   │   │       │       └── components
+│   │   │   │       │   │   │       │           └── rnviewshot
+│   │   │   │       │   │   │       │               ├── ComponentDescriptors.cpp.o
+│   │   │   │       │   │   │       │               ├── EventEmitters.cpp.o
+│   │   │   │       │   │   │       │               ├── Props.cpp.o
+│   │   │   │       │   │   │       │               ├── ShadowNodes.cpp.o
+│   │   │   │       │   │   │       │               ├── States.cpp.o
+│   │   │   │       │   │   │       │               └── rnviewshotJSI-generated.cpp.o
+│   │   │   │       │   │   │       └── rnviewshot-generated.cpp.o
+│   │   │   │       │   │   └── cmake_install.cmake
+│   │   │   │       │   ├── safeareacontext_autolinked_build
+│   │   │   │       │   │   ├── CMakeFiles
+│   │   │   │       │   │   │   └── react_codegen_safeareacontext.dir
+│   │   │   │       │   │   │       ├── 009b190da91f70f0243739940458370e
+│   │   │   │       │   │   │       │   └── renderer
+│   │   │   │       │   │   │       │       └── components
+│   │   │   │       │   │   │       │           └── safeareacontext
+│   │   │   │       │   │   │       │               └── safeareacontextJSI-generated.cpp.o
+│   │   │   │       │   │   │       ├── 08bd199059430038ee9884e3f82cb1b1
+│   │   │   │       │   │   │       │   └── source
+│   │   │   │       │   │   │       │       └── codegen
+│   │   │   │       │   │   │       │           └── jni
+│   │   │   │       │   │   │       │               └── react
+│   │   │   │       │   │   │       │                   └── renderer
+│   │   │   │       │   │   │       │                       └── components
+│   │   │   │       │   │   │       │                           └── safeareacontext
+│   │   │   │       │   │   │       │                               ├── Props.cpp.o
+│   │   │   │       │   │   │       │                               └── States.cpp.o
+│   │   │   │       │   │   │       ├── 7628beb89d538c4dc16d14ff553e9c92
+│   │   │   │       │   │   │       │   └── codegen
+│   │   │   │       │   │   │       │       └── jni
+│   │   │   │       │   │   │       │           └── react
+│   │   │   │       │   │   │       │               └── renderer
+│   │   │   │       │   │   │       │                   └── components
+│   │   │   │       │   │   │       │                       └── safeareacontext
+│   │   │   │       │   │   │       │                           ├── EventEmitters.cpp.o
+│   │   │   │       │   │   │       │                           └── ShadowNodes.cpp.o
+│   │   │   │       │   │   │       ├── b2cfb4cc8018516b327d2fc392e28c65
+│   │   │   │       │   │   │       │   └── jni
+│   │   │   │       │   │   │       │       └── react
+│   │   │   │       │   │   │       │           └── renderer
+│   │   │   │       │   │   │       │               └── components
+│   │   │   │       │   │   │       │                   └── safeareacontext
+│   │   │   │       │   │   │       │                       └── ComponentDescriptors.cpp.o
+│   │   │   │       │   │   │       ├── c5deb7930b0c261fdc7bc1b0d8e9c760
+│   │   │   │       │   │   │       │   └── cpp
+│   │   │   │       │   │   │       │       └── react
+│   │   │   │       │   │   │       │           └── renderer
+│   │   │   │       │   │   │       │               └── components
+│   │   │   │       │   │   │       │                   └── safeareacontext
+│   │   │   │       │   │   │       │                       └── RNCSafeAreaViewState.cpp.o
+│   │   │   │       │   │   │       └── fa60aadffde61c49290e08e80f4146d2
+│   │   │   │       │   │   │           └── react
+│   │   │   │       │   │   │               └── renderer
+│   │   │   │       │   │   │                   └── components
+│   │   │   │       │   │   │                       └── safeareacontext
+│   │   │   │       │   │   │                           └── RNCSafeAreaViewShadowNode.cpp.o
+│   │   │   │       │   │   └── cmake_install.cmake
+│   │   │   │       │   └── symbol_folder_index.txt
+│   │   │   │       ├── hash_key.txt
+│   │   │   │       ├── prefab
+│   │   │   │       │   ├── arm64-v8a
+│   │   │   │       │   │   └── prefab
+│   │   │   │       │   │       └── lib
+│   │   │   │       │   │           └── aarch64-linux-android
+│   │   │   │       │   │               └── cmake
+│   │   │   │       │   │                   ├── ReactAndroid
+│   │   │   │       │   │                   │   ├── ReactAndroidConfig.cmake
+│   │   │   │       │   │                   │   └── ReactAndroidConfigVersion.cmake
+│   │   │   │       │   │                   ├── fbjni
+│   │   │   │       │   │                   │   ├── fbjniConfig.cmake
+│   │   │   │       │   │                   │   └── fbjniConfigVersion.cmake
+│   │   │   │       │   │                   └── hermes-engine
+│   │   │   │       │   │                       ├── hermes-engineConfig.cmake
+│   │   │   │       │   │                       └── hermes-engineConfigVersion.cmake
+│   │   │   │       │   ├── armeabi-v7a
+│   │   │   │       │   │   └── prefab
+│   │   │   │       │   │       └── lib
+│   │   │   │       │   │           └── arm-linux-androideabi
+│   │   │   │       │   │               └── cmake
+│   │   │   │       │   │                   ├── ReactAndroid
+│   │   │   │       │   │                   │   ├── ReactAndroidConfig.cmake
+│   │   │   │       │   │                   │   └── ReactAndroidConfigVersion.cmake
+│   │   │   │       │   │                   ├── fbjni
+│   │   │   │       │   │                   │   ├── fbjniConfig.cmake
+│   │   │   │       │   │                   │   └── fbjniConfigVersion.cmake
+│   │   │   │       │   │                   └── hermes-engine
+│   │   │   │       │   │                       ├── hermes-engineConfig.cmake
+│   │   │   │       │   │                       └── hermes-engineConfigVersion.cmake
+│   │   │   │       │   ├── x86
+… tree truncated …

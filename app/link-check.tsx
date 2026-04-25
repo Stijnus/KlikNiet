@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { BackHandler } from "react-native";
+import { BackHandler, StyleSheet } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -125,12 +125,21 @@ function LinkCheckScreen() {
       {linkFlow.input.normalized ? (
         <Surface tone="default" variant="panel" gap="sm">
           <Title>Genormaliseerde link</Title>
-          <Body color={colors.textSecondary}>{linkFlow.input.normalized}</Body>
+          <Body color={colors.textSecondary} style={styles.normalizedValue}>
+            {linkFlow.input.normalized}
+          </Body>
         </Surface>
       ) : null}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  normalizedValue: {
+    minWidth: 0,
+    flexShrink: 1,
+  },
+});
 
 export default function LinkCheckScreenWithBoundary() {
   return (

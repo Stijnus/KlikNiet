@@ -2,6 +2,7 @@ import { useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 
 import { colors, radii, shadows, spacing, typography } from "../theme/tokens";
+import { useThemeColors } from "../theme/ThemeContext";
 
 type InputFieldProps = {
   label: string;
@@ -31,14 +32,15 @@ export function InputField({
   maxLength,
 }: InputFieldProps) {
   const [focused, setFocused] = useState(false);
+  const themeColors = useThemeColors();
 
   return (
     <View style={styles.wrapper}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={[styles.label, { color: themeColors.onSurfaceVariant }]}>{label}</Text>
       <TextInput
         multiline={multiline}
         placeholder={placeholder}
-        placeholderTextColor={colors.textSoft}
+        placeholderTextColor={themeColors.textSoft}
         value={value}
         onChangeText={onChangeText}
         onFocus={() => setFocused(true)}
@@ -48,15 +50,23 @@ export function InputField({
         autoCorrect={autoCorrect}
         maxLength={maxLength}
         accessibilityLabel={label}
-        selectionColor={colors.primaryContainer}
+        selectionColor={themeColors.primaryContainer}
         style={[
           styles.input,
-          focused && styles.inputFocused,
+          {
+            backgroundColor: themeColors.surfaceContainerHighest,
+            color: themeColors.text,
+          },
+          focused && [styles.inputFocused, { borderColor: themeColors.focusRing }],
           multiline && styles.multiline,
-          error && styles.inputError,
+          error && { borderColor: themeColors.danger },
         ]}
       />
-      {error ? <Text style={styles.error}>{error}</Text> : helperText ? <Text style={styles.helper}>{helperText}</Text> : null}
+      {error ? (
+        <Text style={[styles.error, { color: themeColors.danger }]}>{error}</Text>
+      ) : helperText ? (
+        <Text style={[styles.helper, { color: themeColors.textSoft }]}>{helperText}</Text>
+      ) : null}
     </View>
   );
 }

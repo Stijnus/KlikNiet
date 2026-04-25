@@ -2,7 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { AlertItem } from "../../domain/scan";
 import type { IAlertRepository } from "../interfaces/IAlertRepository";
 import { LocalAlertRepository } from "../local/alerts";
-import { supabase } from "../../lib/supabase";
+import { getSupabaseClient } from "../../lib/supabase";
 
 const CACHE_KEY = "@klikniet/cache/alerts";
 
@@ -34,7 +34,7 @@ export class RemoteAlertRepository implements IAlertRepository {
     }
 
     try {
-      const { data, error } = await supabase
+      const { data, error } = await getSupabaseClient()
         .from("alerts")
         .select("id, title, summary, tag, risk, source, created_at")
         .eq("published", true)

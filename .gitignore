@@ -24,6 +24,7 @@ pnpm-debug.log*
 
 # Local agent/tooling files
 .agents/
+.codex/context/
 .claude/settings.json
 .claude/settings.local.json
 .mcp.json

@@ -32,6 +32,31 @@ test("link preparation rejects malformed URLs", () => {
   assert.ok(input.validationError);
 });
 
+test("link preparation rejects URLs over 2048 characters", () => {
+  const input = prepareLinkInput(`https://example.be/${"a".repeat(2049)}`);
+  assert.equal(input.validationError, "Deze link is te lang om betrouwbaar op je toestel te controleren.");
+});
+
+test("link analysis covers punycode, IP hosts, @-sign URLs, suspicious TLDs, and long queries", () => {
+  const punycode = analyzeLink(prepareLinkInput("https://xn--belfus-3ya.be/login"));
+  const ipHost = analyzeLink(prepareLinkInput("https://192.168.10.20/login"));
+  const atSign = analyzeLink(prepareLinkInput("https://safeonweb.be@evil.example/login"));
+  const tld = analyzeLink(prepareLinkInput("https://promo-bank.zip/login"));
+  const longQuery = analyzeLink(prepareLinkInput(`https://example.be/path?token=${"a".repeat(100)}`));
+
+  assert.ok(punycode.reasons.some((reason) => reason.id === "host-shape"));
+  assert.ok(ipHost.reasons.some((reason) => reason.id === "host-shape"));
+  assert.ok(atSign.reasons.some((reason) => reason.id === "at-sign"));
+  assert.ok(tld.reasons.some((reason) => reason.id === "host-shape"));
+  assert.ok(longQuery.reasons.some((reason) => reason.id === "long-query"));
+});
+
+test("link low-risk copy does not promise safety", () => {
+  const result = analyzeLink(prepareLinkInput("https://www.kbc.be/login"));
+  assert.equal(result.risk, "low");
+  assert.ok(!/veilig|safe|garantie/i.test(`${result.headline} ${result.summary}`));
+});
+
 test("phone analysis keeps regular Belgian mobile numbers low risk", () => {
   const result = analyzePhone(preparePhoneInput("+32 470 12 34 56"));
   assert.equal(result.risk, "low");
@@ -235,6 +260,13 @@ test("defaultConfig contains expected Belgian bank domains", () => {
   assert.equal(defaultConfig.schemaVersion, 1);
 });
 
+test("defaultConfig exposes closed-beta provider flags and maintenance message", () => {
+  assert.equal(defaultConfig.featureFlags.enableDomainAge, true);
+  assert.equal(defaultConfig.featureFlags.enableSafeBrowsing, true);
+  assert.equal(defaultConfig.featureFlags.enableVirusTotal, true);
+  assert.equal(defaultConfig.maintenanceMessage, null);
+});
+
 test("defaultConfig emergency contacts include safeonweb and police", () => {
   const ids = defaultConfig.emergencyContacts.map((c) => c.id);
   assert.ok(ids.includes("safeonweb"));
@@ -243,6 +275,7 @@ test("defaultConfig emergency contacts include safeonweb and police", () => {
 
 import { LocalAlertRepository } from "../repositories/local/alerts";
 import { LocalConfigRepository } from "../repositories/local/config";
+import { parseSafeonwebRss, AlertRepositoryWithFallback } from "../repositories/safeonweb-rss";
 
 test("LocalAlertRepository.getAlerts returns non-empty AlertItem array", async () => {
   const repo = new LocalAlertRepository();
@@ -258,6 +291,79 @@ test("LocalConfigRepository.getConfig returns defaultConfig", async () => {
   const repo = new LocalConfigRepository();
   const config = await repo.getConfig();
   assert.deepEqual(config, defaultConfig);
+});
+
+test("parseSafeonwebRss maps RSS items to alert cards", () => {
+  const alerts = parseSafeonwebRss(`<?xml version="1.0" encoding="UTF-8"?>
+    <rss version="2.0">
+      <channel>
+        <item>
+          <title>Waarschuwing: valse berichten in naam van itsme</title>
+          <link>https://safeonweb.be/nl/nieuws/waarschuwing-valse-berichten-itsme</link>
+          <description><![CDATA[Er circuleren phishingberichten die vragen om bankgegevens. Klik niet op de link.]]></description>
+          <category>Phishing</category>
+          <pubDate>Thu, 12 Mar 2026 10:00:00 +0100</pubDate>
+          <guid>https://safeonweb.be/nl/nieuws/waarschuwing-valse-berichten-itsme</guid>
+        </item>
+      </channel>
+    </rss>`);
+
+  assert.equal(alerts.length, 1);
+  assert.equal(alerts[0].id, "safeonweb-waarschuwing-valse-berichten-itsme");
+  assert.equal(alerts[0].title, "Waarschuwing: valse berichten in naam van itsme");
+  assert.equal(alerts[0].summary, "Er circuleren phishingberichten die vragen om bankgegevens. Klik niet op de link.");
+  assert.equal(alerts[0].tag, "Phishing");
+  assert.equal(alerts[0].risk, "high_risk");
+  assert.equal(alerts[0].createdAt, "2026-03-12T09:00:00.000Z");
+  assert.equal(alerts[0].source, "Safeonweb");
+});
+
+test("parseSafeonwebRss decodes entities and strips HTML", () => {
+  const alerts = parseSafeonwebRss(`
+    <rss><channel><item>
+      <title>Frauduleuze sms&apos;en &amp; e-mails</title>
+      <link>https://safeonweb.be/nl/news/frauduleuze-smsen</link>
+      <description>&lt;p&gt;Let op voor &quot;te mooi om waar te zijn&quot; berichten.&lt;/p&gt;</description>
+      <pubDate>Fri, 13 Mar 2026 08:30:00 GMT</pubDate>
+    </item></channel></rss>`);
+
+  assert.equal(alerts[0].title, "Frauduleuze sms'en & e-mails");
+  assert.equal(alerts[0].summary, "Let op voor \"te mooi om waar te zijn\" berichten.");
+  assert.equal(alerts[0].tag, "Safeonweb");
+});
+
+test("AlertRepositoryWithFallback returns fallback alerts when live source fails", async () => {
+  const fallbackAlerts = await new LocalAlertRepository().getAlerts();
+  const repo = new AlertRepositoryWithFallback(
+    { getAlerts: async () => { throw new Error("network down"); } },
+    { getAlerts: async () => fallbackAlerts }
+  );
+
+  const alerts = await repo.getAlerts();
+  assert.deepEqual(alerts, fallbackAlerts);
+});
+
+test("repository factory imports without Supabase environment variables", async () => {
+  const originalUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
+  const originalKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+  const originalUseRemote = process.env.EXPO_PUBLIC_USE_REMOTE;
+
+  delete process.env.EXPO_PUBLIC_SUPABASE_URL;
+  delete process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+  process.env.EXPO_PUBLIC_USE_REMOTE = "false";
+
+  try {
+    const factory = await import("../repositories/factory");
+    assert.ok(factory.alertRepository);
+    assert.ok(factory.configRepository);
+  } finally {
+    if (originalUrl === undefined) delete process.env.EXPO_PUBLIC_SUPABASE_URL;
+    else process.env.EXPO_PUBLIC_SUPABASE_URL = originalUrl;
+    if (originalKey === undefined) delete process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+    else process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY = originalKey;
+    if (originalUseRemote === undefined) delete process.env.EXPO_PUBLIC_USE_REMOTE;
+    else process.env.EXPO_PUBLIC_USE_REMOTE = originalUseRemote;
+  }
 });
 
 test("analyzeLink respects custom trustedDomains from config", () => {
@@ -301,7 +407,7 @@ test("getEmergencyActions uses contacts from provided config", () => {
   assert.ok(actions.every((a) => a.id === "safeonweb"));
 });
 
-import { buildDomainAgeReasons } from "../services/domain-age";
+import { buildDomainAgeReasons, fetchDomainAge } from "../services/domain-age";
 import { deriveRiskFromReasons } from "../services/analysis-helpers";
 
 test("buildDomainAgeReasons flags domain registered < 7 days as high_risk", () => {
@@ -337,6 +443,19 @@ test("buildDomainAgeReasons returns service-unavailable on error", () => {
   assert.equal(reasons[0].severity, "low");
 });
 
+test("fetchDomainAge skips provider when feature flag is disabled", async () => {
+  const originalUseRemote = process.env.EXPO_PUBLIC_USE_REMOTE;
+  process.env.EXPO_PUBLIC_USE_REMOTE = "true";
+  try {
+    const response = await fetchDomainAge("example.be", { ...defaultConfig.featureFlags, enableDomainAge: false });
+    assert.equal(response.error, "domain_age_disabled");
+    assert.deepEqual(buildDomainAgeReasons(response), []);
+  } finally {
+    if (originalUseRemote === undefined) delete process.env.EXPO_PUBLIC_USE_REMOTE;
+    else process.env.EXPO_PUBLIC_USE_REMOTE = originalUseRemote;
+  }
+});
+
 test("domain-age high_risk merged with local suspicious yields high_risk overall", () => {
   const localReasons: import("../domain/scan").ScanReason[] = [
     { id: "shortener", label: "Verkorte link", detail: "test", severity: "suspicious" },
@@ -350,6 +469,7 @@ test("domain-age high_risk merged with local suspicious yields high_risk overall
 import {
   buildSafeBrowsingReasons,
   buildSafeBrowsingEvidence,
+  fetchSafeBrowsing,
 } from "../services/url-reputation";
 
 // --- Safe Browsing reason builder ---
@@ -387,6 +507,22 @@ test("buildSafeBrowsingReasons returns safe-browsing-unavailable on error", () =
   assert.equal(reasons[0].severity, "low");
 });
 
+test("fetchSafeBrowsing skips provider when feature flag is disabled", async () => {
+  const originalUseRemote = process.env.EXPO_PUBLIC_USE_REMOTE;
+  process.env.EXPO_PUBLIC_USE_REMOTE = "true";
+  try {
+    const response = await fetchSafeBrowsing("https://example.be", {
+      ...defaultConfig.featureFlags,
+      enableSafeBrowsing: false,
+    });
+    assert.equal(response.error, "safe_browsing_disabled");
+    assert.deepEqual(buildSafeBrowsingReasons(response), []);
+  } finally {
+    if (originalUseRemote === undefined) delete process.env.EXPO_PUBLIC_USE_REMOTE;
+    else process.env.EXPO_PUBLIC_USE_REMOTE = originalUseRemote;
+  }
+});
+
 test("buildSafeBrowsingReasons returns multiple reasons for multiple threats", () => {
   const reasons = buildSafeBrowsingReasons({ threats: ["SOCIAL_ENGINEERING", "MALWARE"], error: null });
   assert.equal(reasons.length, 2);
@@ -416,6 +552,7 @@ test("buildSafeBrowsingEvidence returns null on error", () => {
 import {
   buildVirusTotalReasons,
   buildVirusTotalEvidence,
+  fetchVirusTotal,
 } from "../services/url-reputation";
 
 // --- VirusTotal reason builder ---
@@ -449,6 +586,22 @@ test("buildVirusTotalReasons returns virustotal-unavailable on error", () => {
   assert.equal(reasons.length, 1);
   assert.equal(reasons[0].id, "virustotal-unavailable");
   assert.equal(reasons[0].severity, "low");
+});
+
+test("fetchVirusTotal skips provider when feature flag is disabled", async () => {
+  const originalUseRemote = process.env.EXPO_PUBLIC_USE_REMOTE;
+  process.env.EXPO_PUBLIC_USE_REMOTE = "true";
+  try {
+    const response = await fetchVirusTotal("https://example.be", {
+      ...defaultConfig.featureFlags,
+      enableVirusTotal: false,
+    });
+    assert.equal(response.error, "virustotal_disabled");
+    assert.deepEqual(buildVirusTotalReasons(response), []);
+  } finally {
+    if (originalUseRemote === undefined) delete process.env.EXPO_PUBLIC_USE_REMOTE;
+    else process.env.EXPO_PUBLIC_USE_REMOTE = originalUseRemote;
+  }
 });
 
 test("buildVirusTotalEvidence shows vendor count", () => {
@@ -487,6 +640,7 @@ test("VirusTotal threshold: 2 vendors produces no reason, 3 does", () => {
 import {
   buildTellowsReasons,
   buildTellowsEvidence,
+  fetchTellows,
 } from "../services/phone-reputation";
 
 // --- Tellows reason builder ---
@@ -527,6 +681,22 @@ test("buildTellowsReasons returns tellows-unavailable on error", () => {
   assert.equal(reasons.length, 1);
   assert.equal(reasons[0].id, "tellows-unavailable");
   assert.equal(reasons[0].severity, "low");
+});
+
+test("fetchTellows skips provider when feature flag is disabled", async () => {
+  const originalUseRemote = process.env.EXPO_PUBLIC_USE_REMOTE;
+  process.env.EXPO_PUBLIC_USE_REMOTE = "true";
+  try {
+    const response = await fetchTellows("+32470123456", {
+      ...defaultConfig.featureFlags,
+      enableTellows: false,
+    });
+    assert.equal(response.error, "tellows_disabled");
+    assert.deepEqual(buildTellowsReasons(response), []);
+  } finally {
+    if (originalUseRemote === undefined) delete process.env.EXPO_PUBLIC_USE_REMOTE;
+    else process.env.EXPO_PUBLIC_USE_REMOTE = originalUseRemote;
+  }
 });
 
 test("buildTellowsReasons includes Dutch call type in label for scam", () => {
@@ -585,6 +755,7 @@ import {
   buildEmailHeaderReasons,
   buildEmailHeaderEvidence,
   prepareEmailHeaderInput,
+  fetchEmailHeaderAnalysis,
 } from "./email-header-analysis";
 import type { EmailHeaderAnalysis } from "./email-header-analysis";
 
@@ -708,6 +879,22 @@ test("email header: error → email-header-unavailable (low)", () => {
   };
   const reasons = buildEmailHeaderReasons(response);
   assert.ok(reasons.some((r) => r.id === "email-header-unavailable" && r.severity === "low"));
+});
+
+test("email header: disabled provider produces no warning reason", async () => {
+  const originalUseRemote = process.env.EXPO_PUBLIC_USE_REMOTE;
+  process.env.EXPO_PUBLIC_USE_REMOTE = "true";
+  try {
+    const response = await fetchEmailHeaderAnalysis("From: test@example.be\nSubject: example header", {
+      ...defaultConfig.featureFlags,
+      enableEmailHeader: false,
+    });
+    assert.equal(response.error, "email_header_disabled");
+    assert.deepEqual(buildEmailHeaderReasons(response), []);
+  } finally {
+    if (originalUseRemote === undefined) delete process.env.EXPO_PUBLIC_USE_REMOTE;
+    else process.env.EXPO_PUBLIC_USE_REMOTE = originalUseRemote;
+  }
 });
 
 test("email header evidence: SPF pass shows pass, not highlighted", () => {

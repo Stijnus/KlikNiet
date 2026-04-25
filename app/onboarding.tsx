@@ -15,6 +15,7 @@ import { Box, Row, Stack } from "../src/components/ui/Layout";
 import { Body, Headline, Meta } from "../src/components/ui/Typography";
 import { markOnboardingSeen } from "../src/repositories/onboarding";
 import { colors, spacing } from "../src/theme/tokens";
+import { useThemeColors } from "../src/theme/ThemeContext";
 import { t } from "../src/i18n/index";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
@@ -52,6 +53,7 @@ async function complete() {
 export default function OnboardingScreen() {
   const [activeIndex, setActiveIndex] = useState(0);
   const listRef = useRef<FlatList<any>>(null);
+  const themeColors = useThemeColors();
 
   const handleViewableChange = useRef(
     ({ viewableItems }: { viewableItems: ViewToken[] }) => {
@@ -72,7 +74,7 @@ export default function OnboardingScreen() {
   const isLast = activeIndex === SLIDES.length - 1;
 
   return (
-    <SafeAreaView style={styles.root} edges={["top", "bottom", "left", "right"]}>
+    <SafeAreaView style={[styles.root, { backgroundColor: themeColors.background }]} edges={["top", "bottom", "left", "right"]}>
       <FlatList
         ref={listRef}
         data={SLIDES}
@@ -108,7 +110,14 @@ export default function OnboardingScreen() {
       <View style={styles.footer}>
         <Row gap="xs" style={styles.dots}>
           {SLIDES.map((_, i) => (
-            <View key={i} style={[styles.dot, i === activeIndex && styles.dotActive]} />
+            <View
+              key={i}
+              style={[
+                styles.dot,
+                { backgroundColor: themeColors.outlineVariant },
+                i === activeIndex && [styles.dotActive, { backgroundColor: themeColors.primary }],
+              ]}
+            />
           ))}
         </Row>
 

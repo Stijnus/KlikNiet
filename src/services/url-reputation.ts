@@ -1,4 +1,5 @@
 import type { ScanReason, EvidenceItem } from "../domain/scan";
+import type { AppFeatureFlags } from "../domain/config";
 import { t } from "../i18n/index";
 
 // --- Safe Browsing ---
@@ -9,6 +10,10 @@ export interface SafeBrowsingResponse {
 }
 
 export function buildSafeBrowsingReasons(response: SafeBrowsingResponse): ScanReason[] {
+  if (response.error === "safe_browsing_disabled") {
+    return [];
+  }
+
   if (response.error) {
     return [
       {
@@ -74,6 +79,10 @@ export interface VirusTotalResponse {
 }
 
 export function buildVirusTotalReasons(response: VirusTotalResponse): ScanReason[] {
+  if (response.error === "virustotal_disabled") {
+    return [];
+  }
+
   if (response.error) {
     return [
       {
@@ -134,14 +143,21 @@ export function buildVirusTotalEvidence(response: VirusTotalResponse): EvidenceI
 
 // --- Fetch functions ---
 
-export async function fetchSafeBrowsing(url: string): Promise<SafeBrowsingResponse> {
+export async function fetchSafeBrowsing(
+  url: string,
+  featureFlags?: AppFeatureFlags
+): Promise<SafeBrowsingResponse> {
+  if (featureFlags?.enableSafeBrowsing === false) {
+    return { threats: [], error: "safe_browsing_disabled" };
+  }
+
   if (process.env.EXPO_PUBLIC_USE_REMOTE !== "true") {
     return { threats: [], error: "safe_browsing_unavailable" };
   }
 
   try {
-    const { supabase } = await import("../lib/supabase");
-    const { data, error } = await supabase.functions.invoke("safe-browsing", {
+    const { getSupabaseClient } = await import("../lib/supabase");
+    const { data, error } = await getSupabaseClient().functions.invoke("safe-browsing", {
       body: { url },
     });
 
@@ -155,14 +171,21 @@ export async function fetchSafeBrowsing(url: string): Promise<SafeBrowsingRespon
   }
 }
 
-export async function fetchVirusTotal(url: string): Promise<VirusTotalResponse> {
+export async function fetchVirusTotal(
+  url: string,
+  featureFlags?: AppFeatureFlags
+): Promise<VirusTotalResponse> {
+  if (featureFlags?.enableVirusTotal === false) {
+    return { maliciousCount: null, suspiciousCount: null, totalVendors: null, error: "virustotal_disabled" };
+  }
+
   if (process.env.EXPO_PUBLIC_USE_REMOTE !== "true") {
     return { maliciousCount: null, suspiciousCount: null, totalVendors: null, error: "virustotal_unavailable" };
   }
 
   try {
-    const { supabase } = await import("../lib/supabase");
-    const { data, error } = await supabase.functions.invoke("virus-total", {
+    const { getSupabaseClient } = await import("../lib/supabase");
+    const { data, error } = await getSupabaseClient().functions.invoke("virus-total", {
       body: { url },
     });
 

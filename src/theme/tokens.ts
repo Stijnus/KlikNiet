@@ -1,4 +1,5 @@
 import type { TextStyle, ViewStyle } from "react-native";
+import type { ColorSchemeName } from "react-native";
 
 function withOpacity(hex: string, opacity: number) {
   const normalized = hex.replace("#", "");
@@ -15,7 +16,10 @@ function withOpacity(hex: string, opacity: number) {
   return `rgba(${red}, ${green}, ${blue}, ${opacity})`;
 }
 
-const baseColors = {
+export type ThemePreference = "system" | "light" | "dark";
+export type ResolvedThemeName = "light" | "dark";
+
+const lightBaseColors = {
   background: "#F7F9FB",
   surface: "#F7F9FB",
   surfaceContainer: "#ECEEF0",
@@ -45,67 +49,140 @@ const baseColors = {
   white: "#FFFFFF",
 } as const;
 
-export const colors = {
-  ...baseColors,
-  backgroundMuted: baseColors.surfaceContainer,
-  backgroundDeep: baseColors.surfaceDim,
-  backgroundStrong: baseColors.surfaceContainerHigh,
-  backgroundAccent: baseColors.secondaryContainer,
-  surfaceElevated: baseColors.surfaceContainerLowest,
-  surfaceTint: baseColors.primaryContainer,
-  surfaceSoft: baseColors.surfaceContainerLow,
-  surfacePrimary: baseColors.surfaceContainerLowest,
-  surfaceSecondary: baseColors.surfaceContainerLow,
-  surfaceAccent: baseColors.secondaryContainer,
-  surfaceCritical: baseColors.errorContainer,
-  surfaceMuted: baseColors.surfaceContainerHigh,
-  surfaceRaised: baseColors.surfaceContainerLowest,
-  surfaceQuiet: baseColors.surfaceContainerLow,
-  blueDeep: baseColors.primary,
-  blue: baseColors.primaryContainer,
-  blueSoft: baseColors.secondaryContainer,
-  brand: baseColors.primary,
-  brandSoft: baseColors.secondaryContainer,
-  brandDeep: baseColors.primary,
-  brandMuted: withOpacity(baseColors.primary, 0.42),
-  brandTint: withOpacity(baseColors.primary, 0.18),
-  brandSoftMuted: withOpacity(baseColors.secondaryContainer, 0.45),
-  gold: baseColors.secondary,
-  success: baseColors.onSecondaryContainer,
-  successSoft: baseColors.secondaryContainer,
-  caution: "#7B661A",
-  cautionSoft: "#F3E9C5",
-  suspicious: baseColors.tertiary,
-  suspiciousSoft: baseColors.tertiaryFixed,
-  suspiciousMuted: withOpacity(baseColors.tertiary, 0.65),
-  suspiciousTint: withOpacity(baseColors.tertiary, 0.05),
-  danger: baseColors.error,
-  dangerSoft: baseColors.errorContainer,
-  textStrong: baseColors.onBackground,
-  textSoft: baseColors.onSurfaceVariant,
-  textMuted: baseColors.outline,
-  ink: baseColors.onBackground,
-  inkMuted: baseColors.onSurfaceVariant,
-  inkSoft: baseColors.outline,
-  text: baseColors.onBackground,
-  textPrimary: baseColors.onBackground,
-  textSecondary: baseColors.onSurfaceVariant,
-  borderSoft: withOpacity(baseColors.outlineVariant, 0.2),
-  borderSubtle: withOpacity(baseColors.outlineVariant, 0.16),
-  overlay: withOpacity(baseColors.onSurface, 0.06),
-  glass: withOpacity(baseColors.surfaceContainerLowest, 0.74),
-  glassStrong: withOpacity(baseColors.surfaceContainerLowest, 0.88),
-  glassTint: withOpacity(baseColors.secondaryContainer, 0.45),
-  focusRing: withOpacity(baseColors.primary, 0.4),
+const darkBaseColors = {
+  background: "#101418",
+  surface: "#101418",
+  surfaceContainer: "#1B2026",
+  surfaceContainerHigh: "#252B33",
+  surfaceContainerHighest: "#303741",
+  surfaceContainerLow: "#151A20",
+  surfaceContainerLowest: "#0B0F13",
+  surfaceDim: "#080B0F",
+  primary: "#9FC8FF",
+  primaryContainer: "#D1E4FF",
+  primaryFixedDim: "#5E94DC",
+  secondary: "#B8C7DD",
+  secondaryContainer: "#27384D",
+  onSecondaryContainer: "#DCE8F8",
+  tertiary: "#FFB3B6",
+  tertiaryContainer: "#8F2336",
+  tertiaryFixed: "#4E111E",
+  tertiaryFixedDim: "#7A1E30",
+  onTertiaryFixed: "#FFEDEE",
+  error: "#FFB4AB",
+  errorContainer: "#5F1514",
+  onBackground: "#F7F9FB",
+  onSurface: "#F7F9FB",
+  onSurfaceVariant: "#C8D0DA",
+  outline: "#929AA6",
+  outlineVariant: "#444C58",
+  white: "#FFFFFF",
 } as const;
 
-export const gradients = {
-  primary: [colors.primary, colors.primaryContainer] as const,
-  primaryPressed: [colors.primaryContainer, colors.primaryFixedDim] as const,
-  hero: [withOpacity(colors.secondaryContainer, 0.92), withOpacity(colors.surfaceContainerLowest, 0.98)] as const,
-  canvas: [colors.background, colors.surfaceContainerLow, colors.surfaceContainerHigh] as const,
-  emergency: [colors.tertiary, colors.error] as const,
+type BaseColors = Record<keyof typeof lightBaseColors, string>;
+
+function buildColors(baseColors: BaseColors, mode: ResolvedThemeName) {
+  const dark = mode === "dark";
+  return {
+    ...baseColors,
+    backgroundMuted: baseColors.surfaceContainer,
+    backgroundDeep: baseColors.surfaceDim,
+    backgroundStrong: baseColors.surfaceContainerHigh,
+    backgroundAccent: baseColors.secondaryContainer,
+    surfaceElevated: baseColors.surfaceContainerLowest,
+    surfaceTint: baseColors.primaryContainer,
+    surfaceSoft: baseColors.surfaceContainerLow,
+    surfacePrimary: baseColors.surfaceContainerLowest,
+    surfaceSecondary: baseColors.surfaceContainerLow,
+    surfaceAccent: baseColors.secondaryContainer,
+    surfaceCritical: baseColors.errorContainer,
+    surfaceMuted: baseColors.surfaceContainerHigh,
+    surfaceRaised: baseColors.surfaceContainerLowest,
+    surfaceQuiet: baseColors.surfaceContainerLow,
+    blueDeep: baseColors.primary,
+    blue: baseColors.primaryContainer,
+    blueSoft: baseColors.secondaryContainer,
+    brand: baseColors.primary,
+    brandSoft: baseColors.secondaryContainer,
+    brandDeep: baseColors.primary,
+    brandMuted: withOpacity(baseColors.primary, dark ? 0.7 : 0.42),
+    brandTint: withOpacity(baseColors.primary, dark ? 0.28 : 0.18),
+    brandSoftMuted: withOpacity(baseColors.secondaryContainer, dark ? 0.62 : 0.45),
+    gold: baseColors.secondary,
+    success: baseColors.onSecondaryContainer,
+    successSoft: baseColors.secondaryContainer,
+    caution: dark ? "#F4D87A" : "#7B661A",
+    cautionSoft: dark ? "#3C341A" : "#F3E9C5",
+    suspicious: baseColors.tertiary,
+    suspiciousSoft: baseColors.tertiaryFixed,
+    suspiciousMuted: withOpacity(baseColors.tertiary, dark ? 0.8 : 0.65),
+    suspiciousTint: withOpacity(baseColors.tertiary, dark ? 0.14 : 0.05),
+    danger: baseColors.error,
+    dangerSoft: baseColors.errorContainer,
+    textStrong: baseColors.onBackground,
+    textSoft: baseColors.onSurfaceVariant,
+    textMuted: baseColors.outline,
+    ink: baseColors.onBackground,
+    inkMuted: baseColors.onSurfaceVariant,
+    inkSoft: baseColors.outline,
+    text: baseColors.onBackground,
+    textPrimary: baseColors.onBackground,
+    textSecondary: baseColors.onSurfaceVariant,
+    borderSoft: withOpacity(baseColors.outlineVariant, dark ? 0.34 : 0.2),
+    borderSubtle: withOpacity(baseColors.outlineVariant, dark ? 0.26 : 0.16),
+    overlay: withOpacity(baseColors.onSurface, dark ? 0.12 : 0.06),
+    glass: withOpacity(baseColors.surfaceContainerLowest, dark ? 0.82 : 0.74),
+    glassStrong: withOpacity(baseColors.surfaceContainerLowest, dark ? 0.92 : 0.88),
+    glassTint: withOpacity(baseColors.secondaryContainer, dark ? 0.62 : 0.45),
+    focusRing: withOpacity(baseColors.primary, dark ? 0.54 : 0.4),
+  } as const;
+}
+
+export const themeColors = {
+  light: buildColors(lightBaseColors, "light"),
+  dark: buildColors(darkBaseColors, "dark"),
 } as const;
+
+export type ThemeColors = typeof themeColors.light;
+
+export function resolveThemeName(
+  preference: ThemePreference,
+  colorScheme: ColorSchemeName
+): ResolvedThemeName {
+  if (preference === "dark" || preference === "light") {
+    return preference;
+  }
+  return colorScheme === "dark" ? "dark" : "light";
+}
+
+let activeThemeColors: ThemeColors = themeColors.light;
+
+export function setActiveThemeColors(name: ResolvedThemeName) {
+  activeThemeColors = themeColors[name];
+}
+
+export const colors = new Proxy({} as ThemeColors, {
+  get(_target, prop: string | symbol) {
+    return activeThemeColors[prop as keyof ThemeColors];
+  },
+}) as ThemeColors;
+
+export function buildGradients(theme: ThemeColors) {
+  return {
+    primary: [theme.primary, theme.primaryContainer] as const,
+    primaryPressed: [theme.primaryContainer, theme.primaryFixedDim] as const,
+    hero: [withOpacity(theme.secondaryContainer, 0.92), withOpacity(theme.surfaceContainerLowest, 0.98)] as const,
+    canvas: [theme.background, theme.surfaceContainerLow, theme.surfaceContainerHigh] as const,
+    emergency: [theme.tertiary, theme.error] as const,
+  } as const;
+}
+
+export const themeGradients = {
+  light: buildGradients(themeColors.light),
+  dark: buildGradients(themeColors.dark),
+} as const;
+
+export const gradients = themeGradients.light;
 
 const numericSpacing = {
   0: 0,

@@ -3,7 +3,8 @@ import { Ionicons } from "@expo/vector-icons";
 
 import type { AlertItem } from "../domain/scan";
 import type { RiskLevel } from "../domain/risk";
-import { colors, spacing } from "../theme/tokens";
+import { spacing } from "../theme/tokens";
+import { useThemeColors } from "../theme/ThemeContext";
 import { formatTimeAgo } from "../utils/time";
 import { Surface } from "./ui/Surface";
 import { Stack, Row, Box } from "./ui/Layout";
@@ -16,29 +17,28 @@ const riskIcon: Record<RiskLevel, keyof typeof Ionicons.glyphMap> = {
   high_risk: "flame-outline",
 };
 
-const riskSurface: Record<RiskLevel, string> = {
-  low: colors.secondaryContainer,
-  caution: colors.cautionSoft,
-  suspicious: colors.tertiaryFixed,
-  high_risk: colors.errorContainer,
-};
-
-const riskAccent: Record<RiskLevel, string> = {
-  low: colors.onSecondaryContainer,
-  caution: colors.caution,
-  suspicious: colors.tertiary,
-  high_risk: colors.error,
-};
-
 type AlertCardProps = {
   alert: AlertItem;
   variant?: "lead" | "brief";
 };
 
 export function AlertCard({ alert, variant = "brief" }: AlertCardProps) {
+  const themeColors = useThemeColors();
   const lead = variant === "lead";
   const iconSize = lead ? 22 : 18;
   const containerSize = lead ? 44 : 36;
+  const riskSurface: Record<RiskLevel, string> = {
+    low: themeColors.secondaryContainer,
+    caution: themeColors.cautionSoft,
+    suspicious: themeColors.tertiaryFixed,
+    high_risk: themeColors.errorContainer,
+  };
+  const riskAccent: Record<RiskLevel, string> = {
+    low: themeColors.onSecondaryContainer,
+    caution: themeColors.caution,
+    suspicious: themeColors.tertiary,
+    high_risk: themeColors.error,
+  };
   const accent = riskAccent[alert.risk];
   const surface = riskSurface[alert.risk];
 
@@ -74,11 +74,11 @@ export function AlertCard({ alert, variant = "brief" }: AlertCardProps) {
           </Stack>
         </Row>
 
-        <Body color={colors.textSecondary}>{alert.summary}</Body>
+        <Body color={themeColors.textSecondary}>{alert.summary}</Body>
 
         <Row justify="space-between">
-          <Meta color={colors.textSoft}>{alert.source}</Meta>
-          <Meta color={colors.textSoft}>{formatTimeAgo(alert.createdAt)}</Meta>
+          <Meta color={themeColors.textSoft}>{alert.source}</Meta>
+          <Meta color={themeColors.textSoft}>{formatTimeAgo(alert.createdAt)}</Meta>
         </Row>
       </Surface>
     </Pressable>

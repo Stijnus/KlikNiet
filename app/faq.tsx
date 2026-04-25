@@ -83,6 +83,7 @@ function FaqRow({ item }: { item: FaqItem }) {
             name={open ? "chevron-up" : "chevron-down"}
             size={18}
             color={colors.textSoft}
+            style={styles.chevron}
           />
         </Row>
         {open ? (
@@ -116,6 +117,11 @@ const styles = StyleSheet.create({
   },
   question: {
     flex: 1,
+    minWidth: 0,
+  },
+  chevron: {
+    flexShrink: 0,
+    marginTop: 2,
   },
 });
 

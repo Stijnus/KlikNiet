@@ -3,6 +3,7 @@ import { Tabs } from "expo-router";
 import { StyleSheet, Text, View, Platform } from "react-native";
 
 import { colors, layout, radii, shadows, spacing, typography } from "../../src/theme/tokens";
+import { useThemeColors } from "../../src/theme/ThemeContext";
 import { t } from "../../src/i18n/index";
 
 function TabIcon({
@@ -27,20 +28,21 @@ function TabIcon({
 }
 
 export default function TabLayout() {
+  const themeColors = useThemeColors();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarShowLabel: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textSoft,
+        tabBarActiveTintColor: themeColors.primary,
+        tabBarInactiveTintColor: themeColors.textSoft,
         tabBarStyle: {
           position: "absolute",
           left: spacing.lg,
           right: spacing.lg,
           bottom: spacing.lg,
           height: 64,
-          backgroundColor: colors.glassStrong,
+          backgroundColor: themeColors.glassStrong,
           borderTopWidth: 0,
           borderRadius: radii.xxl,
           ...shadows.soft,
@@ -58,7 +60,7 @@ export default function TabLayout() {
           paddingTop: 0,
         },
         sceneStyle: {
-          backgroundColor: colors.background,
+          backgroundColor: themeColors.background,
         },
       }}
     >

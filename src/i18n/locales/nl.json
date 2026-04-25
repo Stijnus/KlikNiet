@@ -30,6 +30,7 @@
 
   "link.validate.empty": "Plak eerst een link om te controleren.",
   "link.validate.spaces": "Deze link bevat spaties en lijkt daardoor onvolledig of onjuist.",
+  "link.validate.tooLong": "Deze link is te lang om betrouwbaar op je toestel te controleren.",
   "link.validate.noDomain": "We herkennen geen volledig domein in deze link.",
   "link.validate.malformed": "Deze link kon niet veilig worden gelezen. Controleer of de URL volledig is.",
   "link.reason.http.label": "Geen beveiligde verbinding",
@@ -345,6 +346,12 @@
   "alerts.eyebrow": "Live updates",
   "alerts.title": "Recente meldingen",
   "alerts.description": "Een gecureerde feed met phishingpatronen die nu extra aandacht vragen.",
+  "alerts.loading.title": "Meldingen ophalen",
+  "alerts.loading.body": "We halen de nieuwste waarschuwingen op bij Safeonweb.",
+  "alerts.error.title": "Meldingen niet bereikbaar",
+  "alerts.error.body": "De live feed kon niet worden geladen. Controleer je verbinding en probeer opnieuw.",
+  "alerts.error.retry": "Opnieuw proberen",
+  "alerts.fallback.body": "Live meldingen zijn tijdelijk niet bereikbaar. Je ziet lokale voorbeeldmeldingen.",
   "alerts.empty.title": "Geen actieve meldingen",
   "alerts.empty.body": "Er zijn momenteel geen phishingmeldingen voor België. Geen nieuws is goed nieuws.",
 

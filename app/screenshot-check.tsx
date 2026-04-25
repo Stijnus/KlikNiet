@@ -13,9 +13,11 @@ import { Surface } from "../src/components/ui/Surface";
 import { useAppState } from "../src/state/app-state";
 import { screenshotSignalDefinitions } from "../src/services/screenshot-analysis";
 import { colors, radii, spacing } from "../src/theme/tokens";
+import { useThemeColors } from "../src/theme/ThemeContext";
 import { t } from "../src/i18n/index";
 
 function ScreenshotCheckScreen() {
+  const themeColors = useThemeColors();
   const {
     screenshotFlow,
     pickScreenshotFromLibrary,
@@ -83,8 +85,11 @@ function ScreenshotCheckScreen() {
         ) : null}
 
         {screenshotFlow.input.asset ? (
-          <Stack gap="sm" style={styles.previewBlock}>
-            <Image source={{ uri: screenshotFlow.input.asset.uri }} style={styles.preview} />
+          <Stack gap="sm" style={[styles.previewBlock, { backgroundColor: themeColors.surfaceContainerLow }]}>
+            <Image
+              source={{ uri: screenshotFlow.input.asset.uri }}
+              style={[styles.preview, { backgroundColor: themeColors.surfaceContainerHigh }]}
+            />
             <Stack gap={2}>
               <Label color={colors.textSoft}>Geselecteerd bestand</Label>
               <Body weight="600">{screenshotFlow.input.asset.fileName}</Body>
@@ -114,7 +119,12 @@ function ScreenshotCheckScreen() {
               <Pressable
                 key={signal.id}
                 onPress={() => toggleScreenshotSignal(signal.id)}
-                style={({ pressed }) => [styles.signalCard, active && styles.signalCardActive, pressed && styles.signalCardPressed]}
+                style={({ pressed }) => [
+                  styles.signalCard,
+                  { backgroundColor: themeColors.surfaceRaised },
+                  active && { backgroundColor: themeColors.secondaryContainer },
+                  pressed && styles.signalCardPressed,
+                ]}
               >
                 <Row gap="sm" align="flex-start">
                   <Ionicons

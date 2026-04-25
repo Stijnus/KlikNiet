@@ -15,10 +15,12 @@ import { Surface } from "../src/components/ui/Surface";
 import { ValidatingSkeleton } from "../src/components/ValidatingSkeleton";
 import { useAppState } from "../src/state/app-state";
 import { colors, radii, spacing } from "../src/theme/tokens";
+import { useThemeColors } from "../src/theme/ThemeContext";
 import { t } from "../src/i18n/index";
 
 function QrCheckScreen() {
   const { qrFlow, setQrInput, loadExampleQrUrl, analyzeQrFlow } = useAppState();
+  const themeColors = useThemeColors();
   const [permission, requestPermission] = useCameraPermissions();
   const [showCamera, setShowCamera] = useState(false);
   const isValidating = qrFlow.status === "validating";
@@ -56,7 +58,7 @@ function QrCheckScreen() {
       {showCamera ? (
         <Surface tone="default" variant="panel" gap="md">
           <CameraView
-            style={styles.camera}
+            style={[styles.camera, { backgroundColor: themeColors.surfaceContainerHigh }]}
             barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
             onBarcodeScanned={(scanned) => {
               setShowCamera(false);
