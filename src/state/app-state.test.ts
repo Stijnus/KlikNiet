@@ -291,6 +291,40 @@ test("email header flow: SET_EMAIL_HEADER_ERROR transitions to error", () => {
   assert.equal(state.emailHeader.error, "Parse fout");
 });
 
+test("email header flow: clearing error preserves status but clears error text", () => {
+  const raw = "From: test@example.com\nSubject: Test";
+  let state = reducer(initialState, { type: "SET_EMAIL_HEADER_RAW", value: raw });
+  state = reducer(state, { type: "SET_EMAIL_HEADER_ERROR", error: "Parse fout" });
+  assert.equal(state.emailHeader.error, "Parse fout");
+
+  state = reducer(state, { type: "SET_EMAIL_HEADER_ERROR", error: null });
+  assert.equal(state.emailHeader.error, null);
+  assert.equal(state.emailHeader.status, "error");
+});
+
+test("email header flow: new input clears previous result", () => {
+  const raw = "From: test@example.com\nSubject: Test\nAuthentication-Results: pass";
+  let state = reducer(initialState, { type: "SET_EMAIL_HEADER_RAW", value: raw });
+  state = reducer(state, { type: "SET_EMAIL_HEADER_VALIDATING" });
+  state = reducer(state, { type: "SET_EMAIL_HEADER_RESULT", result: makeResult({ kind: "email-header" }) });
+  assert.equal(state.emailHeader.status, "result");
+
+  state = reducer(state, { type: "SET_EMAIL_HEADER_RAW", value: "From: other@example.com\nSubject: Other" });
+  assert.equal(state.emailHeader.status, "ready");
+  assert.equal(state.emailHeader.result, null);
+});
+
+test("SET_EMAIL_HEADER_VALIDATING clears any previous email header error", () => {
+  const raw = "From: test@example.com\nSubject: Test";
+  let state = reducer(initialState, { type: "SET_EMAIL_HEADER_RAW", value: raw });
+  state = reducer(state, { type: "SET_EMAIL_HEADER_ERROR", error: "Parse fout" });
+  assert.equal(state.emailHeader.error, "Parse fout");
+
+  state = reducer(state, { type: "SET_EMAIL_HEADER_VALIDATING" });
+  assert.equal(state.emailHeader.error, null);
+  assert.equal(state.emailHeader.status, "validating");
+});
+
 // --- Cross-flow isolation ---
 
 test("flows are independent: setting link input does not affect phone", () => {

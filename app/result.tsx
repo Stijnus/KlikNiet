@@ -34,7 +34,7 @@ const riskIcon: Record<RiskLevel, keyof typeof Ionicons.glyphMap> = {
 };
 
 function ResultScreen() {
-  const { currentResult, linkFlow, phoneFlow, screenshotFlow, messageFlow, qrFlow } = useAppState();
+  const { currentResult, linkFlow, phoneFlow, screenshotFlow, messageFlow, qrFlow, emailHeaderFlow } = useAppState();
   const config = useConfig();
   const cardRef = useRef<any>(null);
   const [reported, setReported] = useState(false);
@@ -73,16 +73,19 @@ function ResultScreen() {
     return null;
   }
 
-  const rawInput =
-    currentResult.kind === "link"
-      ? linkFlow.input.raw
-      : currentResult.kind === "phone"
-        ? phoneFlow.input.raw
-        : currentResult.kind === "screenshot"
-          ? (screenshotFlow.input.asset?.uri ?? "")
-          : currentResult.kind === "message"
-            ? messageFlow.input.raw
-            : qrFlow.input.raw;
+  let rawInput: string;
+  switch (currentResult.kind) {
+    case "link":         rawInput = linkFlow.input.raw; break;
+    case "phone":        rawInput = phoneFlow.input.raw; break;
+    case "screenshot":   rawInput = screenshotFlow.input.asset?.uri ?? ""; break;
+    case "message":      rawInput = messageFlow.input.raw; break;
+    case "email-header": rawInput = emailHeaderFlow.input.raw; break;
+    case "qr":           rawInput = qrFlow.input.raw; break;
+    default: {
+      const _exhaustive: never = currentResult.kind;
+      rawInput = "";
+    }
+  }
 
   const RISK_LABELS: Record<string, string> = {
     low: "Laag risico",
