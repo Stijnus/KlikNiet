@@ -1,0 +1,220 @@
+{
+  "generated_at_utc": "2026-04-24T08:35:03+00:00",
+  "root": "C:\\Github\\KlikNiet",
+  "builder_version": "3.0.0",
+  "builder_features": [
+    "import_graph",
+    "query_routing",
+    "token_counts",
+    "change_hotspots",
+    "staleness"
+  ],
+  "file_count": 648,
+  "total_bytes": 173148056,
+  "top_level_folders": [
+    [
+      "android",
+      473
+    ],
+    [
+      "src",
+      57
+    ],
+    [
+      ".agents",
+      38
+    ],
+    [
+      "docs",
+      20
+    ],
+    [
+      "app",
+      18
+    ],
+    [
+      "codex",
+      18
+    ],
+    [
+      "assets",
+      5
+    ],
+    [
+      "supabase",
+      5
+    ],
+    [
+      ".claude",
+      2
+    ],
+    [
+      ".env.local",
+      1
+    ],
+    [
+      ".gitignore",
+      1
+    ],
+    [
+      ".mcp.json",
+      1
+    ],
+    [
+      "CLAUDE.md",
+      1
+    ],
+    [
+      "README.md",
+      1
+    ],
+    [
+      "app.json",
+      1
+    ],
+    [
+      "babel.config.js",
+      1
+    ],
+    [
+      "i18n.json",
+      1
+    ],
+    [
+      "i18n.lock",
+      1
+    ],
+    [
+      "package-lock.json",
+      1
+    ],
+    [
+      "package.json",
+      1
+    ],
+    [
+      "tsconfig.json",
+      1
+    ]
+  ],
+  "extension_counts": [
+    [
+      ".o",
+      161
+    ],
+    [
+      ".json",
+      90
+    ],
+    [
+      ".md",
+      68
+    ],
+    [
+      ".cmake",
+      64
+    ],
+    [
+      ".ts",
+      39
+    ],
+    [
+      ".txt",
+      37
+    ],
+    [
+      ".tsx",
+      37
+    ],
+    [
+      "[no extension]",
+      32
+    ],
+    [
+      ".bin",
+      16
+    ],
+    [
+      ".ninja",
+      16
+    ],
+    [
+      ".webp",
+      15
+    ],
+    [
+      ".png",
+      13
+    ],
+    [
+      ".cpp",
+      12
+    ],
+    [
+      ".xml",
+      9
+    ],
+    [
+      ".check_cache",
+      8
+    ],
+    [
+      ".c",
+      4
+    ],
+    [
+      ".a",
+      4
+    ],
+    [
+      ".verify_globs",
+      4
+    ],
+    [
+      ".html",
+      4
+    ],
+    [
+      ".gradle",
+      3
+    ],
+    [
+      ".properties",
+      3
+    ],
+    [
+      ".kt",
+      2
+    ],
+    [
+      ".local",
+      1
+    ],
+    [
+      ".keystore",
+      1
+    ],
+    [
+      ".pro",
+      1
+    ]
+  ],
+  "stack": {
+    "runtime": [
+      "Node.js"
+    ],
+    "frameworks": [
+      "Expo",
+      "React",
+      "React Native",
+      "TypeScript"
+    ]
+  },
+  "important_files_count": 39,
+  "entrypoints_count": 40,
+  "symbol_index_files": 54,
+  "fingerprint": "671c0a0bcb636c49bd53697ff666cdf406ee5a173041cd523b4d2fd137c09d38",
+  "supports_check_stale": true,
+  "supports_route_query": true,
+  "supports_import_graph": true
+}

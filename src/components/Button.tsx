@@ -3,7 +3,8 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 
-import { colors, gradients, radii, shadows, spacing, typography } from "../theme/tokens";
+import { radii, shadows, spacing, typography } from "../theme/tokens";
+import { useTheme } from "../theme/ThemeContext";
 
 type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 type ButtonSize = "default" | "sm";
@@ -17,33 +18,28 @@ type ButtonProps = PropsWithChildren<{
   accessibilityLabel?: string;
 }>;
 
-const textColor: Record<ButtonVariant, string> = {
-  primary: colors.white,
-  secondary: colors.primary,
-  ghost: colors.text,
-  danger: colors.white,
-};
-
 const variantStyles = StyleSheet.create({
   primary: {
     overflow: "hidden",
-    ...shadows.soft,
-  },
-  secondary: {
-    backgroundColor: colors.secondaryContainer,
-  },
-  ghost: {
-    backgroundColor: colors.surfaceRaised,
-    ...shadows.soft,
-  },
-  danger: {
-    backgroundColor: colors.tertiaryContainer,
     ...shadows.soft,
   },
 });
 
 export function Button({ children, icon, onPress, variant = "primary", size = "default", disabled = false, accessibilityLabel }: ButtonProps) {
   const isSm = size === "sm";
+  const { colors, gradients } = useTheme();
+  const textColor: Record<ButtonVariant, string> = {
+    primary: colors.white,
+    secondary: colors.primary,
+    ghost: colors.text,
+    danger: colors.white,
+  };
+  const variantBackground: Record<ButtonVariant, object> = {
+    primary: variantStyles.primary,
+    secondary: { backgroundColor: colors.secondaryContainer },
+    ghost: { backgroundColor: colors.surfaceRaised, ...shadows.soft },
+    danger: { backgroundColor: colors.tertiaryContainer, ...shadows.soft },
+  };
 
   return (
     <Pressable
@@ -81,7 +77,7 @@ export function Button({ children, icon, onPress, variant = "primary", size = "d
           );
         }
 
-        return <View style={[isSm ? styles.baseSm : styles.base, variantStyles[variant]]}>{content}</View>;
+        return <View style={[isSm ? styles.baseSm : styles.base, variantBackground[variant]]}>{content}</View>;
       }}
     </Pressable>
   );

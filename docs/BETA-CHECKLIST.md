@@ -53,6 +53,7 @@ This beta **is** about:
 - certificate pinning
 - safe-preview browser
 - full E2E suite as a beta blocker
+- AI / ML features (heuristics + Safe Browsing + VirusTotal are sufficient for beta; AI OCR for screenshot is the highest-value post-beta addition)
 
 ---
 
@@ -72,9 +73,9 @@ These are hard blockers. No beta without them.
 
 **Why**: Without this, there is no beta build to distribute.
 
-- [ ] Create `eas.json` with `development`, `preview`, and `production` profiles
-- [ ] Verify Android package name `be.klikniet.app`
-- [ ] Verify iOS bundle identifier `be.klikniet.app`
+- [x] Create `eas.json` with `development`, `preview`, and `production` profiles
+- [x] Verify Android package name `be.klikniet.app`
+- [x] Verify iOS bundle identifier `be.klikniet.app`
 - [ ] Configure Android keystore / upload key for Play Store
 - [ ] Configure iOS provisioning profiles and certificates
 - [ ] Add `expo-updates` configuration for OTA updates
@@ -127,7 +128,7 @@ These are hard blockers. No beta without them.
 
 **Why**: You need confidence that the 6 scan engines and state transitions do not break during iteration.
 
-- [ ] Expand **link analysis tests**:
+- [x] Expand **link analysis tests**:
   - IP hosts
   - punycode
   - long query strings
@@ -135,27 +136,27 @@ These are hard blockers. No beta without them.
   - suspicious TLDs
   - shortener hosts
   - impersonation cases
-- [ ] Expand **phone analysis tests**:
+- [x] Expand **phone analysis tests**:
   - Belgian premium numbers
   - all country code paths
   - repeated digits
   - invalid lengths
   - borderline cases
-- [ ] Add **message analysis tests**:
+- [x] Add **message analysis tests**:
   - urgency keywords
   - credential keywords
   - payment keywords
   - brand detection
   - embedded link extraction
   - neutral message case
-- [ ] Add **QR analysis tests**:
+- [x] Add **QR analysis tests**:
   - URL
   - WiFi
   - vCard
   - plain text
   - malformed content
   - implicit protocol handling
-- [ ] Add **email header analysis tests**:
+- [x] Add **email header analysis tests**:
   - SPF pass / fail / softfail
   - DKIM pass / fail
   - DMARC pass / fail
@@ -166,23 +167,23 @@ These are hard blockers. No beta without them.
   - all 7 signals
   - stacked severity combinations
   - low-signal case
-- [ ] Add **reducer / app-state tests**:
+- [x] Add **reducer / app-state tests**:
   - all action types
   - state transitions
   - status machine integrity
   - error paths
   - reset behavior
-- [ ] Expand **i18n tests**:
+- [x] Expand **i18n tests**:
   - missing key fallback
   - all 4 locale files load
   - interpolation with missing vars
   - locale switching
-- [ ] Add **reason builder tests** for backend enrichment thresholds:
+- [x] Add **reason builder tests** for backend enrichment thresholds:
   - domain age
   - safe browsing response mapping
   - VirusTotal score mapping
   - Tellows score mapping
-- [ ] Update `package.json` test script to run all tests consistently
+- [x] Update `package.json` test script to run all tests consistently
 
 **Estimated effort**: 2-3 days
 **Done when**: `npm test` runs a meaningful suite across the major engines and state logic with zero failures.
@@ -193,28 +194,28 @@ These are hard blockers. No beta without them.
 
 **Why**: Real users will send malformed, oversized, spammy, and unexpected inputs.
 
-- [ ] Add input validation to all 5 edge functions
-- [ ] Reject empty payloads
-- [ ] Reject malformed payloads
-- [ ] Reject oversized payloads
-- [ ] Add explicit payload size limits where appropriate
+- [x] Add input validation to all 5 edge functions
+- [x] Reject empty payloads
+- [x] Reject malformed payloads
+- [x] Reject oversized payloads
+- [x] Add explicit payload size limits where appropriate
 - [ ] Add timeouts to all outbound requests using `AbortController`
 - [ ] Verify timeout behavior is consistent across all functions
-- [ ] Add rate limiting per IP and/or per device/install ID where possible
+- [x] Add rate limiting per IP and/or per device/install ID where possible
 - [ ] Add abuse protection for report submission endpoint
-- [ ] Add structured JSON logging for each function invocation
-- [ ] Add structured logging for external provider failures
+- [x] Add structured JSON logging for each function invocation
+- [x] Add structured logging for external provider failures
 - [ ] Verify staging and production environments use separate provider keys
-- [ ] Audit fallback handling for all repository/service fetch paths
-- [ ] Ensure every failure returns a safe degraded response
-- [ ] Audit Supabase RLS:
+- [x] Audit fallback handling for all repository/service fetch paths
+- [x] Ensure every failure returns a safe degraded response
+- [x] Audit Supabase RLS:
   - `alerts`: read-only where intended
   - `config`: read-only where intended
   - `reports`: insert-only where intended
   - `push_tokens`: tightly controlled write path
   - `analytics`: tightly controlled write path
-- [ ] Return structured `400` responses for invalid input
-- [ ] Return safe, non-leaky `500` responses for internal failures
+- [x] Return structured `400` responses for invalid input
+- [x] Return safe, non-leaky `500` responses for internal failures
 - [ ] Stress test with repeated requests and malformed inputs
 
 **Estimated effort**: 1-2 days
@@ -226,20 +227,20 @@ These are hard blockers. No beta without them.
 
 **Why**: If a backend enrichment breaks during beta, you need to disable it without shipping a new build.
 
-- [ ] Extend config storage with feature flags:
+- [x] Extend config storage with feature flags:
   - `enable_safe_browsing`
   - `enable_virustotal`
   - `enable_tellows`
   - `enable_domain_age`
   - `enable_push_alerts`
   - `enable_share_in` if applicable
-- [ ] Add optional `maintenance_message`
-- [ ] Load config on app startup
-- [ ] Cache config locally with safe defaults
-- [ ] Pass flags into relevant scan flows
-- [ ] Skip disabled enrichments gracefully
-- [ ] Show unavailable/degraded state clearly in UI when a service is disabled
-- [ ] Verify app still functions if config fetch fails
+- [x] Add optional `maintenance_message`
+- [x] Load config on app startup
+- [x] Cache config locally with safe defaults
+- [x] Pass flags into relevant scan flows
+- [x] Skip disabled enrichments gracefully
+- [x] Show unavailable/degraded state clearly in UI when a service is disabled
+- [x] Verify app still functions if config fetch fails
 - [ ] Test live toggling:
   - disable VirusTotal
   - disable Tellows
@@ -265,7 +266,7 @@ These are hard blockers. No beta without them.
 - [ ] Audit result summaries for uncertainty and honesty
 - [ ] Audit recommended actions so they stay practical and non-absolute
 - [ ] Ensure low-risk results never imply guaranteed safety
-- [ ] Add persistent disclaimer on result screen:
+- [x] Add persistent disclaimer on result screen:
   - "KlikNiet biedt geen garantie. Neem bij twijfel rechtstreeks contact op met de officiële organisatie via haar officiële website of telefoonnummer."
 - [ ] Review all four language files for tone consistency
 - [ ] Review onboarding / FAQ / alerts copy for same cautious tone
@@ -288,7 +289,7 @@ These are hard blockers. No beta without them.
 - [ ] Test dynamic text scaling at maximum size
 - [ ] Fix clipped or overlapping text
 - [ ] Check contrast for WCAG AA targets
-- [ ] Respect reduced motion preferences where applicable
+- [x] Respect reduced motion preferences where applicable
 - [ ] Run VoiceOver smoke test on iPhone
 - [ ] Run TalkBack smoke test on Android
 - [ ] Confirm all 6 scan flows can be completed without getting stuck
@@ -398,11 +399,11 @@ These are high-value improvements, but the first closed beta can still proceed w
 
 **Why**: Makes QR scanning feel complete and removes manual friction.
 
-- [ ] Add live QR scanner using camera
-- [ ] Parse scanned content into existing QR pipeline
-- [ ] Reuse existing permission handling pattern
-- [ ] Keep manual input as fallback
-- [ ] Test common QR content types:
+- [x] Add live QR scanner using camera
+- [x] Parse scanned content into existing QR pipeline
+- [x] Reuse existing permission handling pattern
+- [x] Keep manual input as fallback
+- [x] Test common QR content types:
   - URL
   - WiFi
   - vCard
@@ -419,11 +420,11 @@ These are high-value improvements, but the first closed beta can still proceed w
 **Why**: One of the highest-value UX upgrades, but also a higher-risk integration item.
 
 - [ ] iOS share extension accepts URL and text
-- [ ] Android share target accepts `text/plain` and `text/uri-list`
-- [ ] Route shared URLs into link check
+- [x] Android share target accepts `text/plain` and `text/uri-list`
+- [x] Route shared URLs into link check
 - [ ] Route shared text into message check
-- [ ] Handle cold-start launch from share
-- [ ] Handle app-open while already running
+- [x] Handle cold-start launch from share
+- [x] Handle app-open while already running
 - [ ] Test from WhatsApp, SMS, email, browser
 
 **Estimated effort**: 2-3 days
@@ -504,6 +505,8 @@ These are valuable, but intentionally postponed.
 | Dark mode | Deferred by current design direction |
 | Advanced history filters | Not necessary for first beta |
 | Cross-device restore | Requires cloud identity model |
+| AI screenshot OCR | Highest-value AI addition: a vision model call (Claude/GPT-4V) could replace the manual screenshot checklist with automated text extraction + existing message/link analysis pipeline. No AI is needed for beta — Safe Browsing + VirusTotal + heuristics cover the core flows. Queue for v1.1. |
+| AI message analysis | Current keyword heuristics are sufficient for beta. An LLM could catch more nuanced manipulation across languages post-beta. |
 
 ---
 

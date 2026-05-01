@@ -3,6 +3,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { colors, layout, spacing, typography } from "../theme/tokens";
+import { useThemeColors } from "../theme/ThemeContext";
 
 type ScreenProps = PropsWithChildren<{
   eyebrow?: string;
@@ -22,14 +23,15 @@ export function Screen({
   children,
   scrollable = true,
 }: ScreenProps) {
+  const themeColors = useThemeColors();
   const content = (
     <View style={styles.inner}>
       {topSlot}
       <View style={styles.headerRow}>
         <View style={styles.headerCopy}>
-          {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
-          <Text style={styles.title}>{title}</Text>
-          {description ? <Text style={styles.description}>{description}</Text> : null}
+          {eyebrow ? <Text style={[styles.eyebrow, { color: themeColors.secondary }]}>{eyebrow}</Text> : null}
+          <Text style={[styles.title, { color: themeColors.text }]}>{title}</Text>
+          {description ? <Text style={[styles.description, { color: themeColors.textMuted }]}>{description}</Text> : null}
         </View>
         {headerRight ? <View style={styles.headerRight}>{headerRight}</View> : null}
       </View>
@@ -38,7 +40,7 @@ export function Screen({
   );
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: themeColors.background }]} edges={["top", "left", "right"]}>
       {scrollable ? (
         <ScrollView
           style={styles.scrollView}

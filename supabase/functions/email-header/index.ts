@@ -1,4 +1,15 @@
+import {
+  createRequestId,
+  log,
+  validateStringField,
+  jsonResponse,
+  errorResponse,
+  checkRateLimit,
+} from "../_shared/hardening.ts";
+
 Deno.serve(async (req) => {
+  const requestId = createRequestId();
+
   if (req.method === "OPTIONS") {
     return new Response(null, {
       headers: {
@@ -15,25 +26,30 @@ Deno.serve(async (req) => {
   };
 
   const unavailable = {
-    spf: null,
-    dkim: null,
-    dmarc: null,
-    fromDomain: null,
-    replyToDomain: null,
-    returnPathDomain: null,
-    receivedCountries: [],
-    xMailer: null,
+    spf: null, dkim: null, dmarc: null,
+    fromDomain: null, replyToDomain: null, returnPathDomain: null,
+    receivedCountries: [], xMailer: null,
     error: "email_header_unavailable",
   };
 
-  try {
-    const { headers: rawHeaders } = await req.json();
+  const rate = checkRateLimit("email-header", 30, 60_000);
+  if (!rate.allowed) {
+    log("warn", "email-header rate limited", { requestId });
+    return errorResponse("rate_limited", 429, `Retry after ${rate.retryAfterSec}s`);
+  }
 
-    if (!rawHeaders || typeof rawHeaders !== "string") {
-      return new Response(JSON.stringify(unavailable), { headers: corsHeaders });
+  try {
+    const body = await req.json();
+    const validated = validateStringField(body, "headers", 50000);
+
+    if (!validated.ok) {
+      log("warn", "email-header invalid input", { requestId, error: validated.error });
+      return errorResponse(validated.error, validated.status);
     }
 
-    // --- Parse Authentication-Results ---
+    const rawHeaders = validated.value;
+
+    // Parse Authentication-Results
     const authResultsMatch = rawHeaders.match(/Authentication-Results:[^\n]*(?:\n[ \t][^\n]*)*/i);
     const authBlock = authResultsMatch ? authResultsMatch[0] : "";
 
@@ -58,7 +74,6 @@ Deno.serve(async (req) => {
     const dkim: DkimValue = VALID_DKIM.includes(dkimRaw as DkimValue) ? (dkimRaw as DkimValue) : null;
     const dmarc: DmarcValue = VALID_DMARC.includes(dmarcRaw as DmarcValue) ? (dmarcRaw as DmarcValue) : null;
 
-    // --- Extract domain from email address ---
     function extractDomain(headerName: string): string | null {
       const lineMatch = rawHeaders.match(new RegExp(`^${headerName}:(.*)$`, "im"));
       if (!lineMatch) return null;
@@ -74,7 +89,7 @@ Deno.serve(async (req) => {
     const replyToDomain = extractDomain("Reply-To");
     const returnPathDomain = extractDomain("Return-Path");
 
-    // --- Extract IPs from last 3 Received: headers ---
+    // Extract IPs from last 3 Received: headers
     const receivedRe = /^Received:(.*)$/gim;
     const receivedLines: string[] = [];
     let m: RegExpExecArray | null;
@@ -91,7 +106,6 @@ Deno.serve(async (req) => {
       }
     }
 
-    // --- Geo-lookup via ip-api.com/batch ---
     let receivedCountries: string[] = [];
     if (ips.length > 0) {
       const controller = new AbortController();
@@ -112,29 +126,21 @@ Deno.serve(async (req) => {
         }
       } catch {
         clearTimeout(timeout);
-        // geo-lookup failure is non-fatal
       }
     }
 
-    // --- X-Mailer ---
     const xMailerMatch = rawHeaders.match(/^X-Mailer:(.*)$/im);
     const xMailer = xMailerMatch ? xMailerMatch[1].trim() : null;
 
-    return new Response(
-      JSON.stringify({
-        spf,
-        dkim,
-        dmarc,
-        fromDomain,
-        replyToDomain,
-        returnPathDomain,
-        receivedCountries,
-        xMailer,
-        error: null,
-      }),
-      { headers: corsHeaders },
-    );
-  } catch {
-    return new Response(JSON.stringify(unavailable), { headers: corsHeaders });
+    log("info", "email-header complete", { requestId, spf, dkim, dmarc, fromDomain });
+    return jsonResponse({
+      spf, dkim, dmarc,
+      fromDomain, replyToDomain, returnPathDomain,
+      receivedCountries, xMailer,
+      error: null,
+    }, 200);
+  } catch (e) {
+    log("error", "email-header internal error", { requestId, error: String(e) });
+    return jsonResponse(unavailable, 200);
   }
 });

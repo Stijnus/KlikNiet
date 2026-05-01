@@ -1,4 +1,15 @@
+import {
+  createRequestId,
+  log,
+  validateStringField,
+  jsonResponse,
+  errorResponse,
+  checkRateLimit,
+} from "../_shared/hardening.ts";
+
 Deno.serve(async (req) => {
+  const requestId = createRequestId();
+
   if (req.method === "OPTIONS") {
     return new Response(null, {
       headers: {
@@ -14,23 +25,28 @@ Deno.serve(async (req) => {
     "Content-Type": "application/json",
   };
 
-  try {
-    const { url } = await req.json();
+  const rate = checkRateLimit("safe-browsing", 60, 60_000);
+  if (!rate.allowed) {
+    log("warn", "safe-browsing rate limited", { requestId });
+    return errorResponse("rate_limited", 429, `Retry after ${rate.retryAfterSec}s`);
+  }
 
-    if (!url || typeof url !== "string") {
-      return new Response(
-        JSON.stringify({ threats: [], error: "invalid_url" }),
-        { headers: corsHeaders },
-      );
+  try {
+    const body = await req.json();
+    const validated = validateStringField(body, "url", 2048);
+
+    if (!validated.ok) {
+      log("warn", "safe-browsing invalid input", { requestId, error: validated.error });
+      return errorResponse(validated.error, validated.status);
     }
 
     const apiKey = Deno.env.get("GOOGLE_SAFE_BROWSING_API_KEY");
     if (!apiKey) {
-      return new Response(
-        JSON.stringify({ threats: [], error: "safe_browsing_unavailable" }),
-        { headers: corsHeaders },
-      );
+      log("error", "safe-browsing missing API key", { requestId });
+      return jsonResponse({ threats: [], error: "safe_browsing_unavailable" }, 200);
     }
+
+    log("info", "safe-browsing checking URL", { requestId });
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 5000);
@@ -49,29 +65,24 @@ Deno.serve(async (req) => {
               threatTypes: ["MALWARE", "SOCIAL_ENGINEERING", "UNWANTED_SOFTWARE"],
               platformTypes: ["ANY_PLATFORM"],
               threatEntryTypes: ["URL"],
-              threatEntries: [{ url }],
+              threatEntries: [{ url: validated.value }],
             },
           }),
         },
       );
-    } catch {
+    } catch (e) {
       clearTimeout(timeout);
-      return new Response(
-        JSON.stringify({ threats: [], error: "safe_browsing_unavailable" }),
-        { headers: corsHeaders },
-      );
+      log("error", "safe-browsing fetch failed", { requestId, error: String(e) });
+      return jsonResponse({ threats: [], error: "safe_browsing_unavailable" }, 200);
     }
     clearTimeout(timeout);
 
     if (!response.ok) {
-      return new Response(
-        JSON.stringify({ threats: [], error: "safe_browsing_unavailable" }),
-        { headers: corsHeaders },
-      );
+      log("warn", "safe-browsing API non-ok", { requestId, status: response.status });
+      return jsonResponse({ threats: [], error: "safe_browsing_unavailable" }, 200);
     }
 
     const data = await response.json();
-
     const threats: string[] = [];
     if (data.matches && Array.isArray(data.matches)) {
       for (const match of data.matches) {
@@ -81,14 +92,10 @@ Deno.serve(async (req) => {
       }
     }
 
-    return new Response(
-      JSON.stringify({ threats, error: null }),
-      { headers: corsHeaders },
-    );
-  } catch {
-    return new Response(
-      JSON.stringify({ threats: [], error: "safe_browsing_unavailable" }),
-      { headers: corsHeaders },
-    );
+    log("info", "safe-browsing complete", { requestId, threatCount: threats.length });
+    return jsonResponse({ threats, error: null }, 200);
+  } catch (e) {
+    log("error", "safe-browsing internal error", { requestId, error: String(e) });
+    return jsonResponse({ threats: [], error: "safe_browsing_unavailable" }, 200);
   }
 });

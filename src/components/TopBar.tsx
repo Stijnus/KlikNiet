@@ -2,6 +2,7 @@ import { StyleSheet, Text, View, Pressable } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
 import { colors, radii, spacing, typography } from "../theme/tokens";
+import { useThemeColors } from "../theme/ThemeContext";
 
 type TopBarProps = {
   onBack?: () => void;
@@ -11,6 +12,7 @@ type TopBarProps = {
 };
 
 export function TopBar({ onBack, onProfile, onNotifications, unreadCount = 0 }: TopBarProps) {
+  const themeColors = useThemeColors();
   return (
     <View style={styles.container}>
       <View style={styles.side}>
@@ -21,25 +23,25 @@ export function TopBar({ onBack, onProfile, onNotifications, unreadCount = 0 }: 
             accessibilityRole="button"
             accessibilityLabel="Terug"
           >
-            <Ionicons name="chevron-back" size={20} color={colors.primary} />
+            <Ionicons name="chevron-back" size={20} color={themeColors.primary} />
           </Pressable>
         ) : onProfile ? (
           <Pressable
             onPress={onProfile}
-            style={styles.avatar}
+            style={[styles.avatar, { backgroundColor: themeColors.surfaceContainerHighest }]}
             accessibilityRole="button"
             accessibilityLabel="Naar instellingen"
           >
-            <Ionicons name="person" size={14} color={colors.primary} />
+            <Ionicons name="person" size={14} color={themeColors.primary} />
           </Pressable>
         ) : (
-          <View style={styles.avatar}>
-            <Ionicons name="person" size={14} color={colors.primary} />
+          <View style={[styles.avatar, { backgroundColor: themeColors.surfaceContainerHighest }]}>
+            <Ionicons name="person" size={14} color={themeColors.primary} />
           </View>
         )}
       </View>
       <View style={styles.center}>
-        <Text style={styles.brand}>KlikNiet</Text>
+        <Text style={[styles.brand, { color: themeColors.primary }]}>KlikNiet</Text>
       </View>
       {onNotifications ? (
         <Pressable
@@ -48,18 +50,18 @@ export function TopBar({ onBack, onProfile, onNotifications, unreadCount = 0 }: 
           accessibilityRole="button"
           accessibilityLabel={unreadCount > 0 ? `${unreadCount} ongelezen meldingen` : "Meldingen"}
         >
-          <Ionicons name="notifications" size={16} color={colors.primary} />
-          {unreadCount > 0 ? <View style={styles.dot} /> : null}
+          <Ionicons name="notifications" size={16} color={themeColors.primary} />
+          {unreadCount > 0 ? <View style={[styles.dot, { backgroundColor: themeColors.tertiary }]} /> : null}
         </Pressable>
       ) : (
         <View style={styles.sideRight}>
           <Ionicons
             name="notifications"
             size={16}
-            color={colors.primary}
+            color={themeColors.primary}
             accessibilityLabel={unreadCount > 0 ? `${unreadCount} ongelezen meldingen` : "Meldingen"}
           />
-          {unreadCount > 0 ? <View style={styles.dot} /> : null}
+          {unreadCount > 0 ? <View style={[styles.dot, { backgroundColor: themeColors.tertiary }]} /> : null}
         </View>
       )}
     </View>

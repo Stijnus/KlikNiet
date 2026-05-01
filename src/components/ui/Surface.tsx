@@ -1,7 +1,8 @@
 import React from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { colors, gradients, radii, shadows, spacing } from "../../theme/tokens";
+import { radii, shadows, spacing } from "../../theme/tokens";
+import { useTheme } from "../../theme/ThemeContext";
 import { Box } from "./Layout";
 
 export type SurfaceTone = "default" | "muted" | "accent" | "critical" | "glass" | "tint";
@@ -21,6 +22,13 @@ interface SurfaceProps {
   children?: React.ReactNode;
 }
 
+export function resolveSurfaceSpacing(value?: keyof typeof spacing | number) {
+  if (typeof value === "string" && value in spacing) {
+    return spacing[value];
+  }
+  return value;
+}
+
 export const Surface: React.FC<SurfaceProps> = ({
   children,
   tone = "default",
@@ -29,14 +37,25 @@ export const Surface: React.FC<SurfaceProps> = ({
   gap,
   style,
 }) => {
+  const { colors, gradients } = useTheme();
   const gradientTone = (tone === "accent" || tone === "tint") && (variant === "hero" || variant === "editorial");
+  const contentStyle = gap === undefined ? styles.content : [styles.content, { gap: resolveSurfaceSpacing(gap) }];
+  const toneStyle = {
+    backgroundColor: {
+      default: colors.surfaceRaised,
+      muted: colors.surfaceMuted,
+      accent: colors.surfaceAccent,
+      critical: colors.surfaceCritical,
+      glass: colors.glass,
+      tint: colors.glassTint,
+    }[tone],
+  };
 
   return (
     <Box
-      style={[styles.base, variantStyles[variant], toneStyles[tone], style]}
+      style={[styles.base, variantStyles[variant], toneStyle, style]}
       padding={padding ?? variantPaddings[variant].padding}
       paddingBottom={variantPaddings[variant].paddingBottom}
-      gap={gap}
     >
       {gradientTone ? (
         <LinearGradient
@@ -46,31 +65,10 @@ export const Surface: React.FC<SurfaceProps> = ({
           style={styles.gradientFill}
         />
       ) : null}
-      <View style={styles.content}>{children}</View>
+      <View style={contentStyle}>{children}</View>
     </Box>
   );
 };
-
-const toneStyles = StyleSheet.create({
-  default: {
-    backgroundColor: colors.surfaceRaised,
-  },
-  muted: {
-    backgroundColor: colors.surfaceMuted,
-  },
-  accent: {
-    backgroundColor: colors.surfaceAccent,
-  },
-  critical: {
-    backgroundColor: colors.surfaceCritical,
-  },
-  glass: {
-    backgroundColor: colors.glass,
-  },
-  tint: {
-    backgroundColor: colors.glassTint,
-  },
-});
 
 const variantPaddings: Record<SurfaceVariant, { padding: number | keyof typeof spacing; paddingBottom?: number | keyof typeof spacing }> = {
   panel: { padding: "sm", paddingBottom: "md" },

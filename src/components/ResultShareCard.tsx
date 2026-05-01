@@ -3,6 +3,7 @@ import { Ionicons } from "@expo/vector-icons";
 
 import type { ScanResult } from "../domain/scan";
 import { colors, radii, spacing } from "../theme/tokens";
+import { useThemeColors } from "../theme/ThemeContext";
 import { RiskBadge } from "./RiskBadge";
 import { Body, Headline, Meta } from "./ui/Typography";
 import { Stack, Row } from "./ui/Layout";
@@ -21,22 +22,25 @@ const KIND_LABELS: Record<ScanResult["kind"], string> = {
 };
 
 export function ResultShareCard({ result }: Props) {
+  const themeColors = useThemeColors();
   return (
-    <View style={styles.card} collapsable={false}>
+    <View style={[styles.card, { backgroundColor: themeColors.surfaceRaised }]} collapsable={false}>
       <Row justify="space-between" align="center" style={styles.header}>
-        <Row gap="xs" align="center">
-          <Ionicons name="shield-checkmark" size={16} color={colors.primary} />
-          <Meta color={colors.primary}>KlikNiet</Meta>
+        <Row gap="xs" align="center" style={styles.brandGroup}>
+          <Ionicons name="shield-checkmark" size={16} color={themeColors.primary} />
+          <Meta color={themeColors.primary}>KlikNiet</Meta>
         </Row>
-        <Meta color={colors.textSoft}>{KIND_LABELS[result.kind]}</Meta>
+        <Meta color={themeColors.textSoft} align="right" style={styles.kindLabel}>
+          {KIND_LABELS[result.kind]}
+        </Meta>
       </Row>
       <Stack gap="sm" style={styles.body}>
         <RiskBadge risk={result.risk} />
         <Headline>{result.headline}</Headline>
-        <Body color={colors.textSecondary}>{result.summary}</Body>
+        <Body color={themeColors.textSecondary}>{result.summary}</Body>
       </Stack>
-      <Meta color={colors.textMuted} style={styles.footer}>
-        klikniet.be — Bescherm jezelf tegen phishing
+      <Meta color={themeColors.textMuted} style={styles.footer}>
+        klikniet.be - Bescherm jezelf tegen phishing
       </Meta>
     </View>
   );
@@ -51,11 +55,16 @@ const styles = StyleSheet.create({
     width: 340,
   },
   header: {
-    // row layout
+    gap: spacing.sm,
   },
-  body: {
-    // stack layout
+  brandGroup: {
+    flexShrink: 0,
   },
+  kindLabel: {
+    flex: 1,
+    minWidth: 0,
+  },
+  body: {},
   footer: {
     marginTop: spacing.xs,
   },

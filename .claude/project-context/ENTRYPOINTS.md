@@ -1,0 +1,44 @@
+# Likely Entrypoints and Key Config
+
+These are probable runtime starts, route surfaces, or configuration anchors.
+
+- `src/i18n/index.ts`
+- `android/app/.cxx/Debug/6f5u5h40/arm64-v8a/CMakeFiles/_CMakeLTOTest-CXX/src/main.cpp`
+- `android/app/.cxx/Debug/6f5u5h40/armeabi-v7a/CMakeFiles/_CMakeLTOTest-CXX/src/main.cpp`
+- `android/app/.cxx/Debug/6f5u5h40/x86/CMakeFiles/_CMakeLTOTest-CXX/src/main.cpp`
+- `android/app/.cxx/Debug/6f5u5h40/x86_64/CMakeFiles/_CMakeLTOTest-CXX/src/main.cpp`
+- `app.json`
+- `app/(tabs)/index.tsx`
+- `supabase/functions/domain-age/index.ts`
+- `supabase/functions/email-header/index.ts`
+- `supabase/functions/safe-browsing/index.ts`
+- `supabase/functions/tellows-lookup/index.ts`
+- `supabase/functions/virus-total/index.ts`
+- `package.json`
+- `src/providers/AppProviders.tsx`
+- `src/services/domain-age.ts`
+- `src/state/app-state.tsx`
+- `.agents/skills/supabase-postgres-best-practices/references/advanced-jsonb-indexing.md`
+- `.agents/skills/supabase-postgres-best-practices/references/query-composite-indexes.md`
+- `.agents/skills/supabase-postgres-best-practices/references/query-covering-indexes.md`
+- `.agents/skills/supabase-postgres-best-practices/references/query-index-types.md`
+- `.agents/skills/supabase-postgres-best-practices/references/query-missing-indexes.md`
+- `.agents/skills/supabase-postgres-best-practices/references/query-partial-indexes.md`
+- `.agents/skills/supabase-postgres-best-practices/references/schema-foreign-key-indexes.md`
+- `android/app/.cxx/Debug/6f5u5h40/arm64-v8a/.cmake/api/v1/reply/index-2026-03-28T23-49-06-0570.json`
+- `android/app/.cxx/Debug/6f5u5h40/arm64-v8a/.cmake/api/v1/reply/target-appmodules-Debug-64aab3509be1f2056ae0.json`
+- `android/app/.cxx/Debug/6f5u5h40/arm64-v8a/CMakeFiles/_CMakeLTOTest-CXX/bin/CMakeFiles/boo.dir/main.cpp.o`
+- `android/app/.cxx/Debug/6f5u5h40/arm64-v8a/build_file_index.txt`
+- `android/app/.cxx/Debug/6f5u5h40/arm64-v8a/symbol_folder_index.txt`
+- `android/app/.cxx/Debug/6f5u5h40/armeabi-v7a/.cmake/api/v1/reply/index-2026-03-28T23-48-08-0501.json`
+- `android/app/.cxx/Debug/6f5u5h40/armeabi-v7a/.cmake/api/v1/reply/target-appmodules-Debug-b7dbb6c9ba36f960c45d.json`
+- `android/app/.cxx/Debug/6f5u5h40/armeabi-v7a/CMakeFiles/_CMakeLTOTest-CXX/bin/CMakeFiles/boo.dir/main.cpp.o`
+- `android/app/.cxx/Debug/6f5u5h40/armeabi-v7a/build_file_index.txt`
+- `android/app/.cxx/Debug/6f5u5h40/armeabi-v7a/symbol_folder_index.txt`
+- `android/app/.cxx/Debug/6f5u5h40/x86/.cmake/api/v1/reply/index-2026-03-28T23-48-29-0259.json`
+- `android/app/.cxx/Debug/6f5u5h40/x86/.cmake/api/v1/reply/target-appmodules-Debug-b231a24939a733cc29cd.json`
+- `android/app/.cxx/Debug/6f5u5h40/x86/CMakeFiles/_CMakeLTOTest-CXX/bin/CMakeFiles/boo.dir/main.cpp.o`
+- `android/app/.cxx/Debug/6f5u5h40/x86/build_file_index.txt`
+- `android/app/.cxx/Debug/6f5u5h40/x86/symbol_folder_index.txt`
+- `android/app/.cxx/Debug/6f5u5h40/x86_64/.cmake/api/v1/reply/index-2026-03-28T23-49-07-0353.json`
+- `android/app/.cxx/Debug/6f5u5h40/x86_64/.cmake/api/v1/reply/target-appmodules-Debug-66253f7166d2da149d00.json`

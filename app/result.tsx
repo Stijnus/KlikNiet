@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Share, Pressable, StyleSheet } from "react-native";
+import { Share, Pressable, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
@@ -19,6 +19,7 @@ import { submitReport } from "../src/repositories/remote/reports";
 import { useAppState } from "../src/state/app-state";
 import { useConfig } from "../src/state/ConfigContext";
 import { colors } from "../src/theme/tokens";
+import { useThemeColors } from "../src/theme/ThemeContext";
 import { t } from "../src/i18n/index";
 import { Box, Row, Stack } from "../src/components/ui/Layout";
 import { Body, Headline, Meta, Title } from "../src/components/ui/Typography";
@@ -32,25 +33,12 @@ const riskIcon: Record<RiskLevel, keyof typeof Ionicons.glyphMap> = {
   high_risk: "flame-outline",
 };
 
-const riskSurface: Record<RiskLevel, string> = {
-  low: colors.secondaryContainer,
-  caution: colors.cautionSoft,
-  suspicious: colors.tertiaryFixed,
-  high_risk: colors.errorContainer,
-};
-
-const riskAccent: Record<RiskLevel, string> = {
-  low: colors.onSecondaryContainer,
-  caution: colors.caution,
-  suspicious: colors.tertiary,
-  high_risk: colors.error,
-};
-
 function ResultScreen() {
-  const { currentResult, linkFlow, phoneFlow, screenshotFlow, messageFlow, qrFlow } = useAppState();
+  const { currentResult, linkFlow, phoneFlow, screenshotFlow, messageFlow, qrFlow, emailHeaderFlow } = useAppState();
   const config = useConfig();
   const cardRef = useRef<any>(null);
   const [reported, setReported] = useState(false);
+  const themeColors = useThemeColors();
 
   const handleShareCard = async () => {
     if (!cardRef.current) return;
@@ -85,16 +73,19 @@ function ResultScreen() {
     return null;
   }
 
-  const rawInput =
-    currentResult.kind === "link"
-      ? linkFlow.input.raw
-      : currentResult.kind === "phone"
-        ? phoneFlow.input.raw
-        : currentResult.kind === "screenshot"
-          ? (screenshotFlow.input.asset?.uri ?? "")
-          : currentResult.kind === "message"
-            ? messageFlow.input.raw
-            : qrFlow.input.raw;
+  let rawInput: string;
+  switch (currentResult.kind) {
+    case "link":         rawInput = linkFlow.input.raw; break;
+    case "phone":        rawInput = phoneFlow.input.raw; break;
+    case "screenshot":   rawInput = screenshotFlow.input.asset?.uri ?? ""; break;
+    case "message":      rawInput = messageFlow.input.raw; break;
+    case "email-header": rawInput = emailHeaderFlow.input.raw; break;
+    case "qr":           rawInput = qrFlow.input.raw; break;
+    default: {
+      const _exhaustive: never = currentResult.kind;
+      rawInput = "";
+    }
+  }
 
   const RISK_LABELS: Record<string, string> = {
     low: "Laag risico",
@@ -119,6 +110,18 @@ function ResultScreen() {
 
   const emergencyActions = getEmergencyActions(currentResult.risk, currentResult.kind, config);
   const requiresEmergency = currentResult.risk === "high_risk" || currentResult.risk === "suspicious";
+  const riskSurface: Record<RiskLevel, string> = {
+    low: themeColors.secondaryContainer,
+    caution: themeColors.cautionSoft,
+    suspicious: themeColors.tertiaryFixed,
+    high_risk: themeColors.errorContainer,
+  };
+  const riskAccent: Record<RiskLevel, string> = {
+    low: themeColors.onSecondaryContainer,
+    caution: themeColors.caution,
+    suspicious: themeColors.tertiary,
+    high_risk: themeColors.error,
+  };
 
   return (
     <Screen
@@ -153,7 +156,9 @@ function ResultScreen() {
           >
             <Ionicons name={riskIcon[currentResult.risk]} size={28} color={riskAccent[currentResult.risk]} />
           </Box>
-          <RiskBadge risk={currentResult.risk} />
+          <View style={styles.heroBadge}>
+            <RiskBadge risk={currentResult.risk} />
+          </View>
         </Row>
         <Stack gap="xs">
           <Meta color={riskAccent[currentResult.risk]}>
@@ -202,16 +207,16 @@ function ResultScreen() {
         </Row>
         <Stack gap="xs">
           {currentResult.evidence.map((item) => (
-            <Row key={`${item.label}-${item.value}`} justify="space-between" align="flex-start">
-              <Meta color={colors.textSoft} style={{ flex: 1 }}>{item.label}</Meta>
+            <Stack key={`${item.label}-${item.value}`} gap={2} style={styles.evidenceItem}>
+              <Meta color={colors.textSoft}>{item.label}</Meta>
               <Body
                 color={item.highlighted ? colors.error : colors.text}
                 weight={item.highlighted ? "600" : undefined}
-                style={{ flex: 1, textAlign: "right" }}
+                style={styles.evidenceValue}
               >
                 {item.value}
               </Body>
-            </Row>
+            </Stack>
           ))}
         </Stack>
       </Surface>
@@ -277,6 +282,10 @@ function ResultScreen() {
         </Button>
       </Stack>
 
+      <Meta color={colors.textMuted} align="center" style={{ marginTop: 8 }}>
+        KlikNiet biedt geen garantie. Neem bij twijfel rechtstreeks contact op met de officiele organisatie via haar officiele website of telefoonnummer.
+      </Meta>
+
       {/* Off-screen capture target */}
       <ViewShot
         ref={cardRef}
@@ -298,6 +307,15 @@ export default function ResultScreenWithBoundary() {
 }
 
 const styles = StyleSheet.create({
+  heroBadge: {
+    flexShrink: 0,
+  },
+  evidenceItem: {
+    minWidth: 0,
+  },
+  evidenceValue: {
+    minWidth: 0,
+  },
   offscreen: {
     position: "absolute",
     top: -9999,

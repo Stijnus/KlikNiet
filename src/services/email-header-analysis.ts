@@ -1,4 +1,5 @@
 import type { ScanReason, EvidenceItem, EmailHeaderScanInput } from "../domain/scan";
+import type { AppFeatureFlags } from "../domain/config";
 import { t } from "../i18n/index";
 
 export interface EmailHeaderAnalysis {
@@ -17,6 +18,10 @@ const HIGH_RISK_RELAY_COUNTRIES = ["RU", "CN", "NG", "PK", "KP", "BY", "IR"];
 const BULK_MAILER_PATTERNS = ["phpmailer", "sendgrid", "mailchimp", "bulkmailer", "massmailer", "smtp2go"];
 
 export function buildEmailHeaderReasons(response: EmailHeaderAnalysis): ScanReason[] {
+  if (response.error === "email_header_disabled") {
+    return [];
+  }
+
   if (response.error) {
     return [
       {
@@ -164,7 +169,10 @@ export function prepareEmailHeaderInput(raw: string): EmailHeaderScanInput {
   return { raw, validationError: null };
 }
 
-export async function fetchEmailHeaderAnalysis(raw: string): Promise<EmailHeaderAnalysis> {
+export async function fetchEmailHeaderAnalysis(
+  raw: string,
+  featureFlags?: AppFeatureFlags
+): Promise<EmailHeaderAnalysis> {
   const unavailable: EmailHeaderAnalysis = {
     spf: null, dkim: null, dmarc: null,
     fromDomain: null, replyToDomain: null, returnPathDomain: null,
@@ -172,13 +180,17 @@ export async function fetchEmailHeaderAnalysis(raw: string): Promise<EmailHeader
     error: "email_header_unavailable",
   };
 
+  if (featureFlags?.enableEmailHeader === false) {
+    return { ...unavailable, error: "email_header_disabled" };
+  }
+
   if (process.env.EXPO_PUBLIC_USE_REMOTE !== "true") {
     return unavailable;
   }
 
   try {
-    const { supabase } = await import("../lib/supabase");
-    const { data, error } = await supabase.functions.invoke("email-header", {
+    const { getSupabaseClient } = await import("../lib/supabase");
+    const { data, error } = await getSupabaseClient().functions.invoke("email-header", {
       body: { headers: raw },
     });
 

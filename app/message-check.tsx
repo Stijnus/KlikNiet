@@ -14,6 +14,7 @@ import { Surface } from "../src/components/ui/Surface";
 import { ValidatingSkeleton } from "../src/components/ValidatingSkeleton";
 import { useAppState } from "../src/state/app-state";
 import { colors, radii, spacing } from "../src/theme/tokens";
+import { useThemeColors } from "../src/theme/ThemeContext";
 import { t } from "../src/i18n/index";
 import type { MessageSource } from "../src/domain/scan";
 
@@ -27,6 +28,7 @@ const SOURCE_OPTIONS: { value: MessageSource; label: string }[] = [
 
 function MessageCheckScreen() {
   const { messageFlow, setMessageInput, setMessageSource, loadExampleMessage, analyzeMessageFlow } = useAppState();
+  const themeColors = useThemeColors();
   const isValidating = messageFlow.status === "validating";
   const canAnalyze = !!messageFlow.input.raw.trim() && !isValidating;
 
@@ -69,9 +71,13 @@ function MessageCheckScreen() {
                   onPress={() => setMessageSource(opt.value)}
                   accessibilityRole="button"
                   accessibilityLabel={`Kanaal: ${opt.label}`}
-                  style={[styles.sourceChip, active && styles.sourceChipActive]}
+                  style={[
+                    styles.sourceChip,
+                    { backgroundColor: themeColors.surfaceContainerHigh },
+                    active && { backgroundColor: themeColors.secondaryContainer },
+                  ]}
                 >
-                  <Meta color={active ? colors.primary : colors.textSoft}>{opt.label}</Meta>
+                  <Meta color={active ? themeColors.primary : themeColors.textSoft}>{opt.label}</Meta>
                 </TouchableOpacity>
               );
             })}

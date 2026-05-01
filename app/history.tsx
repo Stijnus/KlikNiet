@@ -8,6 +8,7 @@ import { FlowHeader } from "../src/components/FlowHeader";
 import { RiskBadge } from "../src/components/RiskBadge";
 import { getScanHistory } from "../src/repositories/scan-history";
 import { colors, layout, radii, spacing } from "../src/theme/tokens";
+import { useThemeColors } from "../src/theme/ThemeContext";
 import { Box, Row, Stack } from "../src/components/ui/Layout";
 import { Body, Headline, Label, Meta, Title } from "../src/components/ui/Typography";
 import { Surface } from "../src/components/ui/Surface";
@@ -43,6 +44,7 @@ function formatDate(iso: string): string {
 function HistoryScreen() {
   const [history, setHistory] = useState<ScanResult[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const themeColors = useThemeColors();
 
   useEffect(() => {
     getScanHistory().then((results) => {
@@ -52,7 +54,7 @@ function HistoryScreen() {
   }, []);
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: themeColors.background }]} edges={["top", "left", "right"]}>
       <View style={styles.header}>
         <FlowHeader />
       </View>
@@ -87,8 +89,8 @@ function HistoryScreen() {
         }
         renderItem={({ item }) => (
           <Surface tone="default" variant="panel" gap="sm" style={styles.card}>
-            <Row justify="space-between" align="flex-start">
-              <Row gap="sm" align="center">
+            <Row gap="sm" justify="space-between" align="flex-start" style={styles.cardHeader}>
+              <Row gap="sm" align="center" style={styles.historyMeta}>
                 <Box background={colors.surfaceContainerHigh} radius={12} width={32} height={32} align="center" justify="center">
                   <Ionicons
                     name={KIND_ICONS[item.kind] as any}
@@ -101,7 +103,9 @@ function HistoryScreen() {
                   <Meta color={colors.textMuted}>{formatDate(item.createdAt)}</Meta>
                 </Stack>
               </Row>
-              <RiskBadge risk={item.risk} />
+              <View style={styles.badgeWrap}>
+                <RiskBadge risk={item.risk} />
+              </View>
             </Row>
             <Body>{item.headline}</Body>
           </Surface>
@@ -135,6 +139,16 @@ const styles = StyleSheet.create({
   },
   card: {
     // Surface handles background
+  },
+  cardHeader: {
+    flexWrap: "wrap",
+  },
+  historyMeta: {
+    flex: 1,
+    minWidth: 180,
+  },
+  badgeWrap: {
+    flexShrink: 0,
   },
   separator: {
     height: 0,

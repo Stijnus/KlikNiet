@@ -15,11 +15,35 @@ import {
 import { ErrorBoundary } from "../src/components/ErrorBoundary";
 import { AppStateProvider } from "../src/state/app-state";
 import { ConfigProvider } from "../src/state/ConfigContext";
+import { ThemeProvider, useTheme } from "../src/theme/ThemeContext";
 import {
   hasSeenOnboarding,
   subscribeToOnboarding,
 } from "../src/repositories/onboarding";
-import { colors } from "../src/theme/tokens";
+import { initializeCrashReporting } from "../src/services/crash-reporting";
+import { useShareIntent } from "./useShareIntent";
+
+function ShareIntentHandler() {
+  useShareIntent();
+  return null;
+}
+
+function ThemedRootStack() {
+  const { colors, isDark } = useTheme();
+
+  return (
+    <ErrorBoundary>
+      <StatusBar style={isDark ? "light" : "dark"} backgroundColor={colors.background} />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.background },
+          animation: "fade",
+        }}
+      />
+    </ErrorBoundary>
+  );
+}
 
 export default function RootLayout() {
   const router = useRouter();
@@ -34,6 +58,10 @@ export default function RootLayout() {
 
   const [onboardingReady, setOnboardingReady] = useState(false);
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
+
+  useEffect(() => {
+    initializeCrashReporting();
+  }, []);
 
   useEffect(() => {
     const unsubscribe = subscribeToOnboarding((seen) => {
@@ -78,16 +106,10 @@ export default function RootLayout() {
   return (
     <ConfigProvider>
       <AppStateProvider>
-        <ErrorBoundary>
-          <StatusBar style="dark" backgroundColor={colors.background} />
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: colors.background },
-              animation: "fade",
-            }}
-          />
-        </ErrorBoundary>
+        <ShareIntentHandler />
+        <ThemeProvider>
+          <ThemedRootStack />
+        </ThemeProvider>
       </AppStateProvider>
     </ConfigProvider>
   );

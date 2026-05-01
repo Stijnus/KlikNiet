@@ -9,7 +9,9 @@ import { AlertCard } from "../../src/components/AlertCard";
 import { Button } from "../../src/components/Button";
 import { TopBar } from "../../src/components/TopBar";
 import { alertRepo } from "../../src/repositories/alerts";
+import { useConfig } from "../../src/state/ConfigContext";
 import { colors, layout, radii, spacing } from "../../src/theme/tokens";
+import { useThemeColors } from "../../src/theme/ThemeContext";
 import { Box, Row, Stack } from "../../src/components/ui/Layout";
 import { Body, Display, Headline, Label, Title } from "../../src/components/ui/Typography";
 import { Surface } from "../../src/components/ui/Surface";
@@ -18,6 +20,8 @@ import type { AlertItem } from "../../src/domain/scan";
 
 export default function HomeScreen() {
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
+  const themeColors = useThemeColors();
+  const config = useConfig();
 
   useEffect(() => {
     alertRepo.getAlerts().then(setAlerts).catch(() => {});
@@ -26,13 +30,22 @@ export default function HomeScreen() {
   const unreadCount = alerts.length;
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: themeColors.background }]} edges={["top", "left", "right"]}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <TopBar
           onProfile={() => router.push("/(tabs)/profiel")}
           onNotifications={() => router.push("/(tabs)/alerts")}
           unreadCount={unreadCount}
         />
+
+        {config.maintenanceMessage ? (
+          <Surface tone="accent" variant="panel" padding={16} gap="xs" style={{ marginBottom: spacing.sm }}>
+            <Row gap="xs">
+              <Ionicons name="warning-outline" size={18} color={colors.caution} />
+              <Body color={colors.caution}>{config.maintenanceMessage}</Body>
+            </Row>
+          </Surface>
+        ) : null}
 
         <Stack gap="xs">
           <Label color={colors.textSoft}>{t("home.label.staySafe")}</Label>
@@ -43,7 +56,7 @@ export default function HomeScreen() {
         </Stack>
 
         <View style={styles.helpWrap}>
-          <Box style={styles.helpBackdrop} />
+          <Box style={[styles.helpBackdrop, { backgroundColor: themeColors.brandSoftMuted }]} />
           <Surface variant="inset" style={styles.helpVisual} tone="muted" padding={0}>
             <Ionicons name="shield-checkmark" size={52} color={colors.brandTint} />
           </Surface>

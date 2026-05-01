@@ -1,0 +1,382 @@
+{
+  "query": "email verification alerts",
+  "tokens": [
+    "email",
+    "verification",
+    "alerts"
+  ],
+  "ranked": [
+    {
+      "path": "app/(tabs)/alerts.tsx",
+      "score": 24.872,
+      "raw_score": 25.085,
+      "estimated_tokens": 511,
+      "reasons": [
+        "path token 'alerts'",
+        "filename contains 'alerts'",
+        "routing hint 'alerts'",
+        "recent hotspot",
+        "co-change with app/(tabs)/index.tsx"
+      ]
+    },
+    {
+      "path": "src/repositories/alerts.ts",
+      "score": 22.316,
+      "raw_score": 22.322,
+      "estimated_tokens": 14,
+      "reasons": [
+        "path token 'alerts'",
+        "filename contains 'alerts'",
+        "routing hint 'alerts'",
+        "recent hotspot"
+      ]
+    },
+    {
+      "path": "src/repositories/local/alerts.ts",
+      "score": 18.85,
+      "raw_score": 19.0,
+      "estimated_tokens": 359,
+      "reasons": [
+        "path token 'alerts'",
+        "filename contains 'alerts'",
+        "routing hint 'alerts'"
+      ]
+    },
+    {
+      "path": "app/number-check.tsx",
+      "score": 18.633,
+      "raw_score": 19.172,
+      "estimated_tokens": 1294,
+      "reasons": [
+        "important file",
+        "recent hotspot",
+        "co-change with app/email-header-check.tsx",
+        "co-change with app/result.tsx",
+        "co-change with src/state/app-state.tsx",
+        "co-change with app/link-check.tsx",
+        "co-change with app/message-check.tsx",
+        "co-change with app/qr-check.tsx"
+      ]
+    },
+    {
+      "path": "app/link-check.tsx",
+      "score": 17.92,
+      "raw_score": 18.472,
+      "estimated_tokens": 1324,
+      "reasons": [
+        "important file",
+        "recent hotspot",
+        "co-change with app/email-header-check.tsx",
+        "co-change with app/result.tsx",
+        "co-change with src/state/app-state.tsx",
+        "co-change with app/number-check.tsx",
+        "co-change with app/message-check.tsx",
+        "co-change with app/qr-check.tsx"
+      ]
+    },
+    {
+      "path": "src/repositories/remote/alerts.ts",
+      "score": 17.818,
+      "raw_score": 18.0,
+      "estimated_tokens": 437,
+      "reasons": [
+        "path token 'alerts'",
+        "filename contains 'alerts'",
+        "routing hint 'alerts'"
+      ]
+    },
+    {
+      "path": "app/email-header-check.tsx",
+      "score": 16.481,
+      "raw_score": 16.972,
+      "estimated_tokens": 1179,
+      "reasons": [
+        "filename contains 'email'",
+        "important file",
+        "recent hotspot",
+        "co-change with app/link-check.tsx",
+        "co-change with app/number-check.tsx",
+        "co-change with app/message-check.tsx",
+        "co-change with app/qr-check.tsx",
+        "co-change with app/screenshot-check.tsx"
+      ]
+    },
+    {
+      "path": "app/result.tsx",
+      "score": 14.522,
+      "raw_score": 15.75,
+      "estimated_tokens": 2948,
+      "reasons": [
+        "important file",
+        "recent hotspot",
+        "co-change with src/repositories/alerts.ts",
+        "co-change with app/email-header-check.tsx",
+        "co-change with app/link-check.tsx",
+        "co-change with app/number-check.tsx",
+        "co-change with app/(tabs)/index.tsx",
+        "co-change with app/message-check.tsx"
+      ]
+    },
+    {
+      "path": "app/screenshot-check.tsx",
+      "score": 13.749,
+      "raw_score": 14.457,
+      "estimated_tokens": 1701,
+      "reasons": [
+        "important file",
+        "recent hotspot",
+        "co-change with app/email-header-check.tsx",
+        "co-change with app/result.tsx",
+        "co-change with src/state/app-state.tsx",
+        "co-change with app/link-check.tsx",
+        "co-change with app/number-check.tsx",
+        "co-change with app/message-check.tsx"
+      ]
+    },
+    {
+      "path": "app/message-check.tsx",
+      "score": 13.6,
+      "raw_score": 14.257,
+      "estimated_tokens": 1578,
+      "reasons": [
+        "important file",
+        "recent hotspot",
+        "co-change with app/email-header-check.tsx",
+        "co-change with app/link-check.tsx",
+        "co-change with app/number-check.tsx",
+        "co-change with app/qr-check.tsx",
+        "co-change with app/screenshot-check.tsx"
+      ]
+    },
+    {
+      "path": "app/qr-check.tsx",
+      "score": 12.443,
+      "raw_score": 13.107,
+      "estimated_tokens": 1594,
+      "reasons": [
+        "important file",
+        "recent hotspot",
+        "co-change with app/email-header-check.tsx",
+        "co-change with app/link-check.tsx",
+        "co-change with app/number-check.tsx",
+        "co-change with app/message-check.tsx"
+      ]
+    },
+    {
+      "path": "package.json",
+      "score": 10.258,
+      "raw_score": 10.4,
+      "estimated_tokens": 341,
+      "reasons": [
+        "important file",
+        "entrypoint hint",
+        "recent hotspot",
+        "co-change with app/result.tsx",
+        "co-change with package-lock.json"
+      ]
+    },
+    {
+      "path": "src/repositories/factory.ts",
+      "score": 9.217,
+      "raw_score": 9.29,
+      "estimated_tokens": 176,
+      "reasons": [
+        "co-change with src/repositories/alerts.ts",
+        "referenced by src/repositories/local/alerts.ts",
+        "referenced by src/repositories/remote/alerts.ts"
+      ]
+    },
+    {
+      "path": "app/(tabs)/_layout.tsx",
+      "score": 8.509,
+      "raw_score": 8.907,
+      "estimated_tokens": 956,
+      "reasons": [
+        "recent hotspot",
+        "co-change with app/(tabs)/alerts.tsx",
+        "co-change with app/number-check.tsx",
+        "co-change with app/(tabs)/index.tsx",
+        "co-change with app/message-check.tsx",
+        "co-change with app/qr-check.tsx"
+      ]
+    },
+    {
+      "path": "src/services/analysis.test.ts",
+      "score": 6.868,
+      "raw_score": 10.27,
+      "estimated_tokens": 8165,
+      "reasons": [
+        "recent hotspot",
+        "co-change with src/repositories/alerts.ts",
+        "co-change with src/repositories/local/alerts.ts",
+        "referenced by src/services/email-header-analysis.ts",
+        "co-change with src/services/email-header-analysis.ts",
+        "co-change with src/state/app-state.tsx"
+      ]
+    },
+    {
+      "path": "src/services/email-header-analysis.ts",
+      "score": 6.539,
+      "raw_score": 7.15,
+      "estimated_tokens": 1466,
+      "reasons": [
+        "filename contains 'email'",
+        "co-change with src/state/app-state.tsx"
+      ]
+    },
+    {
+      "path": "app/(tabs)/index.tsx",
+      "score": 6.381,
+      "raw_score": 7.15,
+      "estimated_tokens": 1846,
+      "reasons": [
+        "entrypoint hint",
+        "recent hotspot",
+        "co-change with app/(tabs)/alerts.tsx",
+        "co-change with app/screenshot-check.tsx"
+      ]
+    },
+    {
+      "path": "app/onboarding.tsx",
+      "score": 5.94,
+      "raw_score": 6.45,
+      "estimated_tokens": 1224,
+      "reasons": [
+        "important file",
+        "co-change with src/repositories/alerts.ts",
+        "co-change with app/result.tsx",
+        "co-change with app/(tabs)/index.tsx",
+        "co-change with app/screenshot-check.tsx"
+      ]
+    },
+    {
+      "path": "supabase/functions/email-header/index.ts",
+      "score": 5.481,
+      "raw_score": 6.0,
+      "estimated_tokens": 1246,
+      "reasons": [
+        "symbol match 'email'",
+        "entrypoint hint"
+      ]
+    },
+    {
+      "path": "docs/superpowers/specs/2026-04-02-p5-04-email-header-analysis-design.md",
+      "score": 5.152,
+      "raw_score": 6.0,
+      "estimated_tokens": 2036,
+      "reasons": [
+        "filename contains 'email'"
+      ]
+    },
+    {
+      "path": "src/components/InputField.tsx",
+      "score": 5.048,
+      "raw_score": 5.322,
+      "estimated_tokens": 657,
+      "reasons": [
+        "recent hotspot",
+        "co-change with app/link-check.tsx",
+        "co-change with app/number-check.tsx"
+      ]
+    },
+    {
+      "path": "src/i18n/locales/de.json",
+      "score": 5.027,
+      "raw_score": 7.959,
+      "estimated_tokens": 7038,
+      "reasons": [
+        "recent hotspot",
+        "co-change with app/(tabs)/alerts.tsx",
+        "co-change with app/result.tsx",
+        "co-change with app/(tabs)/index.tsx"
+      ]
+    },
+    {
+      "path": ".claude/settings.local.json",
+      "score": 4.553,
+      "raw_score": 4.972,
+      "estimated_tokens": 1005,
+      "reasons": [
+        "important file",
+        "recent hotspot",
+        "co-change with docs/superpowers/plans/2026-04-02-p5-04-email-header-analysis.md"
+      ]
+    },
+    {
+      "path": "src/state/app-state.tsx",
+      "score": 4.452,
+      "raw_score": 7.85,
+      "estimated_tokens": 8157,
+      "reasons": [
+        "entrypoint hint",
+        "recent hotspot",
+        "co-change with src/services/email-header-analysis.ts",
+        "co-change with app/screenshot-check.tsx"
+      ]
+    },
+    {
+      "path": "src/components/AlertCard.tsx",
+      "score": 4.312,
+      "raw_score": 4.622,
+      "estimated_tokens": 743,
+      "reasons": [
+        "recent hotspot",
+        "co-change with app/(tabs)/alerts.tsx",
+        "co-change with src/repositories/alerts.ts"
+      ]
+    },
+    {
+      "path": "app/_layout.tsx",
+      "score": 4.037,
+      "raw_score": 4.307,
+      "estimated_tokens": 648,
+      "reasons": [
+        "important file",
+        "recent hotspot"
+      ]
+    },
+    {
+      "path": "src/i18n/locales/en.json",
+      "score": 3.784,
+      "raw_score": 6.459,
+      "estimated_tokens": 6421,
+      "reasons": [
+        "recent hotspot",
+        "co-change with app/(tabs)/alerts.tsx",
+        "co-change with app/(tabs)/index.tsx"
+      ]
+    },
+    {
+      "path": "src/i18n/locales/nl.json",
+      "score": 3.634,
+      "raw_score": 6.459,
+      "estimated_tokens": 6780,
+      "reasons": [
+        "recent hotspot",
+        "co-change with app/(tabs)/alerts.tsx",
+        "co-change with app/(tabs)/index.tsx"
+      ]
+    },
+    {
+      "path": "src/i18n/locales/fr.json",
+      "score": 3.538,
+      "raw_score": 6.459,
+      "estimated_tokens": 7011,
+      "reasons": [
+        "recent hotspot",
+        "co-change with app/(tabs)/alerts.tsx",
+        "co-change with app/(tabs)/index.tsx"
+      ]
+    },
+    {
+      "path": ".gitignore",
+      "score": 3.414,
+      "raw_score": 3.472,
+      "estimated_tokens": 138,
+      "reasons": [
+        "recent hotspot",
+        "co-change with docs/superpowers/plans/2026-04-02-p5-04-email-header-analysis.md"
+      ]
+    }
+  ]
+}

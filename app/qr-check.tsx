@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { BackHandler, StyleSheet } from "react-native";
+import { BackHandler, Linking, StyleSheet } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { CameraView, useCameraPermissions } from "expo-camera";
@@ -15,10 +15,12 @@ import { Surface } from "../src/components/ui/Surface";
 import { ValidatingSkeleton } from "../src/components/ValidatingSkeleton";
 import { useAppState } from "../src/state/app-state";
 import { colors, radii, spacing } from "../src/theme/tokens";
+import { useThemeColors } from "../src/theme/ThemeContext";
 import { t } from "../src/i18n/index";
 
 function QrCheckScreen() {
   const { qrFlow, setQrInput, loadExampleQrUrl, analyzeQrFlow } = useAppState();
+  const themeColors = useThemeColors();
   const [permission, requestPermission] = useCameraPermissions();
   const [showCamera, setShowCamera] = useState(false);
   const isValidating = qrFlow.status === "validating";
@@ -56,7 +58,7 @@ function QrCheckScreen() {
       {showCamera ? (
         <Surface tone="default" variant="panel" gap="md">
           <CameraView
-            style={styles.camera}
+            style={[styles.camera, { backgroundColor: themeColors.surfaceContainerHigh }]}
             barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
             onBarcodeScanned={(scanned) => {
               setShowCamera(false);
@@ -84,9 +86,19 @@ function QrCheckScreen() {
           </Button>
 
           {!permission?.granted && permission?.canAskAgain === false ? (
-            <Meta color={colors.danger}>
-              Cameratoegang is permanent geweigerd. Ga naar Instellingen om dit te wijzigen.
-            </Meta>
+            <>
+              <Meta color={colors.danger}>
+                Cameratoegang is permanent geweigerd. Ga naar Instellingen om dit te wijzigen.
+              </Meta>
+              <Button
+                variant="secondary"
+                icon="settings-outline"
+                onPress={() => void Linking.openSettings()}
+                accessibilityLabel="Open Instellingen om toestemming te geven"
+              >
+                Open Instellingen
+              </Button>
+            </>
           ) : null}
 
           <InputField
