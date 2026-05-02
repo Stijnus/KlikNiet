@@ -1,3 +1,4 @@
+import { XMLParser } from "fast-xml-parser";
 import type { AlertItem } from "../domain/scan";
 import type { IAlertRepository } from "./interfaces/IAlertRepository";
 
@@ -14,33 +15,12 @@ function resolveRssUrl(): string {
 
 type FetchLike = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 
-function stripCdata(value: string): string {
-  return value.replace(/^<!\[CDATA\[/, "").replace(/\]\]>$/, "");
-}
-
-function decodeXmlEntities(value: string): string {
-  return value
-    .replace(/&#(\d+);/g, (_, code: string) => String.fromCharCode(Number(code)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, code: string) => String.fromCharCode(Number.parseInt(code, 16)))
-    .replace(/&apos;/g, "'")
-    .replace(/&quot;/g, '"')
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">");
-}
-
 function stripHtml(value: string): string {
   return value.replace(/<[^>]*>/g, " ");
 }
 
 function normalizeText(value: string): string {
-  const decoded = decodeXmlEntities(stripCdata(value).trim());
-  return decodeXmlEntities(stripHtml(decoded)).replace(/\s+/g, " ").trim();
-}
-
-function readTag(itemXml: string, tag: string): string | null {
-  const match = itemXml.match(new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${tag}>`, "i"));
-  return match ? normalizeText(match[1]) : null;
+  return stripHtml(value).replace(/\s+/g, " ").trim();
 }
 
 function slugify(value: string): string {
@@ -87,17 +67,39 @@ function inferRisk(title: string, summary: string): AlertItem["risk"] {
 }
 
 export function parseSafeonwebRss(xml: string): AlertItem[] {
-  const itemMatches = xml.match(/<item(?:\s[^>]*)?>[\s\S]*?<\/item>/gi) ?? [];
+  const parser = new XMLParser({
+    ignoreAttributes: true,
+    ignoreDeclaration: true,
+    processEntities: true,
+    htmlEntities: true,
+  });
 
-  return itemMatches.slice(0, MAX_ALERTS).flatMap((itemXml, index) => {
-    const title = readTag(itemXml, "title");
-    const summary = readTag(itemXml, "description");
+  let doc: any;
+  try {
+    doc = parser.parse(xml);
+  } catch {
+    return [];
+  }
+
+  const channel = doc?.rss?.channel;
+  if (!channel || typeof channel !== "object") return [];
+
+  let items: unknown = (channel as Record<string, unknown>).item;
+  if (!items) return [];
+  const itemList: unknown[] = Array.isArray(items) ? items : [items];
+
+  return itemList.slice(0, MAX_ALERTS).flatMap((item: unknown, index: number) => {
+    if (!item || typeof item !== "object") return [];
+    const entry = item as Record<string, unknown>;
+
+    const title = typeof entry.title === "string" ? normalizeText(entry.title) : null;
+    const summary = typeof entry.description === "string" ? normalizeText(entry.description) : null;
 
     if (!title || !summary) return [];
 
-    const link = readTag(itemXml, "link");
-    const category = readTag(itemXml, "category");
-    const pubDate = readTag(itemXml, "pubDate");
+    const link = typeof entry.link === "string" ? entry.link : null;
+    const category = typeof entry.category === "string" ? entry.category : null;
+    const pubDate = typeof entry.pubDate === "string" ? entry.pubDate : null;
 
     return [
       {
