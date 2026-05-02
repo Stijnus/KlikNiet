@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { router } from "expo-router";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, ScrollView, StyleSheet, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ActionTile } from "../../src/components/ActionTile";
@@ -11,7 +12,7 @@ import { Icon } from "../../src/components/Icon";
 import { TopBar } from "../../src/components/TopBar";
 import { alertRepo } from "../../src/repositories/alerts";
 import { useConfig } from "../../src/state/ConfigContext";
-import { iconContainers, layout, radii, spacing } from "../../src/theme/tokens";
+import { iconContainers, layout, spacing } from "../../src/theme/tokens";
 import { useThemeColors } from "../../src/theme/ThemeContext";
 import { Box, Row, Stack } from "../../src/components/ui/Layout";
 import { Body, Display, Headline, Label, Title } from "../../src/components/ui/Typography";
@@ -67,22 +68,30 @@ export default function HomeScreen() {
         ) : null}
 
         <View style={styles.hero}>
-          <Text
-            style={[styles.heroWatermark, { color: colors.primary }]}
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-          >
-            KlikNiet
-          </Text>
-          <Stack gap="xs">
-            <Label color={colors.textSoft}>{t("home.label.staySafe")}</Label>
-            <Display>
-              {greetingText}, {t("home.eyebrow")}
-            </Display>
-            <Row gap="xs" align="center">
-              <Icon name="checkmark-circle" size="md" color={colors.success} />
-              <Body color={colors.textSoft}>{t("home.status.safe")}</Body>
-            </Row>
+          <Ionicons
+            name="shield-checkmark"
+            size={140}
+            color={colors.primary}
+            style={styles.heroWatermark}
+            accessible={false}
+          />
+          <Stack gap="md">
+            <Image
+              source={require("../../assets/icon.png")}
+              style={styles.heroLogoMark}
+              resizeMode="contain"
+              accessible={false}
+            />
+            <Stack gap="xs">
+              <Label color={colors.textSoft}>{t("home.label.staySafe")}</Label>
+              <Display>
+                {greetingText}, {t("home.eyebrow")}
+              </Display>
+              <Row gap="xs" align="center">
+                <Icon name="checkmark-circle" size="md" color={colors.success} />
+                <Body color={colors.textSoft}>{t("home.status.safe")}</Body>
+              </Row>
+            </Stack>
           </Stack>
         </View>
 
@@ -96,7 +105,7 @@ export default function HomeScreen() {
               align="center"
               justify="center"
             >
-              <Icon name="bulb" size="md" color={colors.textInverse} />
+              <Icon name="bulb-outline" size="md" color={colors.textInverse} />
             </Box>
             <Title>{t("home.card.title")}</Title>
           </Row>
@@ -165,12 +174,12 @@ export default function HomeScreen() {
             </Row>
             <Row gap="md">
               <ActionTile
-                icon="sparkles-outline"
+                icon="alert-circle-outline"
                 title={t("home.tile.emergency.title")}
                 description={t("home.tile.emergency.subtitle")}
                 onPress={() => router.push("/nood")}
                 accessibilityLabel={t("home.tile.emergency.a11y")}
-                style={styles.toolHalf}
+                style={styles.toolWide}
               />
             </Row>
           </Stack>
@@ -228,12 +237,13 @@ const styles = StyleSheet.create({
   },
   heroWatermark: {
     position: "absolute",
-    right: -16,
-    top: -32,
-    fontSize: 72,
-    fontWeight: "700",
-    fontFamily: "PublicSans_700Bold",
-    opacity: 0.06,
-    letterSpacing: -1,
+    right: -28,
+    top: -20,
+    opacity: 0.07,
+  },
+  heroLogoMark: {
+    width: 52,
+    height: 52,
+    borderRadius: 12,
   },
 });

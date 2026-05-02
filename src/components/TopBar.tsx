@@ -60,7 +60,7 @@ export function TopBar({ onBack, onProfile, onNotifications, unreadCount = 0 }: 
           hitSlop={spacing.xs}
         >
           <Icon name="notifications" size="md" color={colors.primary} />
-          {unreadCount > 0 ? <View style={[styles.dot, { backgroundColor: colors.tertiary }]} /> : null}
+          {unreadCount > 0 ? <View style={[styles.dot, { backgroundColor: colors.primary }]} /> : null}
         </Pressable>
       ) : (
         <View style={styles.sideRight}>
@@ -70,7 +70,7 @@ export function TopBar({ onBack, onProfile, onNotifications, unreadCount = 0 }: 
             color={colors.primary}
             accessibilityLabel={unreadCount > 0 ? t("components.topBar.alerts.unread", { count: unreadCount }) : t("components.topBar.alerts.label")}
           />
-          {unreadCount > 0 ? <View style={[styles.dot, { backgroundColor: colors.tertiary }]} /> : null}
+          {unreadCount > 0 ? <View style={[styles.dot, { backgroundColor: colors.primary }]} /> : null}
         </View>
       )}
     </View>

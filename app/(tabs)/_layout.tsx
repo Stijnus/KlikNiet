@@ -125,18 +125,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="profiel"
         options={{
-          title: t("tab.profile"),
-          tabBarAccessibilityLabel: t("tab.a11y.profile"),
-          tabBarIcon: ({ color, focused }) => (
-            <View style={styles.iconWrap}>
-              <Icon
-                name={focused ? "person" : "person-outline"}
-                size="lg"
-                color={color}
-                style={!focused ? { opacity: 0.65 } : undefined}
-              />
-            </View>
-          ),
+          href: null,
         }}
       />
     </Tabs>
