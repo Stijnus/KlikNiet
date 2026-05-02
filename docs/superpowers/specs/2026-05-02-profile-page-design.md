@@ -79,7 +79,7 @@ Each row layout:
 - Right: `TextInput` styled with Body typography (`fontFamily`, `fontSize`, `color`), `textAlign="right"`, no visible border
 - `onBlur`: calls `updateProfile` with the updated field
 
-Rows are separated by a thin tonal divider (using `colors.surfaceContainerHighest` background, 1px height) — consistent with the no-borders design system rule.
+Rows are separated by `gap="md"` spacing on the containing `Stack` — no divider lines, consistent with the no-borders design system rule.
 
 ### Badge
 
