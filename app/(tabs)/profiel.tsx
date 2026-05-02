@@ -14,6 +14,11 @@ import { clearScanHistory } from "../../src/repositories/scan-history";
 import { useConfig, useUpdateConfig } from "../../src/state/ConfigContext";
 import { useLocale, detectLocale, t } from "../../src/i18n/index";
 import type { SupportedLocale } from "../../src/i18n/types";
+import {
+  captureException,
+  flushCrashReporting,
+  getCrashReportingDiagnostics,
+} from "../../src/services/crash-reporting";
 
 type SettingsRowProps = {
   icon: keyof typeof Ionicons.glyphMap;
@@ -76,6 +81,31 @@ function handleClearHistory() {
         onPress: () => { void clearScanHistory(); },
       },
     ]
+  );
+}
+
+async function handleSentrySmokeTest() {
+  const testId = new Date().toISOString();
+  const diagnostics = getCrashReportingDiagnostics();
+  const eventId = captureException(new Error(`KlikNiet in-app Sentry smoke test ${testId}`), {
+    source: "settings-screen",
+    testId,
+    sentryProjectId: diagnostics.projectId,
+  });
+
+  if (!eventId) {
+    Alert.alert(
+      "Sentry niet actief",
+      `De app heeft geen Sentry event ID gekregen.\n\nProject: ${diagnostics.projectId}\nOmgeving: ${diagnostics.environment}`
+    );
+    return;
+  }
+
+  const flushed = await flushCrashReporting();
+
+  Alert.alert(
+    "Sentry test verzonden",
+    `Event ID: ${eventId}\nTest ID: ${testId}\nProject: ${diagnostics.projectId}\nOmgeving: ${diagnostics.environment}\nFlush: ${flushed ? "ok" : "niet bevestigd"}`
   );
 }
 
@@ -197,6 +227,15 @@ export default function SettingsScreen() {
           onPress={handleClearHistory}
           chevron={false}
         />
+        {process.env.EXPO_PUBLIC_APP_ENV !== "production" ? (
+          <SettingsRow
+            icon="bug-outline"
+            title="Sentry test"
+            subtitle="Verzend een testfout naar Sentry"
+            onPress={() => { void handleSentrySmokeTest(); }}
+            chevron={false}
+          />
+        ) : null}
       </Stack>
 
       <Surface tone="muted" variant="panel" padding="md">

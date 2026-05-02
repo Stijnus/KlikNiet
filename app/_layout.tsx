@@ -1,4 +1,4 @@
-import { Stack, useRouter, useSegments } from "expo-router";
+import { Stack, useNavigationContainerRef, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { useFonts } from "expo-font";
@@ -20,8 +20,15 @@ import {
   hasSeenOnboarding,
   subscribeToOnboarding,
 } from "../src/repositories/onboarding";
-import { initializeCrashReporting } from "../src/services/crash-reporting";
+import {
+  initializeCrashReporting,
+  markCrashReportingAppLoaded,
+  registerCrashReportingNavigationContainer,
+  withCrashReporting,
+} from "../src/services/crash-reporting";
 import { useShareIntent } from "./useShareIntent";
+
+initializeCrashReporting();
 
 function ShareIntentHandler() {
   useShareIntent();
@@ -45,7 +52,8 @@ function ThemedRootStack() {
   );
 }
 
-export default function RootLayout() {
+function RootLayout() {
+  const navigationRef = useNavigationContainerRef();
   const router = useRouter();
   const segments = useSegments();
   const [fontsLoaded, fontError] = useFonts({
@@ -60,8 +68,8 @@ export default function RootLayout() {
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
 
   useEffect(() => {
-    initializeCrashReporting();
-  }, []);
+    registerCrashReportingNavigationContainer(navigationRef);
+  }, [navigationRef]);
 
   useEffect(() => {
     const unsubscribe = subscribeToOnboarding((seen) => {
@@ -86,6 +94,8 @@ export default function RootLayout() {
     if ((!fontsLoaded && !fontError) || !onboardingReady) {
       return;
     }
+
+    markCrashReportingAppLoaded();
 
     const onOnboardingScreen = segments[0] === "onboarding";
 
@@ -114,3 +124,5 @@ export default function RootLayout() {
     </ConfigProvider>
   );
 }
+
+export default withCrashReporting(RootLayout);

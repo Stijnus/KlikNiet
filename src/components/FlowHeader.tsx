@@ -7,5 +7,14 @@ type FlowHeaderProps = {
 };
 
 export function FlowHeader({ canGoBack = true }: FlowHeaderProps) {
-  return <TopBar onBack={canGoBack ? () => router.back() : undefined} />;
+  function handleBack() {
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+
+    router.replace("/(tabs)");
+  }
+
+  return <TopBar onBack={canGoBack ? handleBack : undefined} />;
 }

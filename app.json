@@ -19,14 +19,18 @@
         "NSPhotoLibraryUsageDescription": "KlikNiet gebruikt je fotobibliotheek om screenshots te controleren op phishingkenmerken. Je foto's worden nooit opgeslagen of gedeeld.",
         "NSCameraUsageDescription": "KlikNiet gebruikt je camera om foto's te maken en QR-codes te scannen.",
         "NSPhotoLibraryAddUsageDescription": "KlikNiet slaat nooit foto's op in je bibliotheek."
+      },
+      "runtimeVersion": {
+        "policy": "appVersion"
       }
     },
     "android": {
       "package": "be.klikniet.app",
       "permissions": [
-        "READ_MEDIA_IMAGES",
-        "CAMERA"
-      ]
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.CAMERA"
+      ],
+      "runtimeVersion": "1.0.0"
     },
     "plugins": [
       "expo-router",
@@ -35,18 +39,38 @@
         "expo-image-picker",
         {
           "photosPermission": "KlikNiet gebruikt je fotobibliotheek om screenshots te controleren op phishingkenmerken.",
-          "cameraPermission": "KlikNiet gebruikt je camera om een foto te maken van een verdacht bericht of scherm."
+          "cameraPermission": "KlikNiet gebruikt je camera om een foto te maken van een verdacht bericht of scherm.",
+          "microphonePermission": false
         }
       ],
       [
         "expo-camera",
         {
-          "cameraPermission": "KlikNiet gebruikt je camera om QR-codes te scannen op verdachte links."
+          "cameraPermission": "KlikNiet gebruikt je camera om QR-codes te scannen op verdachte links.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "@sentry/react-native/expo",
+        {
+          "url": "https://sentry.io/",
+          "organization": "nastman-bv",
+          "project": "klikniet-mobile"
         }
       ]
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "cc44a9a0-79be-41a5-9c5a-1e8164006503"
+      }
+    },
+    "owner": "stijnus",
+    "updates": {
+      "url": "https://u.expo.dev/cc44a9a0-79be-41a5-9c5a-1e8164006503"
     }
   }
 }

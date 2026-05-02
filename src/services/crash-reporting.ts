@@ -1,11 +1,26 @@
+import { isRunningInExpoGo } from "expo";
+import type { ComponentType } from "react";
+
+type NavigationIntegration = {
+  registerNavigationContainer?: (navigationContainerRef: unknown) => void;
+};
+
 type SentryLike = {
   init: (options: Record<string, unknown>) => void;
-  captureException: (error: unknown, context?: Record<string, unknown>) => void;
+  captureException: (error: unknown, context?: Record<string, unknown>) => string;
+  flush?: (timeout?: number) => PromiseLike<boolean>;
   addBreadcrumb?: (breadcrumb: Record<string, unknown>) => void;
+  appLoaded?: () => void;
+  mobileReplayIntegration?: (options?: Record<string, unknown>) => unknown;
+  reactNavigationIntegration?: (options?: Record<string, unknown>) => NavigationIntegration;
+  wrap?: <P extends Record<string, unknown>>(component: ComponentType<P>) => ComponentType<P>;
 };
 
 let sentry: SentryLike | null = null;
+let navigationIntegration: NavigationIntegration | null = null;
 let initialized = false;
+let appLoadedMarked = false;
+let activeDsn: string | null = null;
 
 function scrubText(value: string): string {
   return value
@@ -44,18 +59,69 @@ export function initializeCrashReporting() {
 
   sentry = loadSentry();
   if (!sentry) return;
+  activeDsn = dsn;
+
+  navigationIntegration = sentry.reactNavigationIntegration?.({
+    enableTimeToInitialDisplay: !isRunningInExpoGo(),
+  }) ?? null;
+
+  const integrations = [
+    navigationIntegration,
+    sentry.mobileReplayIntegration?.({
+      maskAllText: true,
+      maskAllImages: true,
+    }),
+  ].filter(Boolean);
 
   sentry.init({
     dsn,
     environment: process.env.EXPO_PUBLIC_APP_ENV ?? "development",
+    sendDefaultPii: false,
+    tracesSampleRate: __DEV__ ? 1.0 : 0.1,
+    profilesSampleRate: 1.0,
+    replaysOnErrorSampleRate: 1.0,
+    replaysSessionSampleRate: __DEV__ ? 1.0 : 0.05,
+    enableLogs: true,
+    integrations,
+    enableNativeFramesTracking: !isRunningInExpoGo(),
     enableAutoSessionTracking: true,
+    debug: __DEV__,
     beforeSend: (event: unknown) => scrubValue(event),
   });
 }
 
-export function captureException(error: unknown, context?: Record<string, unknown>) {
-  if (!sentry) return;
-  sentry.captureException(error, context ? { extra: scrubValue(context) as Record<string, unknown> } : undefined);
+export function registerCrashReportingNavigationContainer(navigationContainerRef: unknown) {
+  navigationIntegration?.registerNavigationContainer?.(navigationContainerRef);
+}
+
+export function markCrashReportingAppLoaded() {
+  if (appLoadedMarked) return;
+  appLoadedMarked = true;
+  sentry?.appLoaded?.();
+}
+
+export function withCrashReporting<P extends Record<string, unknown>>(component: ComponentType<P>) {
+  return sentry?.wrap?.(component) ?? component;
+}
+
+export function captureException(error: unknown, context?: Record<string, unknown>): string | null {
+  if (!sentry) return null;
+  return sentry.captureException(error, context ? { extra: scrubValue(context) as Record<string, unknown> } : undefined);
+}
+
+export async function flushCrashReporting(timeout = 5000): Promise<boolean> {
+  if (!sentry?.flush) return false;
+  return sentry.flush(timeout);
+}
+
+export function getCrashReportingDiagnostics() {
+  const projectId = activeDsn?.match(/\/(\d+)(?:\?.*)?$/)?.[1] ?? "missing";
+
+  return {
+    initialized: Boolean(sentry),
+    environment: process.env.EXPO_PUBLIC_APP_ENV ?? "development",
+    projectId,
+  };
 }
 
 export function addCrashBreadcrumb(message: string, data?: Record<string, unknown>) {
