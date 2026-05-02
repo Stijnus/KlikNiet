@@ -1,19 +1,25 @@
 import React from "react";
-import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import { colors, radii, spacing } from "../theme/tokens";
+import { Pressable, type StyleProp, type ViewStyle } from "react-native";
+
+import { opacity, radii, spacing } from "../theme/tokens";
 import { useThemeColors } from "../theme/ThemeContext";
-import { Typography, Title, Meta } from "./ui/Typography";
-import { Stack, Row } from "./ui/Layout";
+import { Icon, type IconName } from "./Icon";
+import { Stack } from "./ui/Layout";
+import { Title, Meta } from "./ui/Typography";
+
+type ActionTileTone = "default" | "quiet" | "caution";
 
 interface ActionTileProps {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   title: string;
   description?: string;
   onPress: () => void;
   style?: StyleProp<ViewStyle>;
   compact?: boolean;
+  tone?: ActionTileTone;
+  /** @deprecated use tone="quiet" */
   muted?: boolean;
+  /** @deprecated use tone="caution" */
   warning?: boolean;
   accessibilityLabel: string;
 }
@@ -25,69 +31,53 @@ export const ActionTile: React.FC<ActionTileProps> = ({
   onPress,
   style,
   compact = false,
-  muted = false,
-  warning = false,
+  tone,
+  muted,
+  warning,
   accessibilityLabel,
 }) => {
-  const themeColors = useThemeColors();
+  const colors = useThemeColors();
+  const resolvedTone: ActionTileTone = tone ?? (warning ? "caution" : muted ? "quiet" : "default");
+
+  const background = {
+    default: colors.surfaceRaised,
+    quiet: colors.surfaceContainerLow,
+    caution: colors.suspiciousTint,
+  }[resolvedTone];
+
+  const accent = resolvedTone === "caution" ? colors.tertiary : colors.primary;
+  const titleColor = resolvedTone === "caution" ? colors.tertiary : colors.text;
+  const descriptionColor = resolvedTone === "caution" ? colors.suspiciousMuted : colors.textSoft;
+
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       style={({ pressed }) => [
-        styles.tile,
-        { backgroundColor: themeColors.surfaceRaised },
-        muted && { backgroundColor: themeColors.surfaceContainerLow },
-        warning && { backgroundColor: themeColors.suspiciousTint },
-        compact && styles.tileCompact,
+        {
+          minHeight: 120,
+          borderRadius: radii.xl,
+          backgroundColor: background,
+          paddingHorizontal: spacing.md,
+          paddingVertical: spacing.lg,
+        },
+        compact && { alignItems: "center", justifyContent: "center" },
         style,
-        pressed && styles.tilePressed,
+        pressed && { opacity: opacity.pressed },
       ]}
     >
-      <Ionicons
-        name={icon}
-        size={compact ? 24 : 26}
-        color={warning ? themeColors.tertiary : themeColors.primary}
-        style={styles.tileIcon}
-      />
-      <Title color={warning ? themeColors.tertiary : themeColors.text} align={compact ? "center" : "left"}>
-        {title}
-      </Title>
-      {description ? (
-        <Meta color={warning ? themeColors.suspiciousMuted : themeColors.textSoft} align={compact ? "center" : "left"} style={styles.description}>
-          {description}
-        </Meta>
-      ) : null}
+      <Stack gap="sm" align={compact ? "center" : "flex-start"}>
+        <Icon name={icon} size="xl" color={accent} />
+        <Title color={titleColor} align={compact ? "center" : "left"}>
+          {title}
+        </Title>
+        {description ? (
+          <Meta color={descriptionColor} align={compact ? "center" : "left"}>
+            {description}
+          </Meta>
+        ) : null}
+      </Stack>
     </Pressable>
   );
 };
-
-const styles = StyleSheet.create({
-  tile: {
-    minHeight: 120,
-    borderRadius: 28,
-    backgroundColor: colors.surfaceRaised,
-    paddingHorizontal: 18,
-    paddingVertical: 20,
-  },
-  tileMuted: {
-    backgroundColor: colors.surfaceContainerLow,
-  },
-  tileWarning: {
-    backgroundColor: colors.suspiciousTint,
-  },
-  tileCompact: {
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  tilePressed: {
-    opacity: 0.88,
-  },
-  tileIcon: {
-    marginBottom: 14,
-  },
-  description: {
-    marginTop: 4,
-  },
-});

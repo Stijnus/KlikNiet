@@ -1,12 +1,12 @@
 import { useCallback, useState } from "react";
 import { BackHandler, Linking, StyleSheet } from "react-native";
 import { router, useFocusEffect } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
 import { CameraView, useCameraPermissions } from "expo-camera";
 
 import { Button } from "../src/components/Button";
 import { ErrorBoundary } from "../src/components/ErrorBoundary";
 import { FlowHeader } from "../src/components/FlowHeader";
+import { Icon } from "../src/components/Icon";
 import { InputField } from "../src/components/InputField";
 import { Screen } from "../src/components/Screen";
 import { Box, Row, Stack } from "../src/components/ui/Layout";
@@ -14,7 +14,7 @@ import { Body, Meta, Title } from "../src/components/ui/Typography";
 import { Surface } from "../src/components/ui/Surface";
 import { ValidatingSkeleton } from "../src/components/ValidatingSkeleton";
 import { useAppState } from "../src/state/app-state";
-import { colors, radii, spacing } from "../src/theme/tokens";
+import { iconContainers, radii } from "../src/theme/tokens";
 import { useThemeColors } from "../src/theme/ThemeContext";
 import { t } from "../src/i18n/index";
 
@@ -72,12 +72,12 @@ function QrCheckScreen() {
       ) : (
         <Surface tone="default" variant="editorial" gap="md">
           <Row gap="sm">
-            <Box background={colors.secondaryContainer} radius={22} width={44} height={44} align="center" justify="center">
-              <Ionicons name="qr-code-outline" size={22} color={colors.primary} />
+            <Box background={themeColors.primary} radius="xs" width={iconContainers.lg} height={iconContainers.lg} align="center" justify="center">
+              <Icon name="qr-code-outline" size="xl" color={themeColors.textInverse} />
             </Box>
             <Stack flex={1} gap={2}>
               <Title>{t("qrCheck.card.title")}</Title>
-              <Meta color={colors.textSoft}>{t("qrCheck.card.hint")}</Meta>
+              <Meta color={themeColors.textSoft}>{t("qrCheck.card.hint")}</Meta>
             </Stack>
           </Row>
 
@@ -87,7 +87,7 @@ function QrCheckScreen() {
 
           {!permission?.granted && permission?.canAskAgain === false ? (
             <>
-              <Meta color={colors.danger}>
+              <Meta color={themeColors.danger}>
                 Cameratoegang is permanent geweigerd. Ga naar Instellingen om dit te wijzigen.
               </Meta>
               <Button
@@ -146,8 +146,8 @@ function QrCheckScreen() {
 
       <Surface tone="muted" variant="panel" gap="md">
         <Row gap="sm" align="center">
-          <Box background={colors.secondaryContainer} radius={12} width={36} height={36} align="center" justify="center">
-            <Ionicons name="eye-outline" size={18} color={colors.primary} />
+          <Box background={themeColors.primary} radius="xs" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
+            <Icon name="eye-outline" size="md" color={themeColors.textInverse} />
           </Box>
           <Title>Wat we controleren</Title>
         </Row>
@@ -156,12 +156,12 @@ function QrCheckScreen() {
             "Als de QR een link bevat: volledige linkanalyse",
             "WiFi- en vCard-QR's worden herkend maar bevatten geen link",
             "Onleesbare of verdacht gevormde QR-inhoud",
-          ].map((item) => (
-            <Row key={item} gap="sm" align="center">
-              <Box background={colors.secondaryContainer} radius={8} width={28} height={28} align="center" justify="center">
-                <Ionicons name="checkmark" size={14} color={colors.primary} />
+          ].map((expl) => (
+            <Row key={expl} gap="sm" align="center">
+              <Box background={themeColors.primary} radius="xs" width={iconContainers.sm} height={iconContainers.sm} align="center" justify="center">
+                <Icon name="checkmark" size="xs" color={themeColors.textInverse} />
               </Box>
-              <Body color={colors.textSecondary} style={{ flex: 1 }}>{item}</Body>
+              <Body color={themeColors.textSoft} style={{ flex: 1 }}>{expl}</Body>
             </Row>
           ))}
         </Stack>
@@ -173,10 +173,9 @@ function QrCheckScreen() {
 const styles = StyleSheet.create({
   camera: {
     width: "100%",
-    height: 280,
+    aspectRatio: 4 / 3,
     borderRadius: radii.lg,
     overflow: "hidden",
-    backgroundColor: colors.surfaceContainerHigh,
   },
 });
 

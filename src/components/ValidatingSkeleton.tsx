@@ -1,18 +1,26 @@
 import { useEffect, useRef } from "react";
 import { Animated, StyleSheet, View } from "react-native";
 import type { DimensionValue } from "react-native";
-import { colors, radii, spacing } from "../theme/tokens";
+
+import { motion, radii, spacing } from "../theme/tokens";
 import { useThemeColors } from "../theme/ThemeContext";
 
-function SkeletonBar({ width, height = 16 }: { width: DimensionValue; height?: number }) {
+const BAR_HEIGHTS = {
+  meta: 12,
+  body: spacing.md,
+  bodyDense: 14,
+  title: 22,
+} as const;
+
+function SkeletonBar({ width, height = BAR_HEIGHTS.body }: { width: DimensionValue; height?: number }) {
   const opacity = useRef(new Animated.Value(0.4)).current;
-  const themeColors = useThemeColors();
+  const colors = useThemeColors();
 
   useEffect(() => {
     const animation = Animated.loop(
       Animated.sequence([
-        Animated.timing(opacity, { toValue: 1, duration: 700, useNativeDriver: true }),
-        Animated.timing(opacity, { toValue: 0.4, duration: 700, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 1, duration: motion.slow + 380, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 0.4, duration: motion.slow + 380, useNativeDriver: true }),
       ])
     );
     animation.start();
@@ -21,26 +29,34 @@ function SkeletonBar({ width, height = 16 }: { width: DimensionValue; height?: n
 
   return (
     <Animated.View
-      style={[styles.bar, { width, height, opacity, backgroundColor: themeColors.surfaceContainerHigh }]}
+      style={[
+        styles.bar,
+        { width, height, opacity, backgroundColor: colors.surfaceContainerHigh },
+      ]}
     />
   );
 }
 
 export function ValidatingSkeleton() {
-  const themeColors = useThemeColors();
+  const colors = useThemeColors();
   return (
-    <View style={styles.container}>
-      <View style={[styles.card, { backgroundColor: themeColors.surfaceRaised }]}>
-        <SkeletonBar width="40%" height={12} />
-        <SkeletonBar width="80%" height={22} />
-        <SkeletonBar width="90%" height={16} />
-        <SkeletonBar width="65%" height={16} />
+    <View
+      accessibilityRole="progressbar"
+      accessibilityLabel="Bezig met analyseren"
+      accessibilityState={{ busy: true }}
+      style={styles.container}
+    >
+      <View style={[styles.card, { backgroundColor: colors.surfaceRaised }]}>
+        <SkeletonBar width="40%" height={BAR_HEIGHTS.meta} />
+        <SkeletonBar width="80%" height={BAR_HEIGHTS.title} />
+        <SkeletonBar width="90%" height={BAR_HEIGHTS.body} />
+        <SkeletonBar width="65%" height={BAR_HEIGHTS.body} />
       </View>
-      <View style={[styles.card, { backgroundColor: themeColors.surfaceRaised }]}>
-        <SkeletonBar width="50%" height={16} />
-        <SkeletonBar width="95%" height={14} />
-        <SkeletonBar width="85%" height={14} />
-        <SkeletonBar width="70%" height={14} />
+      <View style={[styles.card, { backgroundColor: colors.surfaceRaised }]}>
+        <SkeletonBar width="50%" height={BAR_HEIGHTS.body} />
+        <SkeletonBar width="95%" height={BAR_HEIGHTS.bodyDense} />
+        <SkeletonBar width="85%" height={BAR_HEIGHTS.bodyDense} />
+        <SkeletonBar width="70%" height={BAR_HEIGHTS.bodyDense} />
       </View>
     </View>
   );
@@ -51,13 +67,11 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   card: {
-    backgroundColor: colors.surfaceRaised,
     borderRadius: radii.lg,
     padding: spacing.md,
     gap: spacing.sm,
   },
   bar: {
-    backgroundColor: colors.surfaceContainerHigh,
     borderRadius: radii.sm,
   },
 });

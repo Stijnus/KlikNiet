@@ -12,6 +12,7 @@ import {
   PublicSans_700Bold,
 } from "@expo-google-fonts/public-sans";
 
+import { AppLoadingSplash } from "../src/components/AppLoadingSplash";
 import { ErrorBoundary } from "../src/components/ErrorBoundary";
 import { AppStateProvider } from "../src/state/app-state";
 import { ConfigProvider } from "../src/state/ConfigContext";
@@ -110,7 +111,13 @@ function RootLayout() {
   }, [fontError, fontsLoaded, needsOnboarding, onboardingReady, router, segments]);
 
   if ((!fontsLoaded && !fontError) || !onboardingReady) {
-    return null;
+    return (
+      <ConfigProvider>
+        <ThemeProvider>
+          <AppLoadingSplash />
+        </ThemeProvider>
+      </ConfigProvider>
+    );
   }
 
   return (

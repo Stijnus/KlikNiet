@@ -38,9 +38,17 @@ export const Typography: React.FC<TypographyProps> = ({
   return <RNText style={[baseStyle, customStyle, style]} {...props} />;
 };
 
-export const Display = (props: TypographyProps) => <Typography variant="display" {...props} />;
-export const Headline = (props: TypographyProps) => <Typography variant="heading" {...props} />;
-export const Title = (props: TypographyProps) => <Typography variant="title" {...props} />;
+export const Display = (props: TypographyProps) => <Typography variant="display" accessibilityRole="header" {...props} />;
+export const Headline = (props: TypographyProps) => <Typography variant="heading" accessibilityRole="header" {...props} />;
+export const Title = (props: TypographyProps) => <Typography variant="title" accessibilityRole="header" {...props} />;
 export const Body = (props: TypographyProps) => <Typography variant="body" {...props} />;
 export const Meta = (props: TypographyProps) => <Typography variant="meta" {...props} />;
 export const Label = (props: TypographyProps) => <Typography variant="label" {...props} />;
+
+export const Code: React.FC<TypographyProps> = (props) => (
+  <Typography
+    variant="body"
+    style={{ fontFamily: "monospace" as const, fontSize: 12, lineHeight: 18 }}
+    {...props}
+  />
+);

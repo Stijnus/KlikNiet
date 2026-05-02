@@ -1,6 +1,6 @@
 import React from "react";
 import { View, type ViewProps, StyleSheet, type ViewStyle, type FlexStyle } from "react-native";
-import { spacing } from "../../theme/tokens";
+import { radii, spacing, type RadiusToken } from "../../theme/tokens";
 
 interface BoxProps extends ViewProps {
   padding?: keyof typeof spacing | number;
@@ -26,7 +26,13 @@ interface BoxProps extends ViewProps {
   width?: FlexStyle["width"];
   height?: FlexStyle["height"];
   background?: string;
-  radius?: number;
+  radius?: RadiusToken | number;
+}
+
+function resolveSpacing(val?: keyof typeof spacing | number): number | undefined {
+  if (typeof val === "string" && val in spacing) return spacing[val];
+  if (typeof val === "number") return val;
+  return undefined;
 }
 
 export const Box: React.FC<BoxProps> = ({
@@ -57,27 +63,27 @@ export const Box: React.FC<BoxProps> = ({
   style,
   ...props
 }) => {
-  const getSpacing = (val?: keyof typeof spacing | number) => {
-    if (typeof val === "string" && val in spacing) return spacing[val];
+  const resolveRadius = (val?: RadiusToken | number) => {
+    if (typeof val === "string" && val in radii) return radii[val];
     return val;
   };
 
   const boxStyle: any = {
-    padding: getSpacing(padding),
-    paddingHorizontal: getSpacing(paddingX),
-    paddingVertical: getSpacing(paddingY),
-    paddingTop: getSpacing(paddingTop),
-    paddingBottom: getSpacing(paddingBottom),
-    paddingLeft: getSpacing(paddingLeft),
-    paddingRight: getSpacing(paddingRight),
-    margin: getSpacing(margin),
-    marginHorizontal: getSpacing(marginX),
-    marginVertical: getSpacing(marginY),
-    marginTop: getSpacing(marginTop),
-    marginBottom: getSpacing(marginBottom),
-    marginLeft: getSpacing(marginLeft),
-    marginRight: getSpacing(marginRight),
-    gap: getSpacing(gap),
+    padding: resolveSpacing(padding),
+    paddingHorizontal: resolveSpacing(paddingX),
+    paddingVertical: resolveSpacing(paddingY),
+    paddingTop: resolveSpacing(paddingTop),
+    paddingBottom: resolveSpacing(paddingBottom),
+    paddingLeft: resolveSpacing(paddingLeft),
+    paddingRight: resolveSpacing(paddingRight),
+    margin: resolveSpacing(margin),
+    marginHorizontal: resolveSpacing(marginX),
+    marginVertical: resolveSpacing(marginY),
+    marginTop: resolveSpacing(marginTop),
+    marginBottom: resolveSpacing(marginBottom),
+    marginLeft: resolveSpacing(marginLeft),
+    marginRight: resolveSpacing(marginRight),
+    gap: resolveSpacing(gap),
     flex,
     flexDirection: direction,
     alignItems: align,
@@ -86,7 +92,7 @@ export const Box: React.FC<BoxProps> = ({
     width,
     height,
     backgroundColor: background,
-    borderRadius: radius,
+    borderRadius: resolveRadius(radius),
   };
 
   return <View style={[boxStyle, style]} {...props} />;
@@ -94,3 +100,10 @@ export const Box: React.FC<BoxProps> = ({
 
 export const Stack: React.FC<BoxProps> = (props) => <Box direction="column" {...props} />;
 export const Row: React.FC<BoxProps> = (props) => <Box direction="row" align="center" {...props} />;
+
+export const Cluster: React.FC<BoxProps> = (props) => <Box direction="row" wrap="wrap" {...props} />;
+
+export const Spacer: React.FC<{ size?: keyof typeof spacing | number }> = ({ size = "md" }) => {
+  const s = resolveSpacing(size);
+  return <View style={{ width: s, height: s }} />;
+};

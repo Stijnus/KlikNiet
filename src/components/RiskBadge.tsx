@@ -1,43 +1,31 @@
 import { StyleSheet, Text, View } from "react-native";
 
 import type { RiskLevel } from "../domain/risk";
-import { colors, radii, spacing, typography } from "../theme/tokens";
+import { radii, spacing, typography } from "../theme/tokens";
+import { useThemeColors } from "../theme/ThemeContext";
+import { riskVisuals } from "../theme/risk-visuals";
 
 type RiskBadgeProps = {
   risk: RiskLevel;
 };
 
 export function RiskBadge({ risk }: RiskBadgeProps) {
-  const isSafe = risk === "low" || risk === "caution";
+  const colors = useThemeColors();
+  const visual = riskVisuals[risk];
+
+  const backgroundColor = visual.isSafe ? colors.primary : colors.tertiaryContainer;
+  const textColor = visual.isSafe ? colors.textInverse : colors.onTertiaryFixed;
+
   return (
     <View
-      style={[
-        styles.badge,
-        {
-          backgroundColor: isSafe ? colors.secondaryContainer : colors.tertiaryContainer,
-        },
-      ]}
+      accessibilityRole="text"
+      accessibilityLabel={`Risiconiveau: ${visual.label}`}
+      style={[styles.badge, { backgroundColor }]}
     >
-      <Text
-        style={[
-          styles.label,
-          {
-            color: isSafe ? colors.onSecondaryContainer : colors.onTertiaryFixed,
-          },
-        ]}
-      >
-        {labelByRisk[risk]}
-      </Text>
+      <Text style={[styles.label, { color: textColor }]}>{visual.label}</Text>
     </View>
   );
 }
-
-const labelByRisk: Record<RiskLevel, string> = {
-  low: "Laag risico",
-  caution: "Controle nodig",
-  suspicious: "Verdacht",
-  high_risk: "Hoog risico",
-};
 
 const styles = StyleSheet.create({
   badge: {

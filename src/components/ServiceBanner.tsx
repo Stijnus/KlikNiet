@@ -1,14 +1,16 @@
-import { Ionicons } from "@expo/vector-icons";
+import { Icon } from "./Icon";
 import { Surface } from "./ui/Surface";
 import { Row } from "./ui/Layout";
 import { Body } from "./ui/Typography";
-import { colors } from "../theme/tokens";
+import { useThemeColors } from "../theme/ThemeContext";
 
 export function ServiceBanner() {
+  const colors = useThemeColors();
+
   return (
     <Surface tone="muted" variant="panel" padding="md">
       <Row gap="sm" align="flex-start">
-        <Ionicons name="information-circle-outline" size={20} color={colors.textSoft} />
+        <Icon name="information-circle-outline" size="lg" color={colors.textSoft} />
         <Body color={colors.textSoft} style={{ flex: 1 }}>
           Sommige externe controles zijn momenteel niet beschikbaar. De analyse is gebaseerd op
           lokale controles.

@@ -334,6 +334,10 @@
   "tab.help": "Hulp",
 
   "home.label.staySafe": "Blijf veilig",
+  "home.greeting.morning": "Goedemorgen",
+  "home.greeting.afternoon": "Goedemiddag",
+  "home.greeting.evening": "Goedenavond",
+  "home.status.safe": "Je digitale omgeving is veilig.",
   "home.display.line1": "Eerst checken,",
   "home.display.line2": "dan pas klikken.",
   "home.card.title": "Twijfel eerst",
@@ -367,11 +371,23 @@
   "tab.alerts": "Alerts",
   "tab.profile": "Instellingen",
   "tab.a11y.alerts": "Meldingen tabblad",
-  "tab.a11y.profile": "Instellingen tabblad",
+  "tab.a11y.profile": "Profiel tabblad",
+  "tab.settings": "Instellingen",
+  "tab.a11y.settings": "Instellingen tabblad",
 
   "topBar.unreadLabel": "ongelezen meldingen",
 
   "faq.eyebrow": "Hulp",
   "faq.title": "Veelgestelde vragen",
-  "faq.description": "Alles wat je wilt weten over hoe KlikNiet werkt en wat je kunt doen."
+  "faq.description": "Alles wat je wilt weten over hoe KlikNiet werkt en wat je kunt doen.",
+
+  "profile.conciergeBadge": "Digitaal Conciërge Ingeschakeld",
+  "profile.account": "Account",
+  "profile.accountSubtitle": "Persoonlijke gegevens en beveiliging",
+  "profile.privacy": "Privacy",
+  "profile.privacySubtitle": "Gegevensdeling en zichtbaarheid",
+  "profile.notifications": "Notificaties",
+  "profile.notificationsSubtitle": "Waarschuwingen en meldingen beheren",
+  "profile.appInfo": "App Info",
+  "profile.appInfoSubtitle": "Versie {{version}}, voorwaarden en support"
 }

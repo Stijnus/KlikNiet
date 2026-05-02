@@ -1,48 +1,36 @@
-import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
-import { StyleSheet, Text, View, Platform } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 
-import { colors, layout, radii, shadows, spacing, typography } from "../../src/theme/tokens";
+import { Icon } from "../../src/components/Icon";
+import { iconSizes, layout, radii, shadows, spacing, typography } from "../../src/theme/tokens";
 import { useThemeColors } from "../../src/theme/ThemeContext";
 import { t } from "../../src/i18n/index";
 
-function TabIcon({
-  color,
-  focused,
-  name,
-}: {
-  color: string;
-  focused: boolean;
-  name: keyof typeof Ionicons.glyphMap;
-}) {
-  return (
-    <Ionicons
-      name={name}
-      size={20}
-      color={color}
-      style={{
-        opacity: focused ? 1 : 0.65,
-      }}
-    />
-  );
-}
+const TAB_BAR_HEIGHT = layout.tabBarHeight;
 
 export default function TabLayout() {
-  const themeColors = useThemeColors();
+  const colors = useThemeColors();
+
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarShowLabel: false,
-        tabBarActiveTintColor: themeColors.primary,
-        tabBarInactiveTintColor: themeColors.textSoft,
+        tabBarShowLabel: true,
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: colors.textSoft,
+        tabBarLabelStyle: {
+          ...typography.meta,
+          fontFamily: "Inter_600SemiBold",
+          fontSize: 10,
+          marginTop: 2,
+        },
         tabBarStyle: {
           position: "absolute",
           left: spacing.lg,
           right: spacing.lg,
           bottom: spacing.lg,
-          height: 64,
-          backgroundColor: themeColors.glassStrong,
+          height: TAB_BAR_HEIGHT,
+          backgroundColor: colors.glassStrong,
           borderTopWidth: 0,
           borderRadius: radii.xxl,
           ...shadows.soft,
@@ -56,11 +44,12 @@ export default function TabLayout() {
           }),
         },
         tabBarItemStyle: {
-          height: 64,
-          paddingTop: 0,
+          height: TAB_BAR_HEIGHT,
+          paddingTop: spacing.xs,
+          paddingBottom: spacing.xs,
         },
         sceneStyle: {
-          backgroundColor: themeColors.background,
+          backgroundColor: colors.background,
         },
       }}
     >
@@ -70,8 +59,13 @@ export default function TabLayout() {
           title: "Home",
           tabBarAccessibilityLabel: "Home tabblad",
           tabBarIcon: ({ color, focused }) => (
-            <View style={focused ? styles.activePill : styles.iconWrap}>
-              <Ionicons name={focused ? "home" : "home-outline"} size={20} color={color} />
+            <View style={styles.iconWrap}>
+              <Icon
+                name={focused ? "home" : "home-outline"}
+                size="lg"
+                color={color}
+                style={!focused ? { opacity: 0.65 } : undefined}
+              />
             </View>
           ),
         }}
@@ -82,8 +76,13 @@ export default function TabLayout() {
           title: "Alerts",
           tabBarAccessibilityLabel: t("tab.a11y.alerts"),
           tabBarIcon: ({ color, focused }) => (
-            <View style={focused ? styles.activePill : styles.iconWrap}>
-              <Ionicons name={focused ? "shield-checkmark" : "shield-checkmark-outline"} size={20} color={color} />
+            <View style={styles.iconWrap}>
+              <Icon
+                name={focused ? "shield-checkmark" : "shield-checkmark-outline"}
+                size="lg"
+                color={color}
+                style={!focused ? { opacity: 0.65 } : undefined}
+              />
             </View>
           ),
         }}
@@ -94,8 +93,30 @@ export default function TabLayout() {
           title: "Nood",
           tabBarAccessibilityLabel: "Nood en hulp tabblad",
           tabBarIcon: ({ color, focused }) => (
-            <View style={focused ? styles.activePill : styles.iconWrap}>
-              <Ionicons name={focused ? "medical" : "medical-outline"} size={20} color={color} />
+            <View style={styles.iconWrap}>
+              <Icon
+                name={focused ? "medical" : "medical-outline"}
+                size="lg"
+                color={color}
+                style={!focused ? { opacity: 0.65 } : undefined}
+              />
+            </View>
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="settings"
+        options={{
+          title: t("tab.settings"),
+          tabBarAccessibilityLabel: t("tab.a11y.settings"),
+          tabBarIcon: ({ color, focused }) => (
+            <View style={styles.iconWrap}>
+              <Icon
+                name={focused ? "settings" : "settings-outline"}
+                size="lg"
+                color={color}
+                style={!focused ? { opacity: 0.65 } : undefined}
+              />
             </View>
           ),
         }}
@@ -103,11 +124,16 @@ export default function TabLayout() {
       <Tabs.Screen
         name="profiel"
         options={{
-          title: "Instellingen",
+          title: "Profiel",
           tabBarAccessibilityLabel: t("tab.a11y.profile"),
           tabBarIcon: ({ color, focused }) => (
-            <View style={focused ? styles.activePill : styles.iconWrap}>
-              <Ionicons name={focused ? "settings" : "settings-outline"} size={20} color={color} />
+            <View style={styles.iconWrap}>
+              <Icon
+                name={focused ? "person" : "person-outline"}
+                size="lg"
+                color={color}
+                style={!focused ? { opacity: 0.65 } : undefined}
+              />
             </View>
           ),
         }}
@@ -118,23 +144,9 @@ export default function TabLayout() {
 
 const styles = StyleSheet.create({
   iconWrap: {
-    height: 64,
+    width: iconSizes.xl + spacing.xs,
+    height: iconSizes.xl + spacing.xs,
     alignItems: "center",
     justifyContent: "center",
-    paddingTop: spacing.xs,
-  },
-  activePill: {
-    height: 64,
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 2,
-    paddingTop: spacing.xs,
-  },
-  activeLabel: {
-    ...typography.meta,
-    fontSize: 10,
-    color: colors.primary,
-    fontFamily: "Inter_600SemiBold",
   },
 });

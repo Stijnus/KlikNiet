@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Share, Pressable, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import ViewShot from "react-native-view-shot";
 import * as Sharing from "expo-sharing";
@@ -11,6 +10,7 @@ import { Button } from "../src/components/Button";
 import { Cell } from "../src/components/Cell";
 import { ErrorBoundary } from "../src/components/ErrorBoundary";
 import { FlowHeader } from "../src/components/FlowHeader";
+import { Icon } from "../src/components/Icon";
 import { RiskBadge } from "../src/components/RiskBadge";
 import { Screen } from "../src/components/Screen";
 import { ServiceBanner } from "../src/components/ServiceBanner";
@@ -18,20 +18,13 @@ import { getEmergencyActions } from "../src/repositories/emergency";
 import { submitReport } from "../src/repositories/remote/reports";
 import { useAppState } from "../src/state/app-state";
 import { useConfig } from "../src/state/ConfigContext";
-import { colors } from "../src/theme/tokens";
 import { useThemeColors } from "../src/theme/ThemeContext";
+import { riskVisuals } from "../src/theme/risk-visuals";
 import { t } from "../src/i18n/index";
 import { Box, Row, Stack } from "../src/components/ui/Layout";
 import { Body, Headline, Meta, Title } from "../src/components/ui/Typography";
 import { Surface } from "../src/components/ui/Surface";
-import type { RiskLevel } from "../src/domain/risk";
-
-const riskIcon: Record<RiskLevel, keyof typeof Ionicons.glyphMap> = {
-  low: "checkmark-circle-outline",
-  caution: "alert-circle-outline",
-  suspicious: "warning-outline",
-  high_risk: "flame-outline",
-};
+import { radii, iconContainers, iconSizes } from "../src/theme/tokens";
 
 function ResultScreen() {
   const { currentResult, linkFlow, phoneFlow, screenshotFlow, messageFlow, qrFlow, emailHeaderFlow } = useAppState();
@@ -48,7 +41,6 @@ function ResultScreen() {
         await Sharing.shareAsync(uri, { mimeType: "image/png" });
       }
     } catch {
-      // Sharing failed silently
     }
   };
 
@@ -59,7 +51,7 @@ function ResultScreen() {
   }, [currentResult]);
 
   useEffect(() => {
-    if (!currentResult) return;
+    if (!currentResult || !config.haptics) return;
     if (currentResult.risk === "high_risk") {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     } else if (currentResult.risk === "suspicious") {
@@ -87,12 +79,9 @@ function ResultScreen() {
     }
   }
 
-  const RISK_LABELS: Record<string, string> = {
-    low: "Laag risico",
-    caution: "Let op",
-    suspicious: "Verdacht",
-    high_risk: "Hoog risico",
-  };
+  const visual = riskVisuals[currentResult.risk];
+  const accent = themeColors[visual.accent];
+  const surface = themeColors[visual.surface];
 
   const handleMeldDit = () => {
     if (process.env.EXPO_PUBLIC_USE_REMOTE === "true") {
@@ -104,24 +93,12 @@ function ResultScreen() {
 
   const handleShare = async () => {
     await Share.share({
-      message: `${RISK_LABELS[currentResult.risk] ?? currentResult.risk}: ${currentResult.headline}\n\n${currentResult.summary}\n\nGecontroleerd met KlikNiet — bescherm jezelf tegen phishing.`,
+      message: `${visual.label}: ${currentResult.headline}\n\n${currentResult.summary}\n\nGecontroleerd met KlikNiet — bescherm jezelf tegen phishing.`,
     });
   };
 
   const emergencyActions = getEmergencyActions(currentResult.risk, currentResult.kind, config);
   const requiresEmergency = currentResult.risk === "high_risk" || currentResult.risk === "suspicious";
-  const riskSurface: Record<RiskLevel, string> = {
-    low: themeColors.secondaryContainer,
-    caution: themeColors.cautionSoft,
-    suspicious: themeColors.tertiaryFixed,
-    high_risk: themeColors.errorContainer,
-  };
-  const riskAccent: Record<RiskLevel, string> = {
-    low: themeColors.onSecondaryContainer,
-    caution: themeColors.caution,
-    suspicious: themeColors.tertiary,
-    high_risk: themeColors.error,
-  };
 
   return (
     <Screen
@@ -136,7 +113,7 @@ function ResultScreen() {
           accessibilityLabel="Resultaat delen"
           style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
         >
-          <Ionicons name="share-outline" size={22} color={colors.primary} />
+          <Icon name="share-outline" size="lg" color={themeColors.primary} />
         </Pressable>
       }
     >
@@ -147,32 +124,32 @@ function ResultScreen() {
       <Surface tone={requiresEmergency ? "critical" : "tint"} variant="hero" gap="md">
         <Row justify="space-between" align="center">
           <Box
-            background={riskSurface[currentResult.risk]}
-            radius={12}
-            width={52}
-            height={52}
+            background={surface}
+            radius="xs"
+            width={iconContainers.xl}
+            height={iconContainers.xl}
             align="center"
             justify="center"
           >
-            <Ionicons name={riskIcon[currentResult.risk]} size={28} color={riskAccent[currentResult.risk]} />
+            <Icon name={visual.iconLead} size="xxl" color={accent} />
           </Box>
           <View style={styles.heroBadge}>
             <RiskBadge risk={currentResult.risk} />
           </View>
         </Row>
         <Stack gap="xs">
-          <Meta color={riskAccent[currentResult.risk]}>
+          <Meta color={accent}>
             {t(`result.flowLabel.${currentResult.kind}` as Parameters<typeof t>[0])}
           </Meta>
           <Headline>{currentResult.headline}</Headline>
-          <Body color={colors.textSecondary}>{currentResult.summary}</Body>
+          <Body color={themeColors.textSoft}>{currentResult.summary}</Body>
         </Stack>
       </Surface>
 
       <Surface tone="default" variant="panel" gap="md">
         <Row gap="sm" align="center">
-          <Box background={colors.secondaryContainer} radius={12} width={36} height={36} align="center" justify="center">
-            <Ionicons name="search-outline" size={18} color={colors.primary} />
+          <Box background={themeColors.primary} radius="xs" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
+            <Icon name="search-outline" size="md" color={themeColors.textInverse} />
           </Box>
           <Title>Waarom we dit denken</Title>
         </Row>
@@ -180,17 +157,17 @@ function ResultScreen() {
           {currentResult.reasons.map((reason) => {
             const isUnavailable = reason.id.endsWith("-unavailable");
             const isHighRisk = reason.severity === "high_risk";
-            const iconBg = isUnavailable ? colors.surfaceContainerHigh : isHighRisk ? colors.errorContainer : colors.secondaryContainer;
-            const iconColor = isUnavailable ? colors.textSoft : isHighRisk ? colors.error : colors.primary;
-            const iconName: keyof typeof Ionicons.glyphMap = isUnavailable ? "information-circle-outline" : "alert-circle";
+            const iconBg = isUnavailable ? themeColors.surfaceContainerHigh : isHighRisk ? themeColors.errorContainer : themeColors.primary;
+            const iconColor = isUnavailable ? themeColors.textSoft : isHighRisk ? themeColors.error : themeColors.textInverse;
+            const iconName = isUnavailable ? "information-circle-outline" : "alert-circle";
             return (
               <Row key={reason.id} gap="sm" align="flex-start">
-                <Box background={iconBg} radius={10} width={32} height={32} align="center" justify="center">
-                  <Ionicons name={iconName} size={16} color={iconColor} />
+                <Box background={iconBg} radius={10} width={iconContainers.sm} height={iconContainers.sm} align="center" justify="center">
+                  <Icon name={iconName} size="sm" color={iconColor} />
                 </Box>
                 <Stack flex={1} gap={2}>
                   <Body weight="600">{reason.label}</Body>
-                  {reason.detail ? <Meta color={colors.textSoft}>{reason.detail}</Meta> : null}
+                  {reason.detail ? <Meta color={themeColors.textSoft}>{reason.detail}</Meta> : null}
                 </Stack>
               </Row>
             );
@@ -200,17 +177,17 @@ function ResultScreen() {
 
       <Surface tone="default" variant="panel" gap="md">
         <Row gap="sm" align="center">
-          <Box background={colors.secondaryContainer} radius={12} width={36} height={36} align="center" justify="center">
-            <Ionicons name="list-outline" size={18} color={colors.primary} />
+          <Box background={themeColors.primary} radius="xs" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
+            <Icon name="list-outline" size="md" color={themeColors.textInverse} />
           </Box>
           <Title>Waargenomen details</Title>
         </Row>
         <Stack gap="xs">
           {currentResult.evidence.map((item) => (
             <Stack key={`${item.label}-${item.value}`} gap={2} style={styles.evidenceItem}>
-              <Meta color={colors.textSoft}>{item.label}</Meta>
+              <Meta color={themeColors.textSoft}>{item.label}</Meta>
               <Body
-                color={item.highlighted ? colors.error : colors.text}
+                color={item.highlighted ? themeColors.error : themeColors.text}
                 weight={item.highlighted ? "600" : undefined}
                 style={styles.evidenceValue}
               >
@@ -223,25 +200,25 @@ function ResultScreen() {
 
       <Surface tone="default" variant="panel" gap="md">
         <Row gap="sm" align="center">
-          <Box background={colors.secondaryContainer} radius={12} width={36} height={36} align="center" justify="center">
-            <Ionicons name="shield-checkmark-outline" size={18} color={colors.primary} />
+          <Box background={themeColors.primary} radius="xs" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
+            <Icon name="shield-checkmark-outline" size="md" color={themeColors.textInverse} />
           </Box>
           <Title>Wat je nu best doet</Title>
         </Row>
         <Stack gap="sm">
           {currentResult.recommendedActions.map((action) => {
             const isDanger = action.tone === "danger";
-            const iconBg = isDanger ? colors.tertiaryFixed : colors.secondaryContainer;
-            const iconColor = isDanger ? colors.tertiary : colors.primary;
-            const iconName: keyof typeof Ionicons.glyphMap = isDanger ? "warning-outline" : "checkmark-circle-outline";
+            const iconBg = isDanger ? themeColors.tertiaryFixed : themeColors.primary;
+            const iconColor = isDanger ? themeColors.tertiary : themeColors.textInverse;
+            const iconName = isDanger ? "warning-outline" : "checkmark-circle-outline";
             return (
               <Row key={action.id} gap="sm" align="flex-start">
-                <Box background={iconBg} radius={10} width={32} height={32} align="center" justify="center">
-                  <Ionicons name={iconName} size={16} color={iconColor} />
+                <Box background={iconBg} radius={10} width={iconContainers.sm} height={iconContainers.sm} align="center" justify="center">
+                  <Icon name={iconName} size="sm" color={iconColor} />
                 </Box>
                 <Stack flex={1} gap={2}>
                   <Body weight="600">{action.label}</Body>
-                  {action.detail ? <Meta color={colors.textSoft}>{action.detail}</Meta> : null}
+                  {action.detail ? <Meta color={themeColors.textSoft}>{action.detail}</Meta> : null}
                 </Stack>
               </Row>
             );
@@ -266,7 +243,7 @@ function ResultScreen() {
           </Button>
         ) : null}
         {reported ? (
-          <Body color={colors.textSoft} align="center">{t("result.reported")}</Body>
+          <Body color={themeColors.textSoft} align="center">{t("result.reported")}</Body>
         ) : (
           <Button variant="ghost" size="sm" onPress={handleMeldDit}>
             Meld dit
@@ -282,7 +259,7 @@ function ResultScreen() {
         </Button>
       </Stack>
 
-      <Meta color={colors.textMuted} align="center" style={{ marginTop: 8 }}>
+      <Meta color={themeColors.textMuted} align="center" style={{ marginTop: 8 }}>
         KlikNiet biedt geen garantie. Neem bij twijfel rechtstreeks contact op met de officiele organisatie via haar officiele website of telefoonnummer.
       </Meta>
 

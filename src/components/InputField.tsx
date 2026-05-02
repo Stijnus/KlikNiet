@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 
-import { colors, radii, shadows, spacing, typography } from "../theme/tokens";
+import { iconSizes, radii, shadows, spacing, typography } from "../theme/tokens";
 import { useThemeColors } from "../theme/ThemeContext";
+import { Icon } from "./Icon";
 
 type InputFieldProps = {
   label: string;
@@ -32,15 +33,15 @@ export function InputField({
   maxLength,
 }: InputFieldProps) {
   const [focused, setFocused] = useState(false);
-  const themeColors = useThemeColors();
+  const colors = useThemeColors();
 
   return (
     <View style={styles.wrapper}>
-      <Text style={[styles.label, { color: themeColors.onSurfaceVariant }]}>{label}</Text>
+      <Text style={[styles.label, { color: colors.onSurfaceVariant }]}>{label}</Text>
       <TextInput
         multiline={multiline}
         placeholder={placeholder}
-        placeholderTextColor={themeColors.textSoft}
+        placeholderTextColor={colors.textSoft}
         value={value}
         onChangeText={onChangeText}
         onFocus={() => setFocused(true)}
@@ -50,22 +51,31 @@ export function InputField({
         autoCorrect={autoCorrect}
         maxLength={maxLength}
         accessibilityLabel={label}
-        selectionColor={themeColors.primaryContainer}
+        accessibilityHint={helperText}
+        selectionColor={colors.primary}
         style={[
           styles.input,
           {
-            backgroundColor: themeColors.surfaceContainerHighest,
-            color: themeColors.text,
+            backgroundColor: colors.surfaceContainerHighest,
+            color: colors.text,
+            borderColor: "transparent",
           },
-          focused && [styles.inputFocused, { borderColor: themeColors.focusRing }],
+          focused && { borderColor: colors.focusRing, ...shadows.glow },
           multiline && styles.multiline,
-          error && { borderColor: themeColors.danger },
+          error ? { borderColor: colors.danger } : null,
         ]}
       />
       {error ? (
-        <Text style={[styles.error, { color: themeColors.danger }]}>{error}</Text>
+        <View style={styles.feedback} accessibilityLiveRegion="polite">
+          <Icon name="alert-circle" size="sm" color={colors.danger} />
+          <Text style={[styles.feedbackText, { color: colors.danger }]}>{error}</Text>
+        </View>
       ) : helperText ? (
-        <Text style={[styles.helper, { color: themeColors.textSoft }]}>{helperText}</Text>
+        <View style={styles.feedback}>
+          <Text style={[styles.feedbackText, { color: colors.textSoft, marginLeft: iconSizes.sm + spacing.xxs }]}>
+            {helperText}
+          </Text>
+        </View>
       ) : null}
     </View>
   );
@@ -77,36 +87,26 @@ const styles = StyleSheet.create({
   },
   label: {
     ...typography.label,
-    color: colors.onSurfaceVariant,
   },
   input: {
     minHeight: 48,
     borderRadius: radii.lg,
-    backgroundColor: colors.surfaceContainerHighest,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderWidth: 2,
-    borderColor: "transparent",
     ...typography.body,
-    color: colors.text,
-  },
-  inputFocused: {
-    borderColor: colors.focusRing,
-    ...shadows.glow,
-  },
-  inputError: {
-    borderColor: colors.danger,
   },
   multiline: {
     minHeight: 100,
     textAlignVertical: "top",
   },
-  helper: {
-    ...typography.caption,
-    color: colors.textSoft,
+  feedback: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xxs,
   },
-  error: {
+  feedbackText: {
     ...typography.caption,
-    color: colors.danger,
+    flex: 1,
   },
 });

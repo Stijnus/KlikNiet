@@ -5,7 +5,16 @@ import { radii, shadows, spacing } from "../../theme/tokens";
 import { useTheme } from "../../theme/ThemeContext";
 import { Box } from "./Layout";
 
-export type SurfaceTone = "default" | "muted" | "accent" | "critical" | "glass" | "tint";
+export type SurfaceTone =
+  | "default"
+  | "quiet"
+  | "emphasis"
+  | "muted"
+  | "accent"
+  | "caution"
+  | "critical"
+  | "glass"
+  | "tint";
 export type SurfaceVariant = "panel" | "hero" | "editorial" | "inset" | "quiet";
 
 interface SurfaceProps {
@@ -43,8 +52,11 @@ export const Surface: React.FC<SurfaceProps> = ({
   const toneStyle = {
     backgroundColor: {
       default: colors.surfaceRaised,
+      quiet: colors.surfaceQuiet,
+      emphasis: colors.surfaceEmphasis,
       muted: colors.surfaceMuted,
       accent: colors.surfaceAccent,
+      caution: colors.cautionSoft,
       critical: colors.surfaceCritical,
       glass: colors.glass,
       tint: colors.glassTint,

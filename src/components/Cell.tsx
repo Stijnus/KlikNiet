@@ -1,12 +1,14 @@
 import React from "react";
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import { colors, spacing } from "../theme/tokens";
-import { Typography, Body, Meta } from "./ui/Typography";
+import { Pressable, View, type StyleProp, type ViewStyle } from "react-native";
+
+import { iconContainers, opacity, spacing } from "../theme/tokens";
+import { useThemeColors } from "../theme/ThemeContext";
+import { Icon, type IconName } from "./Icon";
+import { Body, Meta } from "./ui/Typography";
 import { Row, Stack } from "./ui/Layout";
 
 interface CellProps {
-  icon?: keyof typeof Ionicons.glyphMap;
+  icon?: IconName;
   iconColor?: string;
   title: string;
   subtitle?: string;
@@ -14,23 +16,38 @@ interface CellProps {
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
   chevron?: boolean;
+  accessibilityLabel?: string;
+  accessibilityHint?: string;
 }
 
 export const Cell: React.FC<CellProps> = ({
   icon,
-  iconColor = colors.primary,
+  iconColor,
   title,
   subtitle,
   rightSlot,
   onPress,
   style,
   chevron,
+  accessibilityLabel,
+  accessibilityHint,
 }) => {
+  const colors = useThemeColors();
+  const resolvedIconColor = iconColor ?? colors.primary;
+
   const content = (
-    <Row style={[styles.cell, style]} gap="sm">
+    <Row
+      style={[{ paddingVertical: spacing.xs, width: "100%" }, style]}
+      gap="sm"
+    >
       {icon && (
-        <View style={styles.iconWrap}>
-          <Ionicons name={icon} size={18} color={iconColor} />
+        <View
+          style={{
+            width: iconContainers.sm,
+            alignItems: "center",
+          }}
+        >
+          <Icon name={icon} size="md" color={resolvedIconColor} />
         </View>
       )}
       <Stack flex={1} gap={2}>
@@ -38,13 +55,20 @@ export const Cell: React.FC<CellProps> = ({
         {subtitle && <Meta color={colors.textSoft}>{subtitle}</Meta>}
       </Stack>
       {rightSlot}
-      {chevron && <Ionicons name="chevron-forward" size={16} color={colors.outline} />}
+      {chevron && <Icon name="chevron-forward" size="sm" color={colors.outline} />}
     </Row>
   );
 
   if (onPress) {
     return (
-      <Pressable onPress={onPress} style={({ pressed }) => [pressed && styles.pressed]}>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel ?? title}
+        accessibilityHint={accessibilityHint ?? subtitle}
+        hitSlop={{ top: 8, bottom: 8, left: 0, right: 0 }}
+        style={({ pressed }) => [pressed && { opacity: opacity.pressed }]}
+      >
         {content}
       </Pressable>
     );
@@ -52,17 +76,3 @@ export const Cell: React.FC<CellProps> = ({
 
   return content;
 };
-
-const styles = StyleSheet.create({
-  cell: {
-    paddingVertical: spacing.xs,
-    width: "100%",
-  },
-  iconWrap: {
-    width: 32,
-    alignItems: "center",
-  },
-  pressed: {
-    opacity: 0.7,
-  },
-});

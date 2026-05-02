@@ -1,14 +1,15 @@
-import { useState } from "react";
-import { Pressable, StyleSheet } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { useRef, useState } from "react";
+import { Animated, Pressable, StyleSheet } from "react-native";
 
 import { ErrorBoundary } from "../src/components/ErrorBoundary";
 import { FlowHeader } from "../src/components/FlowHeader";
+import { Icon } from "../src/components/Icon";
 import { Screen } from "../src/components/Screen";
-import { Box, Row, Stack } from "../src/components/ui/Layout";
+import { Row, Stack } from "../src/components/ui/Layout";
 import { Body, Title } from "../src/components/ui/Typography";
 import { Surface } from "../src/components/ui/Surface";
-import { colors } from "../src/theme/tokens";
+import { motion, opacity } from "../src/theme/tokens";
+import { useThemeColors } from "../src/theme/ThemeContext";
 import { t } from "../src/i18n/index";
 
 type FaqItem = {
@@ -46,7 +47,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     id: "channels",
     question: "Welke kanalen kan ik controleren?",
-    answer: "Links (URLs), telefoonnummers, schermafbeeldingen (via begeleide checklist), berichten (SMS, WhatsApp, e-mail, Messenger) en QR-codes. Elk kanaal heeft zijn eigen analyselogica.",
+    answer: "Links (URLs), telefoonnummers, schermafbeeldingen (via begeleide checklist), berichten (SMS, WhatsApp, e-mail, Messenger), e-mailheaders en QR-codes. Elk kanaal heeft zijn eigen analyselogica.",
   },
   {
     id: "share",
@@ -67,27 +68,41 @@ const FAQ_ITEMS: FaqItem[] = [
 
 function FaqRow({ item }: { item: FaqItem }) {
   const [open, setOpen] = useState(false);
+  const rotation = useRef(new Animated.Value(0)).current;
+  const themeColors = useThemeColors();
+
+  const toggle = () => {
+    const toValue = open ? 0 : 1;
+    setOpen(!open);
+    Animated.timing(rotation, {
+      toValue,
+      duration: motion.base,
+      useNativeDriver: false,
+    }).start();
+  };
+
+  const rotate = rotation.interpolate({
+    inputRange: [0, 1],
+    outputRange: ["0deg", "180deg"],
+  });
 
   return (
     <Pressable
-      onPress={() => setOpen((v) => !v)}
+      onPress={toggle}
       accessibilityRole="button"
       accessibilityLabel={item.question}
       accessibilityState={{ expanded: open }}
-      style={({ pressed }) => pressed && styles.pressed}
+      style={({ pressed }) => pressed && { opacity: opacity.pressed }}
     >
       <Surface tone="default" variant="panel" gap="sm">
         <Row gap="sm" justify="space-between" align="flex-start">
           <Title style={styles.question}>{item.question}</Title>
-          <Ionicons
-            name={open ? "chevron-up" : "chevron-down"}
-            size={18}
-            color={colors.textSoft}
-            style={styles.chevron}
-          />
+          <Animated.View style={{ transform: [{ rotate }] }}>
+            <Icon name="chevron-down" size="md" color={themeColors.textSoft} />
+          </Animated.View>
         </Row>
         {open ? (
-          <Body color={colors.textSecondary}>{item.answer}</Body>
+          <Body color={themeColors.textSoft}>{item.answer}</Body>
         ) : null}
       </Surface>
     </Pressable>
@@ -112,16 +127,9 @@ function FaqScreenInner() {
 }
 
 const styles = StyleSheet.create({
-  pressed: {
-    opacity: 0.85,
-  },
   question: {
     flex: 1,
     minWidth: 0,
-  },
-  chevron: {
-    flexShrink: 0,
-    marginTop: 2,
   },
 });
 

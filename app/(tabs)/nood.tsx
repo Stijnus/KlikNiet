@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import * as Linking from "expo-linking";
 
 import { Button } from "../../src/components/Button";
@@ -8,7 +7,8 @@ import { TopBar } from "../../src/components/TopBar";
 import { getEmergencyActions, getEmergencyChecklist } from "../../src/repositories/emergency";
 import { useAppState } from "../../src/state/app-state";
 import { useConfig } from "../../src/state/ConfigContext";
-import { colors } from "../../src/theme/tokens";
+import { useThemeColors } from "../../src/theme/ThemeContext";
+import { riskVisuals } from "../../src/theme/risk-visuals";
 import { Row, Stack } from "../../src/components/ui/Layout";
 import { Body, Meta, Title } from "../../src/components/ui/Typography";
 import { Surface } from "../../src/components/ui/Surface";
@@ -17,6 +17,7 @@ import { t } from "../../src/i18n/index";
 export default function EmergencyScreen() {
   const { currentResult } = useAppState();
   const config = useConfig();
+  const colors = useThemeColors();
   const scanKind = currentResult?.kind ?? "link";
   const risk = currentResult?.risk ?? "high_risk";
   const checklist = getEmergencyChecklist(scanKind);
@@ -31,7 +32,7 @@ export default function EmergencyScreen() {
         currentResult
           ? t("emergency.description.withResult", {
               scanKind: scanKind === "phone" ? t("common.scanKind.phone") : t(`common.scanKind.${scanKind}`),
-              risk: risk.replace("_", " ")
+              risk: riskVisuals[risk].label.toLowerCase()
             })
           : t("emergency.description.noResult")
       }

@@ -1,11 +1,11 @@
-import { Ionicons } from "@expo/vector-icons";
-
 import { FlowHeader } from "../src/components/FlowHeader";
+import { Icon } from "../src/components/Icon";
 import { Screen } from "../src/components/Screen";
 import { Surface } from "../src/components/ui/Surface";
 import { Box, Stack } from "../src/components/ui/Layout";
 import { Body, Title } from "../src/components/ui/Typography";
-import { colors } from "../src/theme/tokens";
+import { iconContainers, radii } from "../src/theme/tokens";
+import { useThemeColors } from "../src/theme/ThemeContext";
 import { t } from "../src/i18n/index";
 
 const sections = [
@@ -42,6 +42,8 @@ const sections = [
 ];
 
 export default function PrivacyScreen() {
+  const colors = useThemeColors();
+
   return (
     <Screen
       topSlot={<FlowHeader />}
@@ -54,14 +56,14 @@ export default function PrivacyScreen() {
           <Surface key={section.id} tone="default" variant="panel" gap="sm">
             <Stack gap="xs">
               <Box
-                background={colors.secondaryContainer}
-                radius={18}
-                width={36}
-                height={36}
+                background={colors.primary}
+                radius="xs"
+                width={iconContainers.md}
+                height={iconContainers.md}
                 align="center"
                 justify="center"
               >
-                <Ionicons name={section.icon} size={18} color={colors.primary} />
+                <Icon name={section.icon} size="md" color={colors.textInverse} />
               </Box>
               <Title>{section.title}</Title>
               <Body color={colors.textSoft}>{section.body}</Body>

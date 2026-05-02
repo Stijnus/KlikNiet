@@ -93,6 +93,7 @@ type AppStateValue = {
   clearQr: () => void;
   setEmailHeaderInput: (value: string) => void;
   analyzeEmailHeaderFlow: () => Promise<boolean>;
+  loadHistoryResult: (result: ScanResult) => void;
 };
 
 const AppStateContext = createContext<AppStateValue | null>(null);
@@ -299,7 +300,7 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         });
 
         if (!result.canceled) {
-          dispatch({ type: "SET_SCREENSHOT_ASSET", asset: createScreenshotAsset(result.assets[0]), signalSelections: createInitialScreenshotSignalSelection() });
+          dispatch({ type: "SET_SCREENSHOT_ASSET", asset: createScreenshotAsset(result.assets[0]) });
         }
       },
       captureScreenshotWithCamera: async () => {
@@ -321,7 +322,7 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         });
 
         if (!result.canceled) {
-          dispatch({ type: "SET_SCREENSHOT_ASSET", asset: createScreenshotAsset(result.assets[0]), signalSelections: createInitialScreenshotSignalSelection() });
+          dispatch({ type: "SET_SCREENSHOT_ASSET", asset: createScreenshotAsset(result.assets[0]) });
         }
       },
       clearScreenshotSelection: () => dispatch({ type: "CLEAR_SCREENSHOT" }),
@@ -435,6 +436,9 @@ export function AppStateProvider({ children }: PropsWithChildren) {
           dispatch({ type: "SET_EMAIL_HEADER_ERROR", error: "Er ging iets mis bij de analyse. Probeer het opnieuw." });
           return false;
         }
+      },
+      loadHistoryResult: (result) => {
+        dispatch({ type: "LOAD_HISTORY_RESULT", result });
       },
     }),
     [currentResult, state.activeKind, state.lastCompletedKind, state.link, state.phone, state.screenshot, state.message, state.qr, state.emailHeader, config],

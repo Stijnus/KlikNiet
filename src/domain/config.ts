@@ -17,6 +17,7 @@ export interface AppConfig {
   schemaVersion: number;
   language: "auto" | SupportedLocale;
   theme: ThemePreference;
+  haptics: boolean;
   featureFlags: AppFeatureFlags;
   maintenanceMessage: string | null;
   trustedDomains: string[];
@@ -27,6 +28,7 @@ export const defaultConfig: AppConfig = {
   schemaVersion: 1,
   language: "auto",
   theme: "system",
+  haptics: true,
   featureFlags: {
     enableDomainAge: true,
     enableSafeBrowsing: true,
@@ -62,7 +64,7 @@ export const defaultConfig: AppConfig = {
       description: "Meld phishing bij de politie",
       kind: "phone",
       href: "tel:101",
-      variant: "secondary",
+      variant: "primary",
     },
   ],
 };

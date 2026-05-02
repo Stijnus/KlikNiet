@@ -2,7 +2,7 @@ import type { PropsWithChildren, ReactNode } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { colors, layout, spacing, typography } from "../theme/tokens";
+import { layout, spacing, typography } from "../theme/tokens";
 import { useThemeColors } from "../theme/ThemeContext";
 
 type ScreenProps = PropsWithChildren<{
@@ -59,7 +59,6 @@ export function Screen({
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   scrollView: {
     flex: 1,
@@ -91,15 +90,12 @@ const styles = StyleSheet.create({
   },
   eyebrow: {
     ...typography.eyebrow,
-    color: colors.secondary,
   },
   title: {
     ...typography.screenTitle,
-    color: colors.text,
   },
   description: {
     ...typography.body,
-    color: colors.textMuted,
     maxWidth: 360,
   },
   content: {

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+
+<html lang="nl"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>KlikNiet - Nood</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@600;700&amp;family=Inter:wght@400;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">tailwind.config = {darkMode: "class", theme: {extend: {colors: {"on-surface": "#1a1b21", "on-secondary-container": "#fffbff", outline: "#737783", "on-error-container": "#93000a", "error-container": "#ffdad6", "inverse-on-surface": "#f0f0f8", "on-secondary": "#ffffff", "primary-fixed-dim": "#adc6ff", "outline-variant": "#c3c6d3", "on-primary-fixed": "#001a41", "on-tertiary": "#ffffff", error: "#ba1a1a", primary: "#002e69", "secondary-container": "#6063ee", "on-primary-container": "#91b5ff", "tertiary-container": "#7d2e01", "inverse-primary": "#adc6ff", "on-secondary-fixed-variant": "#2f2ebe", "on-primary-fixed-variant": "#004494", "on-tertiary-fixed-variant": "#7c2e01", "on-tertiary-fixed": "#360f00", "surface-container-highest": "#e2e2e9", "surface-container-high": "#e8e7ef", "on-primary": "#ffffff", "primary-container": "#004494", "on-surface-variant": "#434751", "on-tertiary-container": "#ff9d71", "surface-container": "#ededf5", background: "#f9f9ff", "surface-bright": "#f9f9ff", "secondary-fixed-dim": "#c0c1ff", surface: "#f9f9ff", "surface-container-lowest": "#ffffff", "on-background": "#1a1b21", "tertiary-fixed": "#ffdbcd", "inverse-surface": "#2e3036", "on-secondary-fixed": "#07006c", "on-error": "#ffffff", secondary: "#4648d4", tertiary: "#591e00", "surface-variant": "#e2e2e9", "surface-tint": "#2b5cad", "primary-fixed": "#d8e2ff", "secondary-fixed": "#e1e0ff", "surface-dim": "#d9d9e1", "tertiary-fixed-dim": "#ffb596", "surface-container-low": "#f3f3fa"}, borderRadius: {DEFAULT: "0.25rem", lg: "0.5rem", xl: "0.75rem", full: "9999px"}, spacing: {xl: "32px", lg: "24px", xs: "4px", md: "16px", margin: "32px", sm: "8px", "container-max": "1280px", gutter: "24px"}, fontFamily: {h3: ["Public Sans"], "body-md": ["Inter"], caption: ["Inter"], h2: ["Public Sans"], "body-lg": ["Inter"], h1: ["Public Sans"], "label-md": ["Inter"], headline: ["Public Sans"], display: ["Public Sans"], body: ["Inter"], label: ["Inter"]}, fontSize: {h3: ["24px", {lineHeight: "1.3", fontWeight: "600"}], "body-md": ["16px", {lineHeight: "1.5", fontWeight: "400"}], caption: ["12px", {lineHeight: "1.4", fontWeight: "400"}], h2: ["32px", {lineHeight: "1.25", letterSpacing: "-0.01em", fontWeight: "600"}], "body-lg": ["18px", {lineHeight: "1.6", fontWeight: "400"}], h1: ["40px", {lineHeight: "1.2", letterSpacing: "-0.02em", fontWeight: "700"}], "label-md": ["14px", {lineHeight: "1", letterSpacing: "0.01em", fontWeight: "600"}]}}}};</script>
+<style>
+        body {
+            -webkit-tap-highlight-color: transparent;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-[#F7F9FB] min-h-screen font-body-md text-on-surface flex flex-col">
+<!-- TopAppBar -->
+<header class="flex justify-between items-center px-6 py-4 w-full sticky top-0 z-50 bg-[#F7F9FB] shadow-sm font-['Public_Sans'] font-semibold">
+<div class="flex items-center gap-md">
+<div class="w-10 h-10 rounded-full bg-surface-variant overflow-hidden flex items-center justify-center">
+<span class="material-symbols-outlined text-outline">person</span>
+</div>
+<span class="text-xl font-bold text-[#004494] tracking-tight">KlikNiet</span>
+</div>
+<button class="w-10 h-10 rounded-full flex items-center justify-center text-[#004494] hover:bg-slate-100 transition-colors">
+<span class="material-symbols-outlined">security</span>
+</button>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-grow w-full max-w-container-max mx-auto px-6 py-8 pb-32 flex flex-col gap-8">
+<!-- Emergency Header Section -->
+<section class="flex flex-col gap-4 max-w-2xl mx-auto w-full text-center mt-4">
+<div class="w-20 h-20 rounded-full bg-error-container text-error flex items-center justify-center mx-auto mb-2 shadow-[0_8px_30px_rgba(186,26,26,0.15)]">
+<span class="material-symbols-outlined text-5xl" style="font-variation-settings: 'FILL' 1;">emergency</span>
+</div>
+<h1 class="font-h1 text-h1 text-primary">Noodhulp</h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant px-4">
+                Blijf kalm. We zijn hier om te helpen. Selecteer een van de onderstaande opties om direct actie te ondernemen.
+            </p>
+</section>
+<!-- Emergency Actions Grid -->
+<section class="grid grid-cols-1 gap-6 max-w-xl mx-auto w-full mt-8">
+<!-- Block Card Action -->
+<button class="bg-white rounded-[24px] p-6 flex items-center gap-6 shadow-[0_8px_40px_rgba(0,68,148,0.06)] hover:shadow-[0_12px_50px_rgba(0,68,148,0.1)] hover:-translate-y-1 transition-all duration-300 text-left group">
+<div class="w-16 h-16 rounded-full bg-error-container text-error flex shrink-0 items-center justify-center group-hover:scale-110 transition-transform duration-300">
+<span class="material-symbols-outlined text-3xl" style="font-variation-settings: 'FILL' 1;">credit_card_off</span>
+</div>
+<div class="flex flex-col gap-2">
+<span class="font-h3 text-h3 text-primary">Blokkeer Kaart</span>
+<span class="font-body-md text-body-md text-on-surface-variant">Blokkeer direct uw betaalkaart om verder misbruik te voorkomen.</span>
+</div>
+<span class="material-symbols-outlined text-outline ml-auto group-hover:text-primary transition-colors">chevron_right</span>
+</button>
+<!-- Report Fraud Action -->
+<button class="bg-white rounded-[24px] p-6 flex items-center gap-6 shadow-[0_8px_40px_rgba(0,68,148,0.06)] hover:shadow-[0_12px_50px_rgba(0,68,148,0.1)] hover:-translate-y-1 transition-all duration-300 text-left group">
+<div class="w-16 h-16 rounded-full bg-[#FFF3E0] text-[#E65100] flex shrink-0 items-center justify-center group-hover:scale-110 transition-transform duration-300">
+<span class="material-symbols-outlined text-3xl" style="font-variation-settings: 'FILL' 1;">warning</span>
+</div>
+<div class="flex flex-col gap-2">
+<span class="font-h3 text-h3 text-primary">Meld Fraude</span>
+<span class="font-body-md text-body-md text-on-surface-variant">Meld verdachte transacties of phishing pogingen bij ons team.</span>
+</div>
+<span class="material-symbols-outlined text-outline ml-auto group-hover:text-primary transition-colors">chevron_right</span>
+</button>
+<!-- Contact Bank Action -->
+<button class="bg-white rounded-[24px] p-6 flex items-center gap-6 shadow-[0_8px_40px_rgba(0,68,148,0.06)] hover:shadow-[0_12px_50px_rgba(0,68,148,0.1)] hover:-translate-y-1 transition-all duration-300 text-left group">
+<div class="w-16 h-16 rounded-full bg-primary-container text-on-primary-container flex shrink-0 items-center justify-center group-hover:scale-110 transition-transform duration-300">
+<span class="material-symbols-outlined text-3xl" style="font-variation-settings: 'FILL' 1;">support_agent</span>
+</div>
+<div class="flex flex-col gap-2">
+<span class="font-h3 text-h3 text-primary">Contacteer Bank</span>
+<span class="font-body-md text-body-md text-on-surface-variant">Bel direct met onze noodlijn voor onmiddellijke persoonlijke assistentie.</span>
+</div>
+<span class="material-symbols-outlined text-outline ml-auto group-hover:text-primary transition-colors">chevron_right</span>
+</button>
+</section>
+</main>
+<!-- BottomNavBar -->
+<nav class="md:hidden fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-4 pb-6 pt-3 bg-white/80 backdrop-blur-md rounded-t-[24px] shadow-[0_-4px_20px_rgba(0,68,148,0.06)]">
+<a class="flex flex-col items-center justify-center text-slate-400 font-['Public_Sans'] text-[12px] font-medium hover:text-[#004494] transition-colors gap-1" href="#">
+<span class="material-symbols-outlined">home</span>
+<span>Home</span>
+</a>
+<a class="flex flex-col items-center justify-center text-slate-400 font-['Public_Sans'] text-[12px] font-medium hover:text-[#004494] transition-colors gap-1" href="#">
+<span class="material-symbols-outlined">notifications</span>
+<span>Alerts</span>
+</a>
+<a class="flex flex-col items-center justify-center text-[#004494] font-bold bg-[#F1F5F9] rounded-2xl px-4 py-1 font-['Public_Sans'] text-[12px] gap-1 tap-highlight-none transition-all duration-200" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">emergency</span>
+<span>Nood</span>
+</a>
+<a class="flex flex-col items-center justify-center text-slate-400 font-['Public_Sans'] text-[12px] font-medium hover:text-[#004494] transition-colors gap-1" href="#">
+<span class="material-symbols-outlined">person</span>
+<span>Profiel</span>
+</a>
+</nav>
+</body></html>

@@ -1,23 +1,24 @@
 import { useCallback } from "react";
 import { BackHandler, StyleSheet } from "react-native";
 import { router, useFocusEffect } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
 
 import { Button } from "../src/components/Button";
 import { ErrorBoundary } from "../src/components/ErrorBoundary";
 import { FlowHeader } from "../src/components/FlowHeader";
+import { IconBadge } from "../src/components/IconBadge";
 import { InputField } from "../src/components/InputField";
 import { Screen } from "../src/components/Screen";
-import { Box, Row, Stack } from "../src/components/ui/Layout";
+import { Row, Stack } from "../src/components/ui/Layout";
 import { Body, Meta, Title } from "../src/components/ui/Typography";
 import { Surface } from "../src/components/ui/Surface";
 import { ValidatingSkeleton } from "../src/components/ValidatingSkeleton";
 import { useAppState } from "../src/state/app-state";
-import { colors } from "../src/theme/tokens";
+import { useThemeColors } from "../src/theme/ThemeContext";
 import { t } from "../src/i18n/index";
 
 function LinkCheckScreen() {
   const { linkFlow, setLinkInput, pasteLinkFromClipboard, loadExampleLink, analyzeLinkFlow } = useAppState();
+  const colors = useThemeColors();
   const isValidating = linkFlow.status === "validating";
   const canAnalyze = !!linkFlow.input.raw.trim() && !isValidating;
 
@@ -40,9 +41,7 @@ function LinkCheckScreen() {
     >
       <Surface tone="default" variant="editorial" gap="md">
         <Row gap="sm">
-          <Box background={colors.secondaryContainer} radius={22} width={44} height={44} align="center" justify="center">
-            <Ionicons name="link-outline" size={22} color={colors.primary} />
-          </Box>
+          <IconBadge icon="link-outline" size="lg" />
           <Stack flex={1} gap={2}>
             <Title>{t("linkCheck.card.title")}</Title>
             <Meta color={colors.textSoft}>
@@ -101,9 +100,7 @@ function LinkCheckScreen() {
 
       <Surface tone="muted" variant="panel" gap="md">
         <Row gap="sm" align="center">
-          <Box background={colors.secondaryContainer} radius={12} width={36} height={36} align="center" justify="center">
-            <Ionicons name="eye-outline" size={18} color={colors.primary} />
-          </Box>
+          <IconBadge icon="eye-outline" size="md" />
           <Title>Waar we op letten</Title>
         </Row>
         <Stack gap="sm">
@@ -113,10 +110,8 @@ function LinkCheckScreen() {
             "Onveilige protocollen, verborgen omleidingen of nep-logins",
           ].map((item) => (
             <Row key={item} gap="sm" align="center">
-              <Box background={colors.secondaryContainer} radius={8} width={28} height={28} align="center" justify="center">
-                <Ionicons name="checkmark" size={14} color={colors.primary} />
-              </Box>
-              <Body color={colors.textSecondary} style={{ flex: 1 }}>{item}</Body>
+              <IconBadge icon="checkmark" size="sm" iconSize="xs" />
+              <Body color={colors.textSoft} style={{ flex: 1 }}>{item}</Body>
             </Row>
           ))}
         </Stack>
@@ -125,7 +120,7 @@ function LinkCheckScreen() {
       {linkFlow.input.normalized ? (
         <Surface tone="default" variant="panel" gap="sm">
           <Title>Genormaliseerde link</Title>
-          <Body color={colors.textSecondary} style={styles.normalizedValue}>
+          <Body color={colors.textSoft} style={styles.normalizedValue}>
             {linkFlow.input.normalized}
           </Body>
         </Surface>

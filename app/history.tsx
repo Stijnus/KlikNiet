@@ -1,17 +1,22 @@
 import { useEffect, useState } from "react";
-import { FlatList, StyleSheet, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { FlatList, Pressable, StyleSheet, View } from "react-native";
+import { router } from "expo-router";
 
 import { ErrorBoundary } from "../src/components/ErrorBoundary";
 import { FlowHeader } from "../src/components/FlowHeader";
+import { Icon } from "../src/components/Icon";
 import { RiskBadge } from "../src/components/RiskBadge";
+import { EmptyState } from "../src/components/EmptyState";
+import { Button } from "../src/components/Button";
 import { getScanHistory } from "../src/repositories/scan-history";
-import { colors, layout, radii, spacing } from "../src/theme/tokens";
+import { useAppState } from "../src/state/app-state";
 import { useThemeColors } from "../src/theme/ThemeContext";
+import { layout, radii, spacing, iconContainers, opacity } from "../src/theme/tokens";
 import { Box, Row, Stack } from "../src/components/ui/Layout";
 import { Body, Headline, Label, Meta, Title } from "../src/components/ui/Typography";
 import { Surface } from "../src/components/ui/Surface";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { formatTimeAgo } from "../src/utils/time";
 import type { ScanResult } from "../src/domain/scan";
 
 const KIND_ICONS: Record<ScanResult["kind"], string> = {
@@ -32,19 +37,46 @@ const KIND_LABELS: Record<ScanResult["kind"], string> = {
   "email-header": "E-mailheaders",
 };
 
-function formatDate(iso: string): string {
-  try {
-    const d = new Date(iso);
-    return d.toLocaleDateString("nl-BE", { day: "numeric", month: "short", year: "numeric" });
-  } catch {
-    return "";
+type DateGroup = { label: string; items: ScanResult[] };
+
+function groupByDate(items: ScanResult[]): DateGroup[] {
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const yesterday = new Date(today.getTime() - 86400000);
+  const weekAgo = new Date(today.getTime() - 7 * 86400000);
+
+  const groups: Record<string, ScanResult[]> = {
+    Vandaag: [],
+    Gisteren: [],
+    "Deze week": [],
+    Eerder: [],
+  };
+
+  const sorted = [...items].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+  for (const item of sorted) {
+    const d = new Date(item.createdAt);
+    if (d >= today) {
+      groups["Vandaag"].push(item);
+    } else if (d >= yesterday) {
+      groups["Gisteren"].push(item);
+    } else if (d >= weekAgo) {
+      groups["Deze week"].push(item);
+    } else {
+      groups["Eerder"].push(item);
+    }
   }
+
+  return Object.entries(groups)
+    .filter(([, items]) => items.length > 0)
+    .map(([label, items]) => ({ label, items }));
 }
 
 function HistoryScreen() {
   const [history, setHistory] = useState<ScanResult[]>([]);
   const [loaded, setLoaded] = useState(false);
   const themeColors = useThemeColors();
+  const { loadHistoryResult } = useAppState();
 
   useEffect(() => {
     getScanHistory().then((results) => {
@@ -53,19 +85,29 @@ function HistoryScreen() {
     });
   }, []);
 
+  const groups = groupByDate(history);
+  const flatData = groups.flatMap((group) =>
+    group.items.map((item) => ({ type: "item" as const, item, group: group.label }))
+  );
+
+  const handleItemPress = (item: ScanResult) => {
+    loadHistoryResult(item);
+    router.push("/result");
+  };
+
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: themeColors.background }]} edges={["top", "left", "right"]}>
       <View style={styles.header}>
         <FlowHeader />
       </View>
       <FlatList
-        data={history}
-        keyExtractor={(item, index) => `${item.createdAt}-${index}`}
+        data={flatData}
+        keyExtractor={(d) => `${d.item.createdAt}-${d.group}`}
         contentContainerStyle={styles.content}
         ListHeaderComponent={
           <Stack gap="xs" style={styles.titleBlock}>
             <Headline>Mijn controles</Headline>
-            <Body color={colors.textSecondary}>
+            <Body color={themeColors.textSoft}>
               {loaded && history.length === 0
                 ? "Je hebt nog geen scans uitgevoerd."
                 : `${history.length} scan${history.length !== 1 ? "s" : ""} opgeslagen`}
@@ -74,42 +116,49 @@ function HistoryScreen() {
         }
         ListEmptyComponent={
           loaded ? (
-            <Surface tone="muted" variant="panel" gap="md" style={styles.emptyState}>
-              <Stack align="center" gap="sm">
-                <Box background={colors.surfaceContainerHigh} radius={32} width={64} height={64} align="center" justify="center">
-                  <Ionicons name="search-outline" size={28} color={colors.textSoft} />
-                </Box>
-                <Title align="center">Nog geen scans</Title>
-                <Body color={colors.textSecondary} align="center">
-                  Voer een eerste controle uit via het startscherm om je geschiedenis op te bouwen.
-                </Body>
-              </Stack>
-            </Surface>
+            <EmptyState
+              icon="search-outline"
+              title="Nog geen scans"
+              body="Voer een eerste controle uit via het startscherm om je geschiedenis op te bouwen."
+              tone="quiet"
+              action={
+                <Button variant="secondary" size="sm" onPress={() => router.replace("/")}>
+                  Naar home
+                </Button>
+              }
+            />
           ) : null
         }
-        renderItem={({ item }) => (
-          <Surface tone="default" variant="panel" gap="sm" style={styles.card}>
-            <Row gap="sm" justify="space-between" align="flex-start" style={styles.cardHeader}>
-              <Row gap="sm" align="center" style={styles.historyMeta}>
-                <Box background={colors.surfaceContainerHigh} radius={12} width={32} height={32} align="center" justify="center">
-                  <Ionicons
-                    name={KIND_ICONS[item.kind] as any}
-                    size={16}
-                    color={colors.primary}
-                  />
-                </Box>
-                <Stack gap={2}>
-                  <Label color={colors.textSoft}>{KIND_LABELS[item.kind]}</Label>
-                  <Meta color={colors.textMuted}>{formatDate(item.createdAt)}</Meta>
-                </Stack>
-              </Row>
-              <View style={styles.badgeWrap}>
-                <RiskBadge risk={item.risk} />
-              </View>
-            </Row>
-            <Body>{item.headline}</Body>
-          </Surface>
-        )}
+        renderItem={({ item: row }) => {
+          const item = row.item;
+
+          return (
+            <Pressable
+              onPress={() => handleItemPress(item)}
+              accessibilityRole="button"
+              accessibilityLabel={`${KIND_LABELS[item.kind]}: ${item.headline}`}
+              style={({ pressed }) => pressed && { opacity: opacity.pressed }}
+            >
+              <Surface tone="default" variant="panel" gap="sm" style={styles.card}>
+                <Row gap="sm" justify="space-between" align="flex-start" style={styles.cardHeader}>
+                  <Row gap="sm" align="center" style={styles.historyMeta}>
+                    <Box background={themeColors.surfaceContainerHigh} radius="xs" width={iconContainers.sm} height={iconContainers.sm} align="center" justify="center">
+                      <Icon name={KIND_ICONS[item.kind] as any} size="sm" color={themeColors.primary} />
+                    </Box>
+                    <Stack gap={2}>
+                      <Label color={themeColors.textSoft}>{KIND_LABELS[item.kind]}</Label>
+                      <Meta color={themeColors.textMuted}>{formatTimeAgo(item.createdAt)}</Meta>
+                    </Stack>
+                  </Row>
+                  <View style={styles.badgeWrap}>
+                    <RiskBadge risk={item.risk} />
+                  </View>
+                </Row>
+                <Body>{item.headline}</Body>
+              </Surface>
+            </Pressable>
+          );
+        }}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
       />
     </SafeAreaView>
@@ -119,7 +168,6 @@ function HistoryScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   header: {
     paddingHorizontal: layout.screenPadding,
@@ -134,11 +182,7 @@ const styles = StyleSheet.create({
     paddingTop: spacing.lg,
     paddingBottom: spacing.sm,
   },
-  emptyState: {
-    marginTop: spacing.xl,
-  },
   card: {
-    // Surface handles background
   },
   cardHeader: {
     flexWrap: "wrap",

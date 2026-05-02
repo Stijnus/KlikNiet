@@ -88,7 +88,7 @@ export type AppAction =
   | { type: "SET_PHONE_RESULT"; result: ScanResult }
   | { type: "SET_SCREENSHOT_ERROR"; error: string | null }
   | { type: "SET_SCREENSHOT_VALIDATING" }
-  | { type: "SET_SCREENSHOT_ASSET"; asset: ScreenshotAsset; signalSelections: ScreenshotScanInput["signalSelections"] }
+  | { type: "SET_SCREENSHOT_ASSET"; asset: ScreenshotAsset; signalSelections?: ScreenshotScanInput["signalSelections"] }
   | { type: "CLEAR_SCREENSHOT" }
   | { type: "TOGGLE_SCREENSHOT_SIGNAL"; signal: ScreenshotSignalKey }
   | { type: "SET_SCREENSHOT_RESULT"; result: ScanResult }
@@ -106,7 +106,8 @@ export type AppAction =
   | { type: "SET_EMAIL_HEADER_RAW"; input: EmailHeaderScanInput }
   | { type: "SET_EMAIL_HEADER_ERROR"; error: string | null }
   | { type: "SET_EMAIL_HEADER_VALIDATING" }
-  | { type: "SET_EMAIL_HEADER_RESULT"; result: ScanResult };
+  | { type: "SET_EMAIL_HEADER_RESULT"; result: ScanResult }
+  | { type: "LOAD_HISTORY_RESULT"; result: ScanResult };
 
 export function createEmptyLinkInput(): LinkScanInput {
   return {
@@ -218,7 +219,7 @@ export function reducer(state: AppState, action: AppAction): AppState {
     case "SET_SCREENSHOT_VALIDATING":
       return { ...state, activeKind: "screenshot", screenshot: { ...state.screenshot, status: "validating", error: null } };
     case "SET_SCREENSHOT_ASSET":
-      return { ...state, activeKind: "screenshot", screenshot: { status: "ready", input: { asset: action.asset, signalSelections: action.signalSelections, validationError: null }, error: null, result: null, permissionDeniedPermanently: false } };
+      return { ...state, activeKind: "screenshot", screenshot: { status: "ready", input: { asset: action.asset, signalSelections: action.signalSelections ?? state.screenshot.input.signalSelections, validationError: null }, error: null, result: null, permissionDeniedPermanently: false } };
     case "CLEAR_SCREENSHOT":
       return { ...state, screenshot: { status: "idle", input: createEmptyScreenshotInput(), error: null, result: null, permissionDeniedPermanently: false } };
     case "TOGGLE_SCREENSHOT_SIGNAL": {
@@ -263,6 +264,26 @@ export function reducer(state: AppState, action: AppAction): AppState {
       return { ...state, activeKind: "email-header", emailHeader: { ...state.emailHeader, status: "validating", error: null } };
     case "SET_EMAIL_HEADER_RESULT":
       return { ...state, activeKind: "email-header", lastCompletedKind: "email-header", emailHeader: { ...state.emailHeader, status: "result", error: null, result: action.result } };
+
+    case "LOAD_HISTORY_RESULT": {
+      const kind = action.result.kind;
+      switch (kind) {
+        case "link":
+          return { ...state, activeKind: "link", lastCompletedKind: "link", link: { ...state.link, status: "result", error: null, result: action.result } };
+        case "phone":
+          return { ...state, activeKind: "phone", lastCompletedKind: "phone", phone: { ...state.phone, status: "result", error: null, result: action.result } };
+        case "screenshot":
+          return { ...state, activeKind: "screenshot", lastCompletedKind: "screenshot", screenshot: { ...state.screenshot, status: "result", error: null, result: action.result } };
+        case "message":
+          return { ...state, activeKind: "message", lastCompletedKind: "message", message: { ...state.message, status: "result", error: null, result: action.result } };
+        case "qr":
+          return { ...state, activeKind: "qr", lastCompletedKind: "qr", qr: { ...state.qr, status: "result", error: null, result: action.result } };
+        case "email-header":
+          return { ...state, activeKind: "email-header", lastCompletedKind: "email-header", emailHeader: { ...state.emailHeader, status: "result", error: null, result: action.result } };
+        default:
+          return state;
+      }
+    }
 
     default:
       return state;

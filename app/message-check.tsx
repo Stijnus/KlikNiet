@@ -1,19 +1,20 @@
 import { useCallback } from "react";
-import { BackHandler, StyleSheet, TouchableOpacity } from "react-native";
+import { BackHandler } from "react-native";
 import { router, useFocusEffect } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
 
 import { Button } from "../src/components/Button";
 import { ErrorBoundary } from "../src/components/ErrorBoundary";
 import { FlowHeader } from "../src/components/FlowHeader";
+import { Icon } from "../src/components/Icon";
 import { InputField } from "../src/components/InputField";
 import { Screen } from "../src/components/Screen";
+import { SegmentedControl } from "../src/components/SegmentedControl";
 import { Box, Row, Stack } from "../src/components/ui/Layout";
 import { Body, Label, Meta, Title } from "../src/components/ui/Typography";
 import { Surface } from "../src/components/ui/Surface";
 import { ValidatingSkeleton } from "../src/components/ValidatingSkeleton";
 import { useAppState } from "../src/state/app-state";
-import { colors, radii, spacing } from "../src/theme/tokens";
+import { iconContainers, radii } from "../src/theme/tokens";
 import { useThemeColors } from "../src/theme/ThemeContext";
 import { t } from "../src/i18n/index";
 import type { MessageSource } from "../src/domain/scan";
@@ -51,37 +52,23 @@ function MessageCheckScreen() {
     >
       <Surface tone="default" variant="editorial" gap="md">
         <Row gap="sm">
-          <Box background={colors.secondaryContainer} radius={22} width={44} height={44} align="center" justify="center">
-            <Ionicons name="chatbubble-outline" size={22} color={colors.primary} />
+          <Box background={themeColors.primary} radius="xs" width={iconContainers.lg} height={iconContainers.lg} align="center" justify="center">
+            <Icon name="chatbubble-outline" size="xl" color={themeColors.textInverse} />
           </Box>
           <Stack flex={1} gap={2}>
             <Title>{t("messageCheck.card.title")}</Title>
-            <Meta color={colors.textSoft}>{t("messageCheck.card.hint")}</Meta>
+            <Meta color={themeColors.textSoft}>{t("messageCheck.card.hint")}</Meta>
           </Stack>
         </Row>
 
         <Stack gap="sm">
-          <Label color={colors.textSoft}>{t("messageCheck.channel.label")}</Label>
-          <Row gap="xs" style={styles.sourceRow}>
-            {SOURCE_OPTIONS.map((opt) => {
-              const active = messageFlow.input.source === opt.value;
-              return (
-                <TouchableOpacity
-                  key={opt.value}
-                  onPress={() => setMessageSource(opt.value)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Kanaal: ${opt.label}`}
-                  style={[
-                    styles.sourceChip,
-                    { backgroundColor: themeColors.surfaceContainerHigh },
-                    active && { backgroundColor: themeColors.secondaryContainer },
-                  ]}
-                >
-                  <Meta color={active ? themeColors.primary : themeColors.textSoft}>{opt.label}</Meta>
-                </TouchableOpacity>
-              );
-            })}
-          </Row>
+          <Label color={themeColors.textSoft}>{t("messageCheck.channel.label")}</Label>
+          <SegmentedControl
+            options={SOURCE_OPTIONS}
+            value={messageFlow.input.source}
+            onChange={setMessageSource}
+            accessibilityLabel={t("messageCheck.channel.label")}
+          />
         </Stack>
 
         <InputField
@@ -128,8 +115,8 @@ function MessageCheckScreen() {
 
       <Surface tone="muted" variant="panel" gap="md">
         <Row gap="sm" align="center">
-          <Box background={colors.secondaryContainer} radius={12} width={36} height={36} align="center" justify="center">
-            <Ionicons name="eye-outline" size={18} color={colors.primary} />
+          <Box background={themeColors.primary} radius="xs" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
+            <Icon name="eye-outline" size="md" color={themeColors.textInverse} />
           </Box>
           <Title>Waar we op letten</Title>
         </Row>
@@ -141,10 +128,10 @@ function MessageCheckScreen() {
             "Verdachte links in de berichttekst",
           ].map((item) => (
             <Row key={item} gap="sm" align="center">
-              <Box background={colors.secondaryContainer} radius={8} width={28} height={28} align="center" justify="center">
-                <Ionicons name="checkmark" size={14} color={colors.primary} />
+              <Box background={themeColors.primary} radius="xs" width={iconContainers.sm} height={iconContainers.sm} align="center" justify="center">
+                <Icon name="checkmark" size="xs" color={themeColors.textInverse} />
               </Box>
-              <Body color={colors.textSecondary} style={{ flex: 1 }}>{item}</Body>
+              <Body color={themeColors.textSoft} style={{ flex: 1 }}>{item}</Body>
             </Row>
           ))}
         </Stack>
@@ -152,21 +139,6 @@ function MessageCheckScreen() {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  sourceRow: {
-    flexWrap: "wrap",
-  },
-  sourceChip: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: radii.pill,
-    backgroundColor: colors.surfaceContainerHigh,
-  },
-  sourceChipActive: {
-    backgroundColor: colors.secondaryContainer,
-  },
-});
 
 export default function MessageCheckScreenWithBoundary() {
   return (

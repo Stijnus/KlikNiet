@@ -39,6 +39,7 @@ function assembleConfig(rows: Array<{ key: string; value: unknown }>, language: 
       Array.isArray(map["emergency_contacts"])
         ? (map["emergency_contacts"] as EmergencyAction[])
         : defaultConfig.emergencyContacts,
+    haptics: defaultConfig.haptics,
   };
 }
 

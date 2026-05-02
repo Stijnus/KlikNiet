@@ -1,19 +1,19 @@
 import { useCallback } from "react";
 import { BackHandler, StyleSheet } from "react-native";
 import { router, useFocusEffect } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
 
 import { Button } from "../src/components/Button";
 import { ErrorBoundary } from "../src/components/ErrorBoundary";
 import { FlowHeader } from "../src/components/FlowHeader";
+import { IconBadge } from "../src/components/IconBadge";
 import { InputField } from "../src/components/InputField";
 import { Screen } from "../src/components/Screen";
-import { Box, Row, Stack } from "../src/components/ui/Layout";
+import { Row, Stack } from "../src/components/ui/Layout";
 import { Body, Meta, Title } from "../src/components/ui/Typography";
 import { Surface } from "../src/components/ui/Surface";
 import { ValidatingSkeleton } from "../src/components/ValidatingSkeleton";
 import { useAppState } from "../src/state/app-state";
-import { colors } from "../src/theme/tokens";
+import { useThemeColors } from "../src/theme/ThemeContext";
 import { t } from "../src/i18n/index";
 
 const suspiciousSignals = [
@@ -24,6 +24,7 @@ const suspiciousSignals = [
 
 function NumberCheckScreen() {
   const { phoneFlow, setPhoneNumber, loadExamplePhoneNumber, analyzePhoneFlow } = useAppState();
+  const colors = useThemeColors();
   const isValidating = phoneFlow.status === "validating";
   const canAnalyze = !!phoneFlow.input.raw.trim() && !isValidating;
 
@@ -46,9 +47,7 @@ function NumberCheckScreen() {
     >
       <Surface tone="default" variant="editorial" gap="md">
         <Row gap="sm">
-          <Box background={colors.secondaryContainer} radius={22} width={44} height={44} align="center" justify="center">
-            <Ionicons name="call-outline" size={22} color={colors.primary} />
-          </Box>
+          <IconBadge icon="call-outline" size="lg" />
           <Stack flex={1} gap={2}>
             <Title>{t("numberCheck.card.title")}</Title>
             <Meta color={colors.textSoft}>
@@ -104,18 +103,20 @@ function NumberCheckScreen() {
 
       <Surface tone="muted" variant="panel" gap="md">
         <Row gap="sm" align="center">
-          <Box background={colors.secondaryContainer} radius={12} width={36} height={36} align="center" justify="center">
-            <Ionicons name="eye-outline" size={18} color={colors.primary} />
-          </Box>
+          <IconBadge icon="eye-outline" size="md" />
           <Title>Voor je reageert</Title>
         </Row>
         <Stack gap="sm">
           {suspiciousSignals.map((item) => (
             <Row key={item} gap="sm" align="center">
-              <Box background={colors.tertiaryFixed} radius={8} width={28} height={28} align="center" justify="center">
-                <Ionicons name="warning-outline" size={14} color={colors.tertiary} />
-              </Box>
-              <Body color={colors.textSecondary} style={{ flex: 1 }}>{item}</Body>
+              <IconBadge
+                icon="warning-outline"
+                size="sm"
+                iconSize="xs"
+                background={colors.tertiaryFixed}
+                iconColor={colors.tertiary}
+              />
+              <Body color={colors.textSoft} style={{ flex: 1 }}>{item}</Body>
             </Row>
           ))}
         </Stack>
@@ -124,7 +125,7 @@ function NumberCheckScreen() {
       {phoneFlow.input.normalized ? (
         <Surface tone="default" variant="panel" gap="sm">
           <Title>Genormaliseerd nummer</Title>
-          <Body color={colors.textSecondary} style={styles.normalizedValue}>
+          <Body color={colors.textSoft} style={styles.normalizedValue}>
             {phoneFlow.input.normalized}
           </Body>
         </Surface>

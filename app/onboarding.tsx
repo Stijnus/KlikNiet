@@ -1,25 +1,22 @@
 import { useRef, useState } from "react";
 import {
-  Dimensions,
   FlatList,
   StyleSheet,
   View,
+  useWindowDimensions,
   type ViewToken,
 } from "react-native";
 import { router } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "../src/components/Button";
+import { Icon } from "../src/components/Icon";
 import { Box, Row, Stack } from "../src/components/ui/Layout";
 import { Body, Headline, Meta } from "../src/components/ui/Typography";
 import { markOnboardingSeen } from "../src/repositories/onboarding";
-import { colors, spacing } from "../src/theme/tokens";
+import { iconContainers, radii, spacing } from "../src/theme/tokens";
 import { useThemeColors } from "../src/theme/ThemeContext";
 import { t } from "../src/i18n/index";
-
-const { width: SCREEN_WIDTH } = Dimensions.get("window");
-
 
 const SLIDES = [
   {
@@ -54,6 +51,7 @@ export default function OnboardingScreen() {
   const [activeIndex, setActiveIndex] = useState(0);
   const listRef = useRef<FlatList<any>>(null);
   const themeColors = useThemeColors();
+  const { width: screenWidth } = useWindowDimensions();
 
   const handleViewableChange = useRef(
     ({ viewableItems }: { viewableItems: ViewToken[] }) => {
@@ -85,22 +83,22 @@ export default function OnboardingScreen() {
         onViewableItemsChanged={handleViewableChange}
         viewabilityConfig={{ viewAreaCoveragePercentThreshold: 50 }}
         renderItem={({ item }) => (
-          <View style={styles.slide}>
+          <View style={[styles.slide, { width: screenWidth }]}>
             <Stack gap="xl" align="center" style={styles.slideInner}>
               <Box
-                background={colors.secondaryContainer}
-                radius={40}
-                width={80}
-                height={80}
+                background={themeColors.primary}
+                radius="xxl"
+                width={iconContainers.xl}
+                height={iconContainers.xl}
                 align="center"
                 justify="center"
               >
-                <Ionicons name={item.icon} size={36} color={colors.primary} />
+                <Icon name={item.icon} size="hero" color={themeColors.textInverse} />
               </Box>
               <Stack gap="md" align="center">
-                <Meta color={colors.textSoft} align="center">{t(item.eyebrowKey).toUpperCase()}</Meta>
+                <Meta color={themeColors.textSoft} align="center">{t(item.eyebrowKey).toUpperCase()}</Meta>
                 <Headline align="center">{t(item.headlineKey)}</Headline>
-                <Body color={colors.textSecondary} align="center">{t(item.bodyKey)}</Body>
+                <Body color={themeColors.textSoft} align="center">{t(item.bodyKey)}</Body>
               </Stack>
             </Stack>
           </View>
@@ -114,8 +112,8 @@ export default function OnboardingScreen() {
               key={i}
               style={[
                 styles.dot,
-                { backgroundColor: themeColors.outlineVariant },
-                i === activeIndex && [styles.dotActive, { backgroundColor: themeColors.primary }],
+                { backgroundColor: themeColors.outlineVariant, width: spacing.xs, height: spacing.xs, borderRadius: spacing.xxs },
+                i === activeIndex && [styles.dotActive, { backgroundColor: themeColors.primary, width: spacing.lg, height: spacing.xs }],
               ]}
             />
           ))}
@@ -139,10 +137,8 @@ export default function OnboardingScreen() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   slide: {
-    width: SCREEN_WIDTH,
     flex: 1,
     justifyContent: "center",
   },
@@ -159,16 +155,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   dot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: colors.outlineVariant,
+    borderRadius: radii.pill,
   },
   dotActive: {
-    width: 20,
-    backgroundColor: colors.primary,
+    borderRadius: radii.pill,
   },
   actions: {
-    // nothing extra
   },
 });

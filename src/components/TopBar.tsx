@@ -1,8 +1,8 @@
 import { StyleSheet, Text, View, Pressable } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 
-import { colors, radii, spacing, typography } from "../theme/tokens";
+import { iconContainers, radii, spacing, typography } from "../theme/tokens";
 import { useThemeColors } from "../theme/ThemeContext";
+import { Icon } from "./Icon";
 
 type TopBarProps = {
   onBack?: () => void;
@@ -11,8 +11,12 @@ type TopBarProps = {
   unreadCount?: number;
 };
 
+const SIDE_SLOT_WIDTH = iconContainers.md;
+const AVATAR_SIZE = iconContainers.sm;
+const DOT_SIZE = spacing.xs;
+
 export function TopBar({ onBack, onProfile, onNotifications, unreadCount = 0 }: TopBarProps) {
-  const themeColors = useThemeColors();
+  const colors = useThemeColors();
   return (
     <View style={styles.container}>
       <View style={styles.side}>
@@ -22,26 +26,28 @@ export function TopBar({ onBack, onProfile, onNotifications, unreadCount = 0 }: 
             style={styles.backButton}
             accessibilityRole="button"
             accessibilityLabel="Terug"
+            hitSlop={spacing.xs}
           >
-            <Ionicons name="chevron-back" size={20} color={themeColors.primary} />
+            <Icon name="chevron-back" size="lg" color={colors.primary} />
           </Pressable>
         ) : onProfile ? (
           <Pressable
             onPress={onProfile}
-            style={[styles.avatar, { backgroundColor: themeColors.surfaceContainerHighest }]}
+            style={[styles.avatar, { backgroundColor: colors.surfaceContainerHighest }]}
             accessibilityRole="button"
             accessibilityLabel="Naar instellingen"
+            hitSlop={spacing.xs}
           >
-            <Ionicons name="person" size={14} color={themeColors.primary} />
+            <Icon name="person" size="xs" color={colors.primary} />
           </Pressable>
         ) : (
-          <View style={[styles.avatar, { backgroundColor: themeColors.surfaceContainerHighest }]}>
-            <Ionicons name="person" size={14} color={themeColors.primary} />
+          <View style={[styles.avatar, { backgroundColor: colors.surfaceContainerHighest }]}>
+            <Icon name="person" size="xs" color={colors.primary} />
           </View>
         )}
       </View>
       <View style={styles.center}>
-        <Text style={[styles.brand, { color: themeColors.primary }]}>KlikNiet</Text>
+        <Text style={[styles.brand, { color: colors.primary }]}>KlikNiet</Text>
       </View>
       {onNotifications ? (
         <Pressable
@@ -49,19 +55,20 @@ export function TopBar({ onBack, onProfile, onNotifications, unreadCount = 0 }: 
           style={styles.sideRight}
           accessibilityRole="button"
           accessibilityLabel={unreadCount > 0 ? `${unreadCount} ongelezen meldingen` : "Meldingen"}
+          hitSlop={spacing.xs}
         >
-          <Ionicons name="notifications" size={16} color={themeColors.primary} />
-          {unreadCount > 0 ? <View style={[styles.dot, { backgroundColor: themeColors.tertiary }]} /> : null}
+          <Icon name="notifications" size="md" color={colors.primary} />
+          {unreadCount > 0 ? <View style={[styles.dot, { backgroundColor: colors.tertiary }]} /> : null}
         </Pressable>
       ) : (
         <View style={styles.sideRight}>
-          <Ionicons
+          <Icon
             name="notifications"
-            size={16}
-            color={themeColors.primary}
+            size="md"
+            color={colors.primary}
             accessibilityLabel={unreadCount > 0 ? `${unreadCount} ongelezen meldingen` : "Meldingen"}
           />
-          {unreadCount > 0 ? <View style={[styles.dot, { backgroundColor: themeColors.tertiary }]} /> : null}
+          {unreadCount > 0 ? <View style={[styles.dot, { backgroundColor: colors.tertiary }]} /> : null}
         </View>
       )}
     </View>
@@ -73,10 +80,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    minHeight: 32,
+    minHeight: iconContainers.md,
   },
   side: {
-    width: 32,
+    width: SIDE_SLOT_WIDTH,
     alignItems: "flex-start",
   },
   center: {
@@ -84,37 +91,34 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   sideRight: {
-    width: 32,
+    width: SIDE_SLOT_WIDTH,
     alignItems: "flex-end",
     justifyContent: "center",
     position: "relative",
   },
   avatar: {
-    width: 28,
-    height: 28,
+    width: AVATAR_SIZE,
+    height: AVATAR_SIZE,
     borderRadius: radii.pill,
-    backgroundColor: colors.surfaceContainerHighest,
     alignItems: "center",
     justifyContent: "center",
   },
   backButton: {
-    width: 28,
-    height: 28,
+    width: AVATAR_SIZE,
+    height: AVATAR_SIZE,
     alignItems: "center",
     justifyContent: "center",
   },
   brand: {
     ...typography.label,
-    color: colors.primary,
     fontFamily: "PublicSans_700Bold",
   },
   dot: {
     position: "absolute",
-    top: 5,
+    top: spacing.xxs,
     right: 0,
-    width: 5,
-    height: 5,
+    width: DOT_SIZE,
+    height: DOT_SIZE,
     borderRadius: radii.pill,
-    backgroundColor: colors.tertiary,
   },
 });
