@@ -3,6 +3,7 @@ import { StatusBar } from "expo-status-bar";
 
 import { AppStateProvider } from "../state/app-state";
 import { ConfigProvider } from "../state/ConfigContext";
+import { ProfileProvider } from "../state/ProfileContext";
 import { ThemeProvider, useTheme } from "../theme/ThemeContext";
 
 function ThemedStatusBar() {
@@ -13,12 +14,14 @@ function ThemedStatusBar() {
 export function AppProviders({ children }: PropsWithChildren) {
   return (
     <ConfigProvider>
-      <AppStateProvider>
-        <ThemeProvider>
-          <ThemedStatusBar />
-          {children}
-        </ThemeProvider>
-      </AppStateProvider>
+      <ProfileProvider>
+        <AppStateProvider>
+          <ThemeProvider>
+            <ThemedStatusBar />
+            {children}
+          </ThemeProvider>
+        </AppStateProvider>
+      </ProfileProvider>
     </ConfigProvider>
   );
 }
