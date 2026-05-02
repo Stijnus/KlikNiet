@@ -17,7 +17,7 @@
       "channel": "preview",
       "env": {
         "EXPO_PUBLIC_APP_ENV": "staging",
-        "EXPO_PUBLIC_USE_REMOTE": "false"
+        "EXPO_PUBLIC_USE_REMOTE": "true"
       }
     },
     "production": {

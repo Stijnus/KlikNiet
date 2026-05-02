@@ -6,11 +6,13 @@
 - Use the hosted URL in App Store Connect and Google Play Console.
 - Disclose local storage for onboarding state, scan history, language, theme, and cached config.
 - Disclose optional remote calls for URL reputation, phone reputation, email-header parsing, anonymous reports, crash metadata, and app configuration.
+- Disclose anonymous analytics events if enabled. Analytics must not include raw URLs, phone numbers, messages, screenshots, or email headers.
 
 ## App Store Privacy Labels
 
 - No accounts or identity in closed beta.
 - Do not collect raw URLs, phone numbers, messages, screenshots, or email headers for analytics.
+- Analytics events are routed through a Supabase Edge Function and should contain only anonymous install ID, app version, event name, scan kind, risk level, provider, and short error code.
 - Crash reporting must scrub URLs, phone numbers, email addresses, and free-text input before upload.
 - If remote reporting is enabled, disclose user-provided content transmission and retention.
 
@@ -19,14 +21,16 @@
 - Camera permission: QR scanning and screenshot/photo capture initiated by the user.
 - Photo/media permission: user-selected screenshot analysis only.
 - Network access: live alerts, optional reputation enrichment, remote config, and optional crash reporting.
+- Analytics network access: optional anonymous usage events via Supabase Edge Function.
 - Data deletion: local history can be cleared in the app; remote report deletion process must be documented before public production.
 
 ## Sentry Setup
 
-Install and configure before enabling `EXPO_PUBLIC_SENTRY_DSN` in beta builds:
+Sentry is installed in the app. Configure `EXPO_PUBLIC_SENTRY_DSN` in beta builds and verify the in-app Sentry smoke test:
 
 ```bash
-npm install @sentry/react-native
+npm run typecheck
+npm run lint
 ```
 
 Then create separate Sentry projects or environments for staging and production.

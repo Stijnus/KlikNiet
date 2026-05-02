@@ -76,9 +76,10 @@ These are hard blockers. No beta without them.
 - [x] Create `eas.json` with `development`, `preview`, and `production` profiles
 - [x] Verify Android package name `be.klikniet.app`
 - [x] Verify iOS bundle identifier `be.klikniet.app`
+- [x] Add `expo-updates` configuration for OTA updates
+- [x] Configure `preview` profile for staging/live remote enrichment
 - [ ] Configure Android keystore / upload key for Play Store
 - [ ] Configure iOS provisioning profiles and certificates
-- [ ] Add `expo-updates` configuration for OTA updates
 - [ ] Create `.env.staging` and `.env.production`
 - [ ] Use separate Supabase projects / keys for staging and production
 - [ ] Verify `app.json` / app config versioning strategy:
@@ -99,17 +100,17 @@ These are hard blockers. No beta without them.
 
 **Why**: Beta users will find crashes and runtime failures you never saw locally.
 
-- [ ] Install `@sentry/react-native`
+- [x] Install `@sentry/react-native`
 - [ ] Configure Sentry DSN via env vars for staging and production
-- [ ] Wire Sentry into app startup
-- [ ] Replace `ErrorBoundary` placeholder with real reporting
+- [x] Wire Sentry into app startup
+- [x] Replace `ErrorBoundary` placeholder with real reporting
 - [ ] Add release tagging (`version + build number`)
 - [ ] Add environment tagging (`staging` / `production`)
 - [ ] Add navigation breadcrumbs
 - [ ] Add scan-flow breadcrumbs
 - [ ] Capture backend call failures
 - [ ] Configure event scrubbing
-- [ ] Add `beforeSend` filtering to remove:
+- [x] Add `beforeSend` filtering to remove:
   - URLs
   - phone numbers
   - message content
@@ -199,12 +200,13 @@ These are hard blockers. No beta without them.
 - [x] Reject malformed payloads
 - [x] Reject oversized payloads
 - [x] Add explicit payload size limits where appropriate
-- [ ] Add timeouts to all outbound requests using `AbortController`
-- [ ] Verify timeout behavior is consistent across all functions
+- [x] Add timeouts to all outbound requests using `AbortController`
+- [x] Verify timeout behavior is consistent across all functions
 - [x] Add rate limiting per IP and/or per device/install ID where possible
 - [ ] Add abuse protection for report submission endpoint
 - [x] Add structured JSON logging for each function invocation
 - [x] Add structured logging for external provider failures
+- [x] Route analytics through an Edge Function instead of direct anonymous table inserts
 - [ ] Verify staging and production environments use separate provider keys
 - [x] Audit fallback handling for all repository/service fetch paths
 - [x] Ensure every failure returns a safe degraded response
@@ -216,6 +218,7 @@ These are hard blockers. No beta without them.
   - `analytics`: tightly controlled write path
 - [x] Return structured `400` responses for invalid input
 - [x] Return safe, non-leaky `500` responses for internal failures
+- [ ] Deploy/redeploy the analytics Edge Function and verify service-role-only inserts
 - [ ] Stress test with repeated requests and malformed inputs
 
 **Estimated effort**: 1-2 days
@@ -438,10 +441,10 @@ These are high-value improvements, but the first closed beta can still proceed w
 
 **Why**: You need usage visibility during beta, but without collecting PII.
 
-- [ ] Generate anonymous install ID on first launch
-- [ ] Store anonymous install ID locally
+- [x] Generate anonymous install ID on first launch
+- [x] Store anonymous install ID locally
 - [ ] Add analytics opt-out toggle in settings
-- [ ] Respect opt-out everywhere
+- [x] Respect opt-out in analytics sender
 - [ ] Track minimal event set:
   - `scan_started`
   - `scan_completed`
@@ -457,8 +460,9 @@ These are high-value improvements, but the first closed beta can still proceed w
   - message content
   - screenshot contents
   - raw email headers
-- [ ] Create simple backend storage path
-- [ ] Verify events are fire-and-forget and cannot block UX
+- [x] Create simple backend storage path
+- [x] Verify events are fire-and-forget and cannot block UX
+- [ ] Deploy analytics Edge Function to staging and verify inserts
 
 **Estimated effort**: 1-2 days
 **Done when**: You can see which scan types are used and where users fail or drop off, without storing PII.

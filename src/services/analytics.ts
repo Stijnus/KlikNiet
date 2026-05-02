@@ -58,7 +58,7 @@ export async function trackEvent(event: AnalyticsEvent): Promise<void> {
   if (!supabaseUrl || !supabaseKey) return;
 
   try {
-    await fetch(`${supabaseUrl}/rest/v1/analytics`, {
+    await fetch(`${supabaseUrl}/functions/v1/analytics`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

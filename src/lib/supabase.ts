@@ -1,8 +1,9 @@
 import { createClient } from "@supabase/supabase-js";
+import type { Database } from "./database.types";
 
-let client: ReturnType<typeof createClient> | null = null;
+let client: ReturnType<typeof createClient<Database>> | null = null;
 
-export type SupabaseClient = ReturnType<typeof createClient>;
+export type SupabaseClient = ReturnType<typeof createClient<Database>>;
 
 export function getSupabaseClient(): SupabaseClient {
   if (client) return client;
@@ -14,6 +15,6 @@ export function getSupabaseClient(): SupabaseClient {
     throw new Error("Supabase environment variables are not configured.");
   }
 
-  client = createClient(supabaseUrl, supabaseAnonKey);
+  client = createClient<Database>(supabaseUrl, supabaseAnonKey);
   return client;
 }

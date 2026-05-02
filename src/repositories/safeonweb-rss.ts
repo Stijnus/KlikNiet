@@ -84,7 +84,7 @@ export function parseSafeonwebRss(xml: string): AlertItem[] {
   const channel = doc?.rss?.channel;
   if (!channel || typeof channel !== "object") return [];
 
-  let items: unknown = (channel as Record<string, unknown>).item;
+  const items: unknown = (channel as Record<string, unknown>).item;
   if (!items) return [];
   const itemList: unknown[] = Array.isArray(items) ? items : [items];
 
