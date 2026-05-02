@@ -13,8 +13,8 @@ import { useThemeColors } from "../../src/theme/ThemeContext";
 import { iconContainers, layout, opacity, spacing } from "../../src/theme/tokens";
 import type { ThemePreference } from "../../src/theme/tokens";
 import { useConfig, useUpdateConfig } from "../../src/state/ConfigContext";
-import { useLocale, detectLocale, t } from "../../src/i18n/index";
-import type { SupportedLocale } from "../../src/i18n/types";
+import { useLocale, detectLocale, useT } from "../../src/i18n/index";
+import type { SupportedLocale, TranslationKey } from "../../src/i18n/types";
 import { clearScanHistory } from "../../src/repositories/scan-history";
 import {
   captureException,
@@ -73,52 +73,62 @@ const LANGUAGE_OPTIONS: { value: "auto" | SupportedLocale; labelKey: "settings.l
   { value: "de", labelKey: "settings.language.de" },
 ];
 
-const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
-  { value: "system", label: "Systeem" },
-  { value: "light", label: "Licht" },
-  { value: "dark", label: "Donker" },
+const THEME_OPTIONS: { value: ThemePreference; key: string }[] = [
+  { value: "system", key: "settings.theme.system" },
+  { value: "light", key: "settings.theme.light" },
+  { value: "dark", key: "settings.theme.dark" },
 ];
-
-function handleClearHistory() {
-  Alert.alert(
-    "Geschiedenis wissen",
-    "Alle opgeslagen scanresultaten worden permanent verwijderd. Dit kan niet ongedaan worden gemaakt.",
-    [
-      { text: "Annuleren", style: "cancel" },
-      { text: "Wissen", style: "destructive", onPress: () => { void clearScanHistory(); } },
-    ]
-  );
-}
-
-async function handleSentrySmokeTest() {
-  const testId = new Date().toISOString();
-  const diagnostics = getCrashReportingDiagnostics();
-  const eventId = captureException(new Error(`KlikNiet in-app Sentry smoke test ${testId}`), {
-    source: "settings-screen",
-    testId,
-    sentryProjectId: diagnostics.projectId,
-  });
-  if (!eventId) {
-    Alert.alert("Sentry niet actief", `Geen ID.\n\nProject: ${diagnostics.projectId}\nOmgeving: ${diagnostics.environment}`);
-    return;
-  }
-  const flushed = await flushCrashReporting();
-  Alert.alert("Sentry test verzonden", `Event ID: ${eventId}\nTest ID: ${testId}\nFlush: ${flushed ? "ok" : "niet bevestigd"}`);
-}
 
 export default function SettingsScreen() {
   const colors = useThemeColors();
   const config = useConfig();
   const updateConfig = useUpdateConfig();
+  const t = useT();
   useLocale();
   const detectedLocale = detectLocale();
+
+  function handleClearHistory() {
+    Alert.alert(
+      t("settings.alert.clearHistory.title"),
+      t("settings.alert.clearHistory.body"),
+      [
+        { text: t("settings.alert.clearHistory.cancel"), style: "cancel" },
+        { text: t("settings.alert.clearHistory.confirm"), style: "destructive", onPress: () => { void clearScanHistory(); } },
+      ]
+    );
+  }
+
+  async function handleSentrySmokeTest() {
+    const testId = new Date().toISOString();
+    const diagnostics = getCrashReportingDiagnostics();
+    const eventId = captureException(new Error(`KlikNiet in-app Sentry smoke test ${testId}`), {
+      source: "settings-screen",
+      testId,
+      sentryProjectId: diagnostics.projectId,
+    });
+    if (!eventId) {
+      Alert.alert(
+        t("settings.alert.sentry.inactive"),
+        t("settings.alert.sentry.inactiveBody", { projectId: diagnostics.projectId, environment: diagnostics.environment })
+      );
+      return;
+    }
+    const flushed = await flushCrashReporting();
+    Alert.alert(
+      t("settings.alert.sentry.sent"),
+      t("settings.alert.sentry.sentBody", {
+        eventId,
+        testId,
+        flushStatus: flushed ? t("settings.alert.sentry.flushOk") : t("settings.alert.sentry.flushNotConfirmed"),
+      })
+    );
+  }
 
   const autoLabel = `${t("settings.language.auto")} (${t(`settings.language.${detectedLocale}` as Parameters<typeof t>[0])})`;
   const languageOptions = LANGUAGE_OPTIONS.map((opt) => ({
     value: opt.value,
     label: opt.value === "auto" ? autoLabel : t(opt.labelKey),
   }));
-
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top", "left", "right"]}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -148,17 +158,17 @@ export default function SettingsScreen() {
               <Icon name="moon-outline" size="md" color={colors.textInverse} />
             </Box>
             <Stack flex={1} gap={2}>
-              <Title>Weergave</Title>
+              <Title>{t("settings.theme.label")}</Title>
               <Body color={colors.textSoft}>
-                {config.theme === "system" ? "Volgt systeem" : "Kies een vaste appweergave"}
+                {config.theme === "system" ? t("settings.theme.subtitleSystem") : t("settings.theme.subtitleFixed")}
               </Body>
             </Stack>
           </Row>
           <SegmentedControl
-            options={THEME_OPTIONS}
+            options={THEME_OPTIONS.map((opt) => ({ value: opt.value, label: t(opt.key as TranslationKey) }))}
             value={config.theme}
             onChange={(v) => { void updateConfig({ theme: v }); }}
-            accessibilityLabel="Weergave"
+            accessibilityLabel={t("settings.theme.label")}
           />
         </Surface>
 
@@ -168,31 +178,34 @@ export default function SettingsScreen() {
               <Icon name="phone-portrait-outline" size="md" color={colors.textInverse} />
             </Box>
             <Stack flex={1} gap={2}>
-              <Title>Haptische feedback</Title>
+              <Title>{t("settings.haptics.label")}</Title>
               <Body color={colors.textSoft}>
-                {config.haptics ? "Trillingen bij risicowaarschuwingen" : "Geen trillingen"}
+                {config.haptics ? t("settings.haptics.subtitleOn") : t("settings.haptics.subtitleOff")}
               </Body>
             </Stack>
           </Row>
           <SegmentedControl
-            options={[{ value: "on", label: "Aan" }, { value: "off", label: "Uit" }]}
+            options={[
+              { value: "on", label: t("settings.haptics.on") },
+              { value: "off", label: t("settings.haptics.off") }
+            ]}
             value={config.haptics ? "on" : "off"}
             onChange={() => { void updateConfig({ haptics: !config.haptics }); }}
-            accessibilityLabel="Haptische feedback"
+            accessibilityLabel={t("settings.haptics.label")}
           />
         </Surface>
 
         <Stack gap="sm">
           <SettingsRow
             icon="time-outline"
-            title="Mijn controles"
-            subtitle="Bekijk je scangeschiedenis"
+            title={t("settings.row.history")}
+            subtitle={t("settings.row.historySubtitle")}
             onPress={() => router.push("/history")}
           />
           <SettingsRow
             icon="help-circle-outline"
-            title="Veelgestelde vragen"
-            subtitle="Antwoorden op veelgestelde vragen"
+            title={t("settings.row.faq")}
+            subtitle={t("settings.row.faqSubtitle")}
             onPress={() => router.push("/faq")}
           />
           <SettingsRow
@@ -203,16 +216,16 @@ export default function SettingsScreen() {
           />
           <SettingsRow
             icon="trash-outline"
-            title="Wis geschiedenis"
-            subtitle="Verwijder alle opgeslagen scanresultaten"
+            title={t("settings.row.clearHistory")}
+            subtitle={t("settings.row.clearHistorySubtitle")}
             onPress={handleClearHistory}
             chevron={false}
           />
           {process.env.EXPO_PUBLIC_APP_ENV !== "production" ? (
             <SettingsRow
               icon="bug-outline"
-              title="Sentry test"
-              subtitle="Verzend een testfout naar Sentry"
+              title={t("settings.row.sentryTest")}
+              subtitle={t("settings.row.sentryTestSubtitle")}
               onPress={() => { void handleSentrySmokeTest(); }}
               chevron={false}
             />
@@ -221,7 +234,7 @@ export default function SettingsScreen() {
 
         <View style={styles.logout}>
           <Button variant="ghost" icon="log-out-outline" onPress={() => {}}>
-            Uitloggen
+            {t("settings.row.logout")}
           </Button>
         </View>
       </ScrollView>

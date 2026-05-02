@@ -15,11 +15,12 @@ import { ValidatingSkeleton } from "../src/components/ValidatingSkeleton";
 import { useAppState } from "../src/state/app-state";
 import { iconContainers, radii } from "../src/theme/tokens";
 import { useThemeColors } from "../src/theme/ThemeContext";
-import { t } from "../src/i18n/index";
+import { useT } from "../src/i18n/index";
 
 function EmailHeaderCheckScreen() {
   const { emailHeaderFlow, setEmailHeaderInput, analyzeEmailHeaderFlow } = useAppState();
   const themeColors = useThemeColors();
+  const t = useT();
   const isValidating = emailHeaderFlow.status === "validating";
   const canAnalyze = !!emailHeaderFlow.input.raw.trim() && !isValidating;
 
@@ -36,9 +37,9 @@ function EmailHeaderCheckScreen() {
   return (
     <Screen
       topSlot={<FlowHeader />}
-      eyebrow="Controleer nu"
-      title="Controleer e-mailheaders"
-      description="Plak de volledige e-mailheaders. Je vindt deze in de 'toon origineel' of 'headerinformatie' van je e-mailclient."
+      eyebrow={t("emailHeaderCheck.eyebrow")}
+      title={t("emailHeaderCheck.title")}
+      description={t("emailHeaderCheck.subtitle")}
     >
       <Surface tone="default" variant="editorial" gap="md">
         <Row gap="sm">
@@ -46,14 +47,14 @@ function EmailHeaderCheckScreen() {
             <Icon name="mail-outline" size="xl" color={themeColors.textInverse} />
           </Box>
           <Stack flex={1} gap={2}>
-            <Title>Headers plakken</Title>
-            <Meta color={themeColors.textSoft}>Kopieer de ruwe e-mailheaders en plak die hieronder.</Meta>
+            <Title>{t("emailHeaderCheck.pasteTitle")}</Title>
+            <Meta color={themeColors.textSoft}>{t("emailHeaderCheck.pasteHint")}</Meta>
           </Stack>
         </Row>
 
         <InputField
-          label="E-mailheaders"
-          placeholder="Plak hier de volledige e-mailheaders (vanaf 'Delivered-To:' of 'Received:')…"
+          label={t("emailHeaderCheck.inputLabel")}
+          placeholder={t("emailHeaderCheck.inputPlaceholder")}
           value={emailHeaderFlow.input.raw}
           onChangeText={setEmailHeaderInput}
           error={emailHeaderFlow.error}
@@ -70,9 +71,9 @@ function EmailHeaderCheckScreen() {
               size="sm"
               icon="refresh-outline"
               onPress={() => setEmailHeaderInput(emailHeaderFlow.input.raw)}
-              accessibilityLabel="Probeer opnieuw"
+              accessibilityLabel={t("emailHeaderCheck.retryA11y")}
             >
-              Probeer opnieuw
+              {t("emailHeaderCheck.retryA11y")}
             </Button>
           ) : null}
           {isValidating ? <ValidatingSkeleton /> : null}
@@ -85,7 +86,7 @@ function EmailHeaderCheckScreen() {
               }
             }}
           >
-            Controleer headers
+            {t("emailHeaderCheck.analyzeButton")}
           </Button>
         </Stack>
       </Surface>
@@ -95,14 +96,14 @@ function EmailHeaderCheckScreen() {
           <Box background={themeColors.primary} radius="xs" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
             <Icon name="eye-outline" size="md" color={themeColors.textInverse} />
           </Box>
-          <Title>Waar we op letten</Title>
+          <Title>{t("emailHeaderCheck.eyePanel.title")}</Title>
         </Row>
         <Stack gap="sm">
           {[
-            "SPF-, DKIM- en DMARC-authenticatie",
-            "Afwijkend antwoord- of terugkeeradres",
-            "Doorstuur via verdachte landen",
-            "Bekende bulkverzendtools (X-Mailer)",
+            t("emailHeaderCheck.eyePanel.item1"),
+            t("emailHeaderCheck.eyePanel.item2"),
+            t("emailHeaderCheck.eyePanel.item3"),
+            t("emailHeaderCheck.eyePanel.item4"),
           ].map((item) => (
             <Row key={item} gap="sm" align="center">
               <Box background={themeColors.primary} radius="xs" width={iconContainers.sm} height={iconContainers.sm} align="center" justify="center">

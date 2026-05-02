@@ -4,12 +4,13 @@ import { Platform, StyleSheet, View } from "react-native";
 import { Icon } from "../../src/components/Icon";
 import { iconSizes, layout, radii, shadows, spacing, typography } from "../../src/theme/tokens";
 import { useThemeColors } from "../../src/theme/ThemeContext";
-import { t } from "../../src/i18n/index";
+import { useT } from "../../src/i18n/index";
 
 const TAB_BAR_HEIGHT = layout.tabBarHeight;
 
 export default function TabLayout() {
   const colors = useThemeColors();
+  const t = useT();
 
   return (
     <Tabs
@@ -56,8 +57,8 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: "Home",
-          tabBarAccessibilityLabel: "Home tabblad",
+          title: t("tab.home"),
+          tabBarAccessibilityLabel: t("tab.homeA11y"),
           tabBarIcon: ({ color, focused }) => (
             <View style={styles.iconWrap}>
               <Icon
@@ -73,7 +74,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="alerts"
         options={{
-          title: "Alerts",
+          title: t("tab.alerts"),
           tabBarAccessibilityLabel: t("tab.a11y.alerts"),
           tabBarIcon: ({ color, focused }) => (
             <View style={styles.iconWrap}>
@@ -90,8 +91,8 @@ export default function TabLayout() {
       <Tabs.Screen
         name="nood"
         options={{
-          title: "Nood",
-          tabBarAccessibilityLabel: "Nood en hulp tabblad",
+          title: t("tab.nood"),
+          tabBarAccessibilityLabel: t("tab.noodA11y"),
           tabBarIcon: ({ color, focused }) => (
             <View style={styles.iconWrap}>
               <Icon
@@ -124,7 +125,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="profiel"
         options={{
-          title: "Profiel",
+          title: t("tab.profile"),
           tabBarAccessibilityLabel: t("tab.a11y.profile"),
           tabBarIcon: ({ color, focused }) => (
             <View style={styles.iconWrap}>

@@ -16,6 +16,7 @@
       "bundleIdentifier": "be.klikniet.app",
       "supportsTablet": false,
       "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
         "NSPhotoLibraryUsageDescription": "KlikNiet gebruikt je fotobibliotheek om screenshots te controleren op phishingkenmerken. Je foto's worden nooit opgeslagen of gedeeld.",
         "NSCameraUsageDescription": "KlikNiet gebruikt je camera om foto's te maken en QR-codes te scannen.",
         "NSPhotoLibraryAddUsageDescription": "KlikNiet slaat nooit foto's op in je bibliotheek."
@@ -29,6 +30,23 @@
       "permissions": [
         "android.permission.READ_MEDIA_IMAGES",
         "android.permission.CAMERA"
+      ],
+      "intentFilters": [
+        {
+          "action": "android.intent.action.SEND",
+          "data": [{ "mimeType": "text/plain" }],
+          "category": ["android.intent.category.DEFAULT"]
+        },
+        {
+          "action": "android.intent.action.SEND",
+          "data": [{ "mimeType": "text/uri-list" }],
+          "category": ["android.intent.category.DEFAULT"]
+        },
+        {
+          "action": "android.intent.action.SEND",
+          "data": [{ "mimeType": "image/*" }],
+          "category": ["android.intent.category.DEFAULT"]
+        }
       ],
       "runtimeVersion": "1.0.0"
     },

@@ -7,6 +7,7 @@ void setLocale("nl");
 
 import { analyzeLink, prepareLinkInput } from "./link-analysis";
 import { analyzePhone, preparePhoneInput } from "./phone-analysis";
+import { defaultConfig, type AppConfig } from "../domain/config";
 import {
   analyzeScreenshotChecklist,
   createInitialScreenshotSignalSelection,
@@ -17,6 +18,29 @@ import { formatTimeAgo } from "../utils/time";
 test("link analysis marks official Belgian HTTPS domains as low risk", () => {
   const result = analyzeLink(prepareLinkInput("https://www.kbc.be/login"));
   assert.equal(result.risk, "low");
+});
+
+test("link analysis uses country-specific trusted domains and brand keywords", () => {
+  const nlConfig = {
+    ...defaultConfig,
+    country: "NL" as const,
+    trustedDomains: ["digid.nl"],
+  };
+  const luConfig = {
+    ...defaultConfig,
+    country: "LU" as const,
+    trustedDomains: ["guichet.public.lu"],
+  };
+
+  const trustedNl = analyzeLink(prepareLinkInput("https://digid.nl/inloggen"), nlConfig);
+  const impersonatedNl = analyzeLink(prepareLinkInput("https://digid-login-control.example"), nlConfig);
+  const trustedLu = analyzeLink(prepareLinkInput("https://guichet.public.lu/citoyens"), luConfig);
+  const impersonatedLu = analyzeLink(prepareLinkInput("https://luxtrust-secure-login.example"), luConfig);
+
+  assert.equal(trustedNl.risk, "low");
+  assert.equal(impersonatedNl.risk, "high_risk");
+  assert.equal(trustedLu.risk, "low");
+  assert.equal(impersonatedLu.risk, "high_risk");
 });
 
 test("link analysis escalates suspicious shorteners and brand impersonation", () => {
@@ -60,6 +84,19 @@ test("link low-risk copy does not promise safety", () => {
 test("phone analysis keeps regular Belgian mobile numbers low risk", () => {
   const result = analyzePhone(preparePhoneInput("+32 470 12 34 56"));
   assert.equal(result.risk, "low");
+});
+
+test("phone preparation and analysis use selected Benelux country defaults", () => {
+  const be = analyzePhone(preparePhoneInput("0470 12 34 56", "BE"), "BE");
+  const nl = analyzePhone(preparePhoneInput("06 12345678", "NL"), "NL");
+  const lu = analyzePhone(preparePhoneInput("621 123 456", "LU"), "LU");
+
+  assert.equal(be.evidence[1].value, "+32");
+  assert.equal(nl.evidence[1].value, "+31");
+  assert.equal(lu.evidence[1].value, "+352");
+  assert.equal(be.risk, "low");
+  assert.equal(nl.risk, "low");
+  assert.equal(lu.risk, "low");
 });
 
 test("phone analysis flags unusual international or premium-like numbers", () => {
@@ -249,8 +286,6 @@ test("formatTimeAgo returns Dutch weeks for 7+ days ago", () => {
   assert.equal(formatTimeAgo(new Date(now - 7 * 86_400_000).toISOString(), now), "1 week geleden");
   assert.equal(formatTimeAgo(new Date(now - 14 * 86_400_000).toISOString(), now), "2 weken geleden");
 });
-
-import { defaultConfig, type AppConfig } from "../domain/config";
 
 test("defaultConfig contains expected Belgian bank domains", () => {
   assert.ok(Array.isArray(defaultConfig.trustedDomains));

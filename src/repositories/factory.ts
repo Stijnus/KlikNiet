@@ -6,13 +6,25 @@ import { LocalConfigRepository } from "./local/config";
 import { LocalProfileRepository } from "./local/profile";
 import { RemoteAlertRepository } from "./remote/alerts";
 import { RemoteConfigRepository } from "./remote/config";
-import { AlertRepositoryWithFallback, SafeonwebAlertRepository } from "./safeonweb-rss";
+import {
+  CountryAlertRepository,
+  FraudehelpdeskAlertRepository,
+  GovcertLuAlertRepository,
+  SafeonwebAlertRepository,
+} from "./safeonweb-rss";
 
 const useRemote = process.env.EXPO_PUBLIC_USE_REMOTE === "true";
 
 export const alertRepository: IAlertRepository = useRemote
   ? new RemoteAlertRepository()
-  : new AlertRepositoryWithFallback(new SafeonwebAlertRepository(), new LocalAlertRepository());
+  : new CountryAlertRepository(
+      {
+        BE: new SafeonwebAlertRepository(),
+        NL: new FraudehelpdeskAlertRepository(),
+        LU: new GovcertLuAlertRepository(),
+      },
+      new LocalAlertRepository(),
+    );
 
 export const configRepository: IConfigRepository = useRemote
   ? new RemoteConfigRepository()

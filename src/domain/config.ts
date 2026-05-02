@@ -1,4 +1,6 @@
 import type { EmergencyAction } from "./scan";
+import type { CountryCode } from "./country";
+import { getDefaultEmergencyContacts, getDefaultTrustedDomains } from "./country";
 import type { SupportedLocale } from "../i18n/types";
 import type { ThemePreference } from "../theme/tokens";
 
@@ -15,6 +17,7 @@ export interface AppFeatureFlags {
 
 export interface AppConfig {
   schemaVersion: number;
+  country: CountryCode;
   language: "auto" | SupportedLocale;
   theme: ThemePreference;
   haptics: boolean;
@@ -26,6 +29,7 @@ export interface AppConfig {
 
 export const defaultConfig: AppConfig = {
   schemaVersion: 1,
+  country: "BE",
   language: "auto",
   theme: "system",
   haptics: true,
@@ -40,31 +44,6 @@ export const defaultConfig: AppConfig = {
     enableShareIn: false,
   },
   maintenanceMessage: null,
-  trustedDomains: [
-    "belfius.be",
-    "kbc.be",
-    "ing.be",
-    "bnpparibasfortis.be",
-    "argenta.be",
-    "beobank.be",
-    "keytradebank.be",
-  ],
-  emergencyContacts: [
-    {
-      id: "safeonweb",
-      label: "Open Safeonweb",
-      description: "Officiële Belgische cybersecuritydienst",
-      kind: "web",
-      href: "https://safeonweb.be/nl",
-      variant: "primary",
-    },
-    {
-      id: "police",
-      label: "Bel lokale politie",
-      description: "Meld phishing bij de politie",
-      kind: "phone",
-      href: "tel:101",
-      variant: "primary",
-    },
-  ],
+  trustedDomains: getDefaultTrustedDomains("BE"),
+  emergencyContacts: getDefaultEmergencyContacts("BE"),
 };

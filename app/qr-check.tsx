@@ -16,13 +16,14 @@ import { ValidatingSkeleton } from "../src/components/ValidatingSkeleton";
 import { useAppState } from "../src/state/app-state";
 import { iconContainers, radii } from "../src/theme/tokens";
 import { useThemeColors } from "../src/theme/ThemeContext";
-import { t } from "../src/i18n/index";
+import { useT } from "../src/i18n/index";
 
 function QrCheckScreen() {
   const { qrFlow, setQrInput, loadExampleQrUrl, analyzeQrFlow } = useAppState();
   const themeColors = useThemeColors();
   const [permission, requestPermission] = useCameraPermissions();
   const [showCamera, setShowCamera] = useState(false);
+  const t = useT();
   const isValidating = qrFlow.status === "validating";
   const canAnalyze = !!qrFlow.input.raw.trim() && !isValidating;
 
@@ -82,28 +83,28 @@ function QrCheckScreen() {
           </Row>
 
           <Button variant="secondary" size="sm" icon="camera-outline" onPress={handleScanQr}>
-            Scan QR-code met camera
+            {t("qrCheck.scanButton")}
           </Button>
 
           {!permission?.granted && permission?.canAskAgain === false ? (
             <>
               <Meta color={themeColors.danger}>
-                Cameratoegang is permanent geweigerd. Ga naar Instellingen om dit te wijzigen.
+                {t("qrCheck.cameraDenied")}
               </Meta>
               <Button
                 variant="secondary"
                 icon="settings-outline"
                 onPress={() => void Linking.openSettings()}
-                accessibilityLabel="Open Instellingen om toestemming te geven"
+                accessibilityLabel={t("qrCheck.openSettingsA11y")}
               >
-                Open Instellingen
+                {t("qrCheck.openSettings")}
               </Button>
             </>
           ) : null}
 
           <InputField
-            label="Of plak QR-inhoud"
-            placeholder="https://voorbeeld.be of andere QR-inhoud"
+            label={t("qrCheck.pasteLabel")}
+            placeholder={t("qrCheck.pastePlaceholder")}
             value={qrFlow.input.raw}
             onChangeText={setQrInput}
             error={qrFlow.error}
@@ -115,7 +116,7 @@ function QrCheckScreen() {
 
           <Stack gap="xs">
             <Button variant="ghost" size="sm" onPress={loadExampleQrUrl}>
-              Gebruik voorbeeld QR-inhoud
+              {t("qrCheck.useExample")}
             </Button>
             {qrFlow.status === "error" ? (
               <Button
@@ -123,9 +124,9 @@ function QrCheckScreen() {
                 size="sm"
                 icon="refresh-outline"
                 onPress={() => setQrInput(qrFlow.input.raw)}
-                accessibilityLabel="Probeer opnieuw"
+                accessibilityLabel={t("qrCheck.retryA11y")}
               >
-                Probeer opnieuw
+                {t("qrCheck.retryA11y")}
               </Button>
             ) : null}
             {isValidating ? <ValidatingSkeleton /> : null}
@@ -138,7 +139,7 @@ function QrCheckScreen() {
                 }
               }}
             >
-              Analyseer QR-code
+              {t("qrCheck.analyzeButton")}
             </Button>
           </Stack>
         </Surface>
@@ -149,13 +150,13 @@ function QrCheckScreen() {
           <Box background={themeColors.primary} radius="xs" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
             <Icon name="eye-outline" size="md" color={themeColors.textInverse} />
           </Box>
-          <Title>Wat we controleren</Title>
+          <Title>{t("qrCheck.eyePanel.title")}</Title>
         </Row>
         <Stack gap="sm">
           {[
-            "Als de QR een link bevat: volledige linkanalyse",
-            "WiFi- en vCard-QR's worden herkend maar bevatten geen link",
-            "Onleesbare of verdacht gevormde QR-inhoud",
+            t("qrCheck.eyePanel.item1"),
+            t("qrCheck.eyePanel.item2"),
+            t("qrCheck.eyePanel.item3"),
           ].map((expl) => (
             <Row key={expl} gap="sm" align="center">
               <Box background={themeColors.primary} radius="xs" width={iconContainers.sm} height={iconContainers.sm} align="center" justify="center">

@@ -16,7 +16,8 @@ import { useThemeColors } from "../../src/theme/ThemeContext";
 import { Box, Row, Stack } from "../../src/components/ui/Layout";
 import { Body, Display, Headline, Label, Title } from "../../src/components/ui/Typography";
 import { Surface } from "../../src/components/ui/Surface";
-import { t } from "../../src/i18n/index";
+import { useT } from "../../src/i18n/index";
+import { getCountryProfile } from "../../src/domain/country";
 import type { AlertItem } from "../../src/domain/scan";
 
 function getGreeting(): "morning" | "afternoon" | "evening" {
@@ -31,14 +32,16 @@ export default function HomeScreen() {
   const [alertsLoaded, setAlertsLoaded] = useState(false);
   const colors = useThemeColors();
   const config = useConfig();
+  const t = useT();
+  const countryProfile = getCountryProfile(config.country);
 
   useEffect(() => {
     alertRepo
-      .getAlerts()
+      .getAlerts(config.country)
       .then(setAlerts)
       .catch(() => {})
       .finally(() => setAlertsLoaded(true));
-  }, []);
+  }, [config.country]);
 
   const unreadCount = alerts.length;
   const hasAlerts = alerts.length > 0;
@@ -74,7 +77,7 @@ export default function HomeScreen() {
           <Stack gap="xs">
             <Label color={colors.textSoft}>{t("home.label.staySafe")}</Label>
             <Display>
-              {greetingText}, Alex
+              {greetingText}, {t("home.eyebrow")}
             </Display>
             <Row gap="xs" align="center">
               <Icon name="checkmark-circle" size="md" color={colors.success} />
@@ -99,27 +102,27 @@ export default function HomeScreen() {
           </Row>
           <Body color={colors.textSoft}>{t("home.card.description")}</Body>
           <Button variant="primary" onPress={() => router.push("/link-check")}>
-            Start een controle
+            {t("home.title")}
           </Button>
         </Surface>
 
         <Stack gap="md">
-          <Headline>Essentiële tools</Headline>
+          <Headline>{t("home.essentialTools")}</Headline>
           <Stack gap="md">
             <Row gap="md">
               <ActionTile
                 icon="link-outline"
-                title="Link checken"
-                description="Plak een URL en controleer de structuur"
+                title={t("home.tile.link.title")}
+                description={t("home.tile.link.subtitle")}
                 onPress={() => router.push("/link-check")}
-                accessibilityLabel="Link checken: controleer een verdachte URL"
+                accessibilityLabel={t("home.tile.link.a11y")}
                 style={styles.toolWide}
               />
               <ActionTile
                 icon="keypad-outline"
-                title="Nummer"
+                title={t("home.tile.phone.title")}
                 onPress={() => router.push("/number-check")}
-                accessibilityLabel="Nummer checken: controleer een verdacht telefoonnummer"
+                accessibilityLabel={t("home.tile.phone.a11y")}
                 compact
                 style={styles.toolSlim}
               />
@@ -127,46 +130,46 @@ export default function HomeScreen() {
             <Row gap="md">
               <ActionTile
                 icon="chatbubble-outline"
-                title="Bericht"
-                description="Analyseer een SMS of chat"
+                title={t("home.tile.message.title")}
+                description={t("home.tile.message.subtitle")}
                 onPress={() => router.push("/message-check")}
-                accessibilityLabel="Bericht checken: analyseer een verdacht SMS of chatbericht"
+                accessibilityLabel={t("home.tile.message.a11y")}
                 style={styles.toolHalf}
               />
               <ActionTile
                 icon="qr-code-outline"
-                title="QR-code"
-                description="Scan of plak QR-inhoud"
+                title={t("home.tile.qr.title")}
+                description={t("home.tile.qr.subtitle")}
                 onPress={() => router.push("/qr-check")}
-                accessibilityLabel="QR-code checken: scan of analyseer een verdachte QR-code"
+                accessibilityLabel={t("home.tile.qr.a11y")}
                 style={styles.toolHalf}
               />
             </Row>
             <Row gap="md">
               <ActionTile
                 icon="camera-outline"
-                title="Screenshot"
-                description="Loop door een begeleide checklist"
+                title={t("home.tile.screenshot.title")}
+                description={t("home.tile.screenshot.subtitle")}
                 onPress={() => router.push("/screenshot-check")}
-                accessibilityLabel="Screenshot checken: loop door een begeleide checklist"
+                accessibilityLabel={t("home.tile.screenshot.a11y")}
                 style={styles.toolHalf}
               />
               <ActionTile
                 icon="mail-outline"
-                title="E-mailheaders"
-                description="Analyseer authenticatie en afzender"
+                title={t("home.tile.emailHeader.title")}
+                description={t("home.tile.emailHeader.subtitle")}
                 onPress={() => router.push("/email-header-check")}
-                accessibilityLabel="E-mailheaders checken: analyseer SPF, DKIM, DMARC en afzenderinfo"
+                accessibilityLabel={t("home.tile.emailHeader.a11y")}
                 style={styles.toolHalf}
               />
             </Row>
             <Row gap="md">
               <ActionTile
                 icon="sparkles-outline"
-                title="Geklikt?"
-                description="Open noodstappen en officiële hulp"
+                title={t("home.tile.emergency.title")}
+                description={t("home.tile.emergency.subtitle")}
                 onPress={() => router.push("/nood")}
-                accessibilityLabel="Al geklikt? Open noodstappen en officiële hulpbronnen"
+                accessibilityLabel={t("home.tile.emergency.a11y")}
                 style={styles.toolHalf}
               />
             </Row>
@@ -175,8 +178,8 @@ export default function HomeScreen() {
 
         <Stack gap="md">
           <Row justify="space-between" align="flex-end">
-            <Headline>Recente meldingen</Headline>
-            {hasAlerts ? <Label color={colors.primary}>België • Vandaag</Label> : null}
+            <Headline>{t("home.alerts.headline")}</Headline>
+            {hasAlerts ? <Label color={colors.primary}>{t("home.alerts.location", { country: t(countryProfile.labelKey) })}</Label> : null}
           </Row>
           {!alertsLoaded ? null : hasAlerts ? (
             <Stack gap="md">
@@ -187,8 +190,8 @@ export default function HomeScreen() {
           ) : (
             <EmptyState
               icon="shield-checkmark-outline"
-              title="Geen meldingen"
-              body="Er zijn op dit moment geen actieve waarschuwingen in België."
+              title={t("home.alerts.empty.title")}
+              body={t("home.alerts.empty.body", { country: t(countryProfile.labelKey) })}
               tone="quiet"
             />
           )}

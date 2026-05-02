@@ -1,4 +1,5 @@
 import type { RiskLevel } from "./risk";
+import type { CountryCode } from "./country";
 
 export type ScanKind = "link" | "phone" | "screenshot" | "message" | "qr" | "email-header";
 export type MessageSource = "sms" | "whatsapp" | "email" | "messenger" | "other";
@@ -51,6 +52,7 @@ export interface PhoneScanInput {
   countryCode: string | null;
   nationalNumber: string;
   isBelgianFormat: boolean;
+  localCountry: CountryCode;
   validationError: string | null;
 }
 
@@ -115,6 +117,8 @@ export interface AlertItem {
   risk: RiskLevel;
   createdAt: string;
   source: string;
+  country: CountryCode;
+  sourceUrl?: string;
 }
 
 export interface EmergencyAction {

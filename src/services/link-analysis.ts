@@ -1,10 +1,11 @@
 import type { LinkScanInput, ScanReason, ScanResult } from "../domain/scan";
 import type { AppConfig } from "../domain/config";
 import { defaultConfig } from "../domain/config";
+import { getCountryProfile } from "../domain/country";
 import { buildRecommendedActions, deriveRiskFromReasons } from "./analysis-helpers";
 import { t } from "../i18n/index";
 
-const BRAND_KEYWORDS = ["belfius", "kbc", "ing", "itsme", "bancontact", "bank", "visa", "mastercard"];
+const GENERIC_BRAND_KEYWORDS = ["bank", "visa", "mastercard"];
 const SUSPICIOUS_TERMS = ["verify", "secure", "update", "wallet", "gift", "reward", "login", "account", "unlock"];
 const SHORTENER_HOSTS = ["bit.ly", "tinyurl.com", "t.co", "shorturl.at", "tiny.cc", "cutt.ly"];
 const SUSPICIOUS_TLDS = [".click", ".top", ".xyz", ".ru", ".zip"];
@@ -18,8 +19,9 @@ function isTrustedDomain(hostname: string, trustedDomains: string[]) {
   return trustedDomains.some((domain) => hostname === domain || hostname.endsWith(`.${domain}`));
 }
 
-function hasBrandKeyword(hostname: string) {
-  return BRAND_KEYWORDS.some((keyword) => hostname.includes(keyword));
+function hasBrandKeyword(hostname: string, config: AppConfig) {
+  const countryKeywords = getCountryProfile(config.country).brandKeywords;
+  return [...countryKeywords, ...GENERIC_BRAND_KEYWORDS].some((keyword) => hostname.includes(keyword));
 }
 
 function hasSuspiciousTerm(value: string) {
@@ -170,7 +172,7 @@ export function analyzeLink(input: LinkScanInput, config: AppConfig = defaultCon
     });
   }
 
-  if (hasBrandKeyword(host) && !trustedDomain) {
+  if (hasBrandKeyword(host, config) && !trustedDomain) {
     reasons.push({
       id: "brand-impersonation",
       label: t("link.reason.brandImpersonation.label"),

@@ -1,4 +1,6 @@
 import type { QrScanInput, ScanResult } from "../domain/scan";
+import type { AppConfig } from "../domain/config";
+import { defaultConfig } from "../domain/config";
 import { prepareLinkInput, analyzeLink } from "./link-analysis";
 import { buildRecommendedActions, deriveRiskFromReasons } from "./analysis-helpers";
 import { t } from "../i18n/index";
@@ -8,7 +10,7 @@ export function prepareQrInput(raw: string): QrScanInput {
   const trimmed = raw.trim();
 
   if (!trimmed) {
-    return { raw, decodedUrl: null, contentType: "other", validationError: "Geen QR-inhoud ontvangen." };
+    return { raw, decodedUrl: null, contentType: "other", validationError: t("error.qr.empty") };
   }
 
   if (/^WIFI:/i.test(trimmed)) {
@@ -42,7 +44,7 @@ const CONTENT_TYPE_KEY: Record<QrScanInput["contentType"], TranslationKey> = {
   url: "qr.contentType.url",
 };
 
-export function analyzeQr(input: QrScanInput): ScanResult {
+export function analyzeQr(input: QrScanInput, config: AppConfig = defaultConfig): ScanResult {
   if (input.validationError) {
     throw new Error(input.validationError);
   }
@@ -69,7 +71,7 @@ export function analyzeQr(input: QrScanInput): ScanResult {
       };
     }
 
-    const linkResult = analyzeLink(input.decodedUrl);
+    const linkResult = analyzeLink(input.decodedUrl, config);
     return {
       ...linkResult,
       kind: "qr",

@@ -2,13 +2,15 @@ import { ActivityIndicator, StyleSheet, View } from "react-native";
 
 import { spacing } from "../theme/tokens";
 import { useThemeColors } from "../theme/ThemeContext";
+import { useT } from "../i18n/index";
 
 export function AppLoadingSplash() {
+  const t = useT();
   const colors = useThemeColors();
   return (
     <View
       accessibilityRole="progressbar"
-      accessibilityLabel="App wordt geladen"
+      accessibilityLabel={t("components.loading.a11y")}
       accessibilityState={{ busy: true }}
       style={[styles.container, { backgroundColor: colors.background }]}
     >

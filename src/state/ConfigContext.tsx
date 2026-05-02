@@ -1,6 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useState, type PropsWithChildren } from "react";
 import type { AppConfig } from "../domain/config";
 import { defaultConfig } from "../domain/config";
+import {
+  getDefaultEmergencyContacts,
+  getDefaultTrustedDomains,
+} from "../domain/country";
 import { configRepo } from "../repositories/config";
 import { setLocale, detectLocale } from "../i18n/index";
 import type { SupportedLocale } from "../i18n/types";
@@ -36,7 +40,17 @@ export function ConfigProvider({ children }: PropsWithChildren) {
   }, []);
 
   const updateConfig = useCallback(async (updates: Partial<AppConfig>) => {
-    const updated = { ...config, ...updates };
+    const country = updates.country ?? config.country;
+    const updated = {
+      ...config,
+      ...updates,
+      ...(updates.country
+        ? {
+            trustedDomains: getDefaultTrustedDomains(country),
+            emergencyContacts: getDefaultEmergencyContacts(country),
+          }
+        : {}),
+    };
     await configRepo.saveConfig(updated);
     setConfig(updated);
     void setLocale(resolveLocale(updated));

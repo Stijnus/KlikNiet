@@ -1,4 +1,5 @@
 import { createContext, useContext, useMemo, useReducer, type PropsWithChildren } from "react";
+import { Image } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import * as ImagePicker from "expo-image-picker";
 
@@ -94,6 +95,7 @@ type AppStateValue = {
   setEmailHeaderInput: (value: string) => void;
   analyzeEmailHeaderFlow: () => Promise<boolean>;
   loadHistoryResult: (result: ScanResult) => void;
+  setScreenshotAssetFromUri: (uri: string) => Promise<void>;
 };
 
 const AppStateContext = createContext<AppStateValue | null>(null);
@@ -149,12 +151,12 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         try {
           const text = await Clipboard.getStringAsync();
           if (!text.trim()) {
-            dispatch({ type: "SET_LINK_ERROR", error: "Je klembord bevat momenteel geen link." });
+            dispatch({ type: "SET_LINK_ERROR", error: t("error.clipboard.empty") });
             return;
           }
           dispatch({ type: "SET_LINK_RAW", input: prepareLinkInput(text) });
         } catch {
-          dispatch({ type: "SET_LINK_ERROR", error: "Je klembord kon niet worden gelezen. Plak de link handmatig in." });
+          dispatch({ type: "SET_LINK_ERROR", error: t("error.clipboard.failed") });
         }
       },
       loadExampleLink: () => dispatch({ type: "SET_LINK_RAW", input: prepareLinkInput(exampleLink) }),
@@ -225,17 +227,17 @@ export function AppStateProvider({ children }: PropsWithChildren) {
           void addScanResult(linkResult);
           return true;
         } catch {
-          dispatch({ type: "SET_LINK_ERROR", error: "Er ging iets mis bij de analyse. Probeer het opnieuw." });
+          dispatch({ type: "SET_LINK_ERROR", error: t("error.analysis.failed") });
           return false;
         }
       },
       setPhoneNumber: (value) => {
-        const prepared = value.trim() ? preparePhoneInput(value) : createEmptyPhoneInput();
+        const prepared = value.trim() ? preparePhoneInput(value, config.country) : createEmptyPhoneInput();
         dispatch({ type: "SET_PHONE_RAW", input: prepared });
       },
-      loadExamplePhoneNumber: () => dispatch({ type: "SET_PHONE_RAW", input: preparePhoneInput(examplePhoneNumber) }),
+      loadExamplePhoneNumber: () => dispatch({ type: "SET_PHONE_RAW", input: preparePhoneInput(examplePhoneNumber, config.country) }),
       analyzePhoneFlow: async () => {
-        const prepared = preparePhoneInput(state.phone.input.raw);
+        const prepared = preparePhoneInput(state.phone.input.raw, config.country);
         if (prepared.validationError) {
           dispatch({ type: "SET_PHONE_ERROR", error: prepared.validationError });
           return false;
@@ -243,7 +245,7 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         dispatch({ type: "SET_PHONE_VALIDATING" });
         await new Promise<void>((resolve) => setTimeout(resolve, 0));
         try {
-          const localResult = analyzePhone(prepared);
+          const localResult = analyzePhone(prepared, config.country);
 
           // Fetch Tellows reputation — never blocks or throws
           const tellowsResponse = await fetchTellows(prepared.normalized, config.featureFlags);
@@ -276,7 +278,7 @@ export function AppStateProvider({ children }: PropsWithChildren) {
           void addScanResult(phoneResult);
           return true;
         } catch {
-          dispatch({ type: "SET_PHONE_ERROR", error: "Er ging iets mis bij de analyse. Probeer het opnieuw." });
+          dispatch({ type: "SET_PHONE_ERROR", error: t("error.analysis.failed") });
           return false;
         }
       },
@@ -284,8 +286,8 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (!permission.granted) {
           const message = permission.canAskAgain
-            ? "KlikNiet heeft toegang nodig tot je fotobibliotheek om een screenshot te kiezen. Geef toestemming wanneer gevraagd."
-            : "Toegang tot je fotobibliotheek is permanent geweigerd. Tik op 'Open Instellingen' om dit te wijzigen.";
+            ? t("error.library.permission")
+            : t("error.library.denied");
           dispatch({ type: "SET_SCREENSHOT_ERROR", error: message });
           if (!permission.canAskAgain) {
             dispatch({ type: "SET_SCREENSHOT_PERMISSION_DENIED_PERMANENTLY" });
@@ -307,8 +309,8 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         const permission = await ImagePicker.requestCameraPermissionsAsync();
         if (!permission.granted) {
           const message = permission.canAskAgain
-            ? "KlikNiet heeft cameratoegang nodig om een foto te maken van een verdacht scherm. Geef toestemming wanneer gevraagd."
-            : "Cameratoegang is permanent geweigerd. Tik op 'Open Instellingen' om dit te wijzigen.";
+            ? t("error.camera.permission")
+            : t("error.camera.denied");
           dispatch({ type: "SET_SCREENSHOT_ERROR", error: message });
           if (!permission.canAskAgain) {
             dispatch({ type: "SET_SCREENSHOT_PERMISSION_DENIED_PERMANENTLY" });
@@ -341,7 +343,7 @@ export function AppStateProvider({ children }: PropsWithChildren) {
           void addScanResult(screenshotResult);
           return true;
         } catch {
-          dispatch({ type: "SET_SCREENSHOT_ERROR", error: "Er ging iets mis bij de analyse. Probeer het opnieuw." });
+          dispatch({ type: "SET_SCREENSHOT_ERROR", error: t("error.analysis.failed") });
           return false;
         }
       },
@@ -364,12 +366,12 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         dispatch({ type: "SET_MESSAGE_VALIDATING" });
         await new Promise<void>((resolve) => setTimeout(resolve, 0));
         try {
-          const messageResult = analyzeMessage(prepared);
+          const messageResult = analyzeMessage(prepared, config);
           dispatch({ type: "SET_MESSAGE_RESULT", result: messageResult });
           void addScanResult(messageResult);
           return true;
         } catch {
-          dispatch({ type: "SET_MESSAGE_ERROR", error: "Er ging iets mis bij de analyse. Probeer het opnieuw." });
+          dispatch({ type: "SET_MESSAGE_ERROR", error: t("error.analysis.failed") });
           return false;
         }
       },
@@ -387,12 +389,12 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         dispatch({ type: "SET_QR_VALIDATING" });
         await new Promise<void>((resolve) => setTimeout(resolve, 0));
         try {
-          const qrResult = analyzeQr(prepared);
+          const qrResult = analyzeQr(prepared, config);
           dispatch({ type: "SET_QR_RESULT", result: qrResult });
           void addScanResult(qrResult);
           return true;
         } catch {
-          dispatch({ type: "SET_QR_ERROR", error: "Er ging iets mis bij de analyse. Probeer het opnieuw." });
+          dispatch({ type: "SET_QR_ERROR", error: t("error.analysis.failed") });
           return false;
         }
       },
@@ -433,12 +435,32 @@ export function AppStateProvider({ children }: PropsWithChildren) {
           void addScanResult(emailHeaderResult);
           return true;
         } catch {
-          dispatch({ type: "SET_EMAIL_HEADER_ERROR", error: "Er ging iets mis bij de analyse. Probeer het opnieuw." });
+          dispatch({ type: "SET_EMAIL_HEADER_ERROR", error: t("error.analysis.failed") });
           return false;
         }
       },
       loadHistoryResult: (result) => {
         dispatch({ type: "LOAD_HISTORY_RESULT", result });
+      },
+      setScreenshotAssetFromUri: async (uri) => {
+        const fileName = uri.split("/").pop() ?? `shared-${Date.now()}.jpg`;
+        const asset: ScreenshotAsset = {
+          uri,
+          fileName,
+          width: 0,
+          height: 0,
+          selectedAt: new Date().toISOString(),
+        };
+        try {
+          const dimensions = await new Promise<{ width: number; height: number }>((resolve, reject) => {
+            Image.getSize(uri, (w, h) => resolve({ width: w, height: h }), reject);
+          });
+          asset.width = dimensions.width;
+          asset.height = dimensions.height;
+        } catch {
+          // dimensions stay 0 if we can't read them
+        }
+        dispatch({ type: "SET_SCREENSHOT_ASSET", asset });
       },
     }),
     [currentResult, state.activeKind, state.lastCompletedKind, state.link, state.phone, state.screenshot, state.message, state.qr, state.emailHeader, config],

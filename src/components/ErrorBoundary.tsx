@@ -4,6 +4,7 @@ import { StyleSheet, View } from "react-native";
 import { spacing } from "../theme/tokens";
 import { useThemeColors } from "../theme/ThemeContext";
 import { captureException } from "../services/crash-reporting";
+import { useT } from "../i18n/index";
 import { Button } from "./Button";
 import { Stack } from "./ui/Layout";
 import { Body, Headline } from "./ui/Typography";
@@ -11,6 +12,7 @@ import { Body, Headline } from "./ui/Typography";
 type State = { hasError: boolean };
 
 function ErrorFallback({ onReset }: { onReset: () => void }) {
+  const t = useT();
   const colors = useThemeColors();
   return (
     <View
@@ -18,12 +20,12 @@ function ErrorFallback({ onReset }: { onReset: () => void }) {
       style={[styles.container, { backgroundColor: colors.background }]}
     >
       <Stack gap="lg" align="center" style={{ maxWidth: 320 }}>
-        <Headline align="center">Er ging iets mis</Headline>
+        <Headline align="center">{t("components.errorBoundary.title")}</Headline>
         <Body align="center" color={colors.textSoft}>
-          De app heeft een onverwachte fout ondervonden. Je gegevens zijn veilig en niets is verzonden.
+          {t("components.errorBoundary.body")}
         </Body>
         <Button variant="secondary" size="lg" onPress={onReset}>
-          Opnieuw proberen
+          {t("components.errorBoundary.retry")}
         </Button>
       </Stack>
     </View>

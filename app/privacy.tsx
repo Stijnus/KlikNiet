@@ -6,50 +6,55 @@ import { Box, Stack } from "../src/components/ui/Layout";
 import { Body, Title } from "../src/components/ui/Typography";
 import { iconContainers, radii } from "../src/theme/tokens";
 import { useThemeColors } from "../src/theme/ThemeContext";
-import { t } from "../src/i18n/index";
+import { useT } from "../src/i18n/index";
+import type { TranslationKey } from "../src/i18n/types";
+import { useConfig } from "../src/state/ConfigContext";
 
 const sections = [
   {
     id: "local",
     icon: "phone-portrait-outline" as const,
-    title: "Alles blijft lokaal",
-    body: "KlikNiet verwerkt alle controles volledig op je toestel. Links, telefoonnummers en screenshots worden nooit naar een server gestuurd, opgeslagen in de cloud of gedeeld met derden.",
+    title: "privacy.section.local.title",
+    body: "privacy.section.local.body",
   },
   {
     id: "no_accounts",
     icon: "person-remove-outline" as const,
-    title: "Geen accounts of tracking",
-    body: "KlikNiet vereist geen login en heeft geen account. We verzamelen geen persoonsgegevens, geen gebruiksstatistieken en geen locatiegegevens.",
+    title: "privacy.section.noAccount.title",
+    body: "privacy.section.noAccount.body",
   },
   {
     id: "no_ads",
     icon: "eye-off-outline" as const,
-    title: "Geen advertenties",
-    body: "De app bevat geen advertenties en deelt geen gegevens met derden voor commerciële doeleinden.",
+    title: "privacy.section.noAds.title",
+    body: "privacy.section.noAds.body",
   },
   {
     id: "permissions",
     icon: "camera-outline" as const,
-    title: "Camera en fotobibliotheek",
-    body: "Toegang tot je camera en fotobibliotheek wordt alleen gevraagd wanneer je zelf een screenshot uploadt of foto maakt. Beelden worden nooit opgeslagen buiten je toestel.",
+    title: "privacy.section.camera.title",
+    body: "privacy.section.camera.body",
   },
   {
     id: "open",
     icon: "information-circle-outline" as const,
-    title: "Vragen of opmerkingen?",
-    body: "KlikNiet is een Belgisch consumentenproject. Neem contact op via de App Store-pagina als je vragen hebt over privacy of gegevensverwerking.",
+    title: "privacy.section.contact.title",
+    body: "privacy.section.contact.body",
   },
 ];
 
 export default function PrivacyScreen() {
   const colors = useThemeColors();
+  const t = useT();
+  const config = useConfig();
+  const reportTarget = t(`country.reportTarget.${config.country}` as TranslationKey);
 
   return (
     <Screen
       topSlot={<FlowHeader />}
-      eyebrow="Privacybeleid"
-      title="Jouw gegevens, jouw toestel"
-      description="KlikNiet verzamelt niets. Geen data, geen accounts, geen tracking."
+      eyebrow={t("privacy.eyebrow")}
+      title={t("privacy.title")}
+      description={t("privacy.subtitle")}
     >
       <Stack gap="md">
         {sections.map((section) => (
@@ -65,8 +70,8 @@ export default function PrivacyScreen() {
               >
                 <Icon name={section.icon} size="md" color={colors.textInverse} />
               </Box>
-              <Title>{section.title}</Title>
-              <Body color={colors.textSoft}>{section.body}</Body>
+              <Title>{t(section.title as TranslationKey)}</Title>
+              <Body color={colors.textSoft}>{t(section.body as TranslationKey, { reportTarget })}</Body>
             </Stack>
           </Surface>
         ))}

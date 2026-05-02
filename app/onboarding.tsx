@@ -11,12 +11,15 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "../src/components/Button";
 import { Icon } from "../src/components/Icon";
+import { SegmentedControl } from "../src/components/SegmentedControl";
 import { Box, Row, Stack } from "../src/components/ui/Layout";
 import { Body, Headline, Meta } from "../src/components/ui/Typography";
 import { markOnboardingSeen } from "../src/repositories/onboarding";
+import { useConfig, useUpdateConfig } from "../src/state/ConfigContext";
 import { iconContainers, radii, spacing } from "../src/theme/tokens";
 import { useThemeColors } from "../src/theme/ThemeContext";
-import { t } from "../src/i18n/index";
+import { useT } from "../src/i18n/index";
+import { countryCodes, getCountryProfile, type CountryCode } from "../src/domain/country";
 
 const SLIDES = [
   {
@@ -40,9 +43,17 @@ const SLIDES = [
     headlineKey: "onboarding.slide.privacy.headline" as const,
     bodyKey: "onboarding.slide.privacy.body" as const,
   },
+  {
+    id: "country",
+    icon: "flag-outline" as const,
+    eyebrowKey: "onboarding.slide.country.eyebrow" as const,
+    headlineKey: "onboarding.slide.country.headline" as const,
+    bodyKey: "onboarding.slide.country.body" as const,
+  },
 ] as const;
 
-async function complete() {
+async function complete(country: CountryCode, updateConfig: ReturnType<typeof useUpdateConfig>) {
+  await updateConfig({ country });
   await markOnboardingSeen();
   router.replace("/");
 }
@@ -51,7 +62,15 @@ export default function OnboardingScreen() {
   const [activeIndex, setActiveIndex] = useState(0);
   const listRef = useRef<FlatList<any>>(null);
   const themeColors = useThemeColors();
+  const config = useConfig();
+  const updateConfig = useUpdateConfig();
+  const [selectedCountry, setSelectedCountry] = useState<CountryCode>(config.country);
   const { width: screenWidth } = useWindowDimensions();
+  const t = useT();
+  const countryOptions = countryCodes.map((country) => ({
+    value: country,
+    label: t(getCountryProfile(country).labelKey),
+  }));
 
   const handleViewableChange = useRef(
     ({ viewableItems }: { viewableItems: ViewToken[] }) => {
@@ -65,7 +84,7 @@ export default function OnboardingScreen() {
     if (activeIndex < SLIDES.length - 1) {
       listRef.current?.scrollToIndex({ index: activeIndex + 1, animated: true });
     } else {
-      void complete();
+      void complete(selectedCountry, updateConfig);
     }
   };
 
@@ -99,6 +118,14 @@ export default function OnboardingScreen() {
                 <Meta color={themeColors.textSoft} align="center">{t(item.eyebrowKey).toUpperCase()}</Meta>
                 <Headline align="center">{t(item.headlineKey)}</Headline>
                 <Body color={themeColors.textSoft} align="center">{t(item.bodyKey)}</Body>
+                {item.id === "country" ? (
+                  <SegmentedControl
+                    options={countryOptions}
+                    value={selectedCountry}
+                    onChange={setSelectedCountry}
+                    accessibilityLabel={t("onboarding.country.a11y")}
+                  />
+                ) : null}
               </Stack>
             </Stack>
           </View>
@@ -124,7 +151,7 @@ export default function OnboardingScreen() {
             {isLast ? t("onboarding.btn.start") : t("onboarding.btn.next")}
           </Button>
           {!isLast ? (
-            <Button variant="ghost" onPress={() => void complete()}>
+            <Button variant="ghost" onPress={() => void complete(selectedCountry, updateConfig)}>
               {t("onboarding.btn.skip")}
             </Button>
           ) : null}

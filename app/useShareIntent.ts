@@ -8,8 +8,9 @@ function looksLikeUrl(text: string): boolean {
 }
 
 export function useShareIntent() {
-  const { setLinkInput, setMessageInput, linkFlow, messageFlow } = useAppState();
+  const { setLinkInput, setMessageInput, setScreenshotAssetFromUri } = useAppState();
   const lastHandled = useRef("");
+  const didHandleInitialUrl = useRef(false);
 
   useEffect(() => {
     function handleSharedText(text: string) {
@@ -28,17 +29,35 @@ export function useShareIntent() {
     function handleUrl(url: string) {
       if (!url || url === lastHandled.current) return;
 
-      if (url.startsWith("klikniet://share?")) {
+      if (url.startsWith("klikniet://")) {
         const parsed = Linking.parse(url);
         const params = (parsed.queryParams ?? {}) as Record<string, string>;
-        if (params?.url) {
+
+        if (params.url) {
+          lastHandled.current = url;
           setLinkInput(params.url);
           router.replace("/link-check");
-        } else if (params?.text) {
-          setMessageInput(params.text);
-          router.replace("/message-check");
+          return;
         }
-        return;
+
+        if (params.text) {
+          lastHandled.current = url;
+          if (looksLikeUrl(params.text)) {
+            setLinkInput(params.text);
+            router.replace("/link-check");
+          } else {
+            setMessageInput(params.text);
+            router.replace("/message-check");
+          }
+          return;
+        }
+
+        if (params.uri || params.imageUri) {
+          lastHandled.current = url;
+          void setScreenshotAssetFromUri(params.uri ?? params.imageUri);
+          router.replace("/screenshot-check");
+          return;
+        }
       }
 
       handleSharedText(url);
@@ -48,11 +67,15 @@ export function useShareIntent() {
       handleUrl(event.url);
     });
 
-    Linking.getInitialURL().then((url) => {
-      if (url && linkFlow.status === "idle" && messageFlow.status === "idle") {
-        handleUrl(url);
-      }
-    });
+    if (!didHandleInitialUrl.current) {
+      didHandleInitialUrl.current = true;
+
+      Linking.getInitialURL().then((url) => {
+        if (url && url.startsWith("klikniet://")) {
+          handleUrl(url);
+        }
+      });
+    }
 
     return () => sub.remove();
   }, []);

@@ -14,17 +14,12 @@ import { Surface } from "../src/components/ui/Surface";
 import { ValidatingSkeleton } from "../src/components/ValidatingSkeleton";
 import { useAppState } from "../src/state/app-state";
 import { useThemeColors } from "../src/theme/ThemeContext";
-import { t } from "../src/i18n/index";
-
-const suspiciousSignals = [
-  "Onbekend internationaal nummer zonder context",
-  "Dwingende voicemail of WhatsApp met tijdsdruk",
-  "Vraag om codes, betalingen of identiteitsgegevens",
-];
+import { useT } from "../src/i18n/index";
 
 function NumberCheckScreen() {
   const { phoneFlow, setPhoneNumber, loadExamplePhoneNumber, analyzePhoneFlow } = useAppState();
   const colors = useThemeColors();
+  const t = useT();
   const isValidating = phoneFlow.status === "validating";
   const canAnalyze = !!phoneFlow.input.raw.trim() && !isValidating;
 
@@ -104,10 +99,10 @@ function NumberCheckScreen() {
       <Surface tone="muted" variant="panel" gap="md">
         <Row gap="sm" align="center">
           <IconBadge icon="eye-outline" size="md" />
-          <Title>Voor je reageert</Title>
+          <Title>{t("numberCheck.eyePanel.title")}</Title>
         </Row>
         <Stack gap="sm">
-          {suspiciousSignals.map((item) => (
+          {[t("numberCheck.signal1"), t("numberCheck.signal2"), t("numberCheck.signal3")].map((item) => (
             <Row key={item} gap="sm" align="center">
               <IconBadge
                 icon="warning-outline"
@@ -124,7 +119,7 @@ function NumberCheckScreen() {
 
       {phoneFlow.input.normalized ? (
         <Surface tone="default" variant="panel" gap="sm">
-          <Title>Genormaliseerd nummer</Title>
+          <Title>{t("numberCheck.normalizedLabel")}</Title>
           <Body color={colors.textSoft} style={styles.normalizedValue}>
             {phoneFlow.input.normalized}
           </Body>

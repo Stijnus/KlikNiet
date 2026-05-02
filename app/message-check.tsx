@@ -16,21 +16,22 @@ import { ValidatingSkeleton } from "../src/components/ValidatingSkeleton";
 import { useAppState } from "../src/state/app-state";
 import { iconContainers, radii } from "../src/theme/tokens";
 import { useThemeColors } from "../src/theme/ThemeContext";
-import { t } from "../src/i18n/index";
+import { useT } from "../src/i18n/index";
 import type { MessageSource } from "../src/domain/scan";
-
-const SOURCE_OPTIONS: { value: MessageSource; label: string }[] = [
-  { value: "sms", label: "SMS" },
-  { value: "whatsapp", label: "WhatsApp" },
-  { value: "email", label: "E-mail" },
-  { value: "messenger", label: "Messenger" },
-  { value: "other", label: "Anders" },
-];
 
 function MessageCheckScreen() {
   const { messageFlow, setMessageInput, setMessageSource, loadExampleMessage, analyzeMessageFlow } = useAppState();
   const themeColors = useThemeColors();
+  const t = useT();
   const isValidating = messageFlow.status === "validating";
+
+  const sourceOptions = [
+    { value: "sms" as MessageSource, label: "SMS" },
+    { value: "whatsapp" as MessageSource, label: "WhatsApp" },
+    { value: "email" as MessageSource, label: "E-mail" },
+    { value: "messenger" as MessageSource, label: "Messenger" },
+    { value: "other" as MessageSource, label: t("messageCheck.source.other") },
+  ];
   const canAnalyze = !!messageFlow.input.raw.trim() && !isValidating;
 
   useFocusEffect(
@@ -64,7 +65,7 @@ function MessageCheckScreen() {
         <Stack gap="sm">
           <Label color={themeColors.textSoft}>{t("messageCheck.channel.label")}</Label>
           <SegmentedControl
-            options={SOURCE_OPTIONS}
+            options={sourceOptions}
             value={messageFlow.input.source}
             onChange={setMessageSource}
             accessibilityLabel={t("messageCheck.channel.label")}
@@ -93,9 +94,9 @@ function MessageCheckScreen() {
               size="sm"
               icon="refresh-outline"
               onPress={() => setMessageInput(messageFlow.input.raw)}
-              accessibilityLabel="Probeer opnieuw"
+              accessibilityLabel={t("messageCheck.retryA11y")}
             >
-              Probeer opnieuw
+              {t("messageCheck.retryA11y")}
             </Button>
           ) : null}
           {isValidating ? <ValidatingSkeleton /> : null}
@@ -108,7 +109,7 @@ function MessageCheckScreen() {
               }
             }}
           >
-            Analyseer bericht
+            {t("messageCheck.analyzeButton")}
           </Button>
         </Stack>
       </Surface>
@@ -118,14 +119,14 @@ function MessageCheckScreen() {
           <Box background={themeColors.primary} radius="xs" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
             <Icon name="eye-outline" size="md" color={themeColors.textInverse} />
           </Box>
-          <Title>Waar we op letten</Title>
+          <Title>{t("messageCheck.eyePanel.title")}</Title>
         </Row>
         <Stack gap="sm">
           {[
-            "Druk- en urgentietaal",
-            "Vragen om codes, wachtwoorden of betalingen",
-            "Imitatie van banken, overheid of itsme",
-            "Verdachte links in de berichttekst",
+            t("messageCheck.eyePanel.item1"),
+            t("messageCheck.eyePanel.item2"),
+            t("messageCheck.eyePanel.item3"),
+            t("messageCheck.eyePanel.item4"),
           ].map((item) => (
             <Row key={item} gap="sm" align="center">
               <Box background={themeColors.primary} radius="xs" width={iconContainers.sm} height={iconContainers.sm} align="center" justify="center">

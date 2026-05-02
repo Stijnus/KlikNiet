@@ -8,11 +8,12 @@ import { getEmergencyActions, getEmergencyChecklist } from "../../src/repositori
 import { useAppState } from "../../src/state/app-state";
 import { useConfig } from "../../src/state/ConfigContext";
 import { useThemeColors } from "../../src/theme/ThemeContext";
-import { riskVisuals } from "../../src/theme/risk-visuals";
+import { getRiskLabel } from "../../src/theme/risk-visuals";
 import { Row, Stack } from "../../src/components/ui/Layout";
 import { Body, Meta, Title } from "../../src/components/ui/Typography";
 import { Surface } from "../../src/components/ui/Surface";
-import { t } from "../../src/i18n/index";
+import { useT } from "../../src/i18n/index";
+import type { TranslationKey } from "../../src/i18n/types";
 
 export default function EmergencyScreen() {
   const { currentResult } = useAppState();
@@ -22,6 +23,7 @@ export default function EmergencyScreen() {
   const risk = currentResult?.risk ?? "high_risk";
   const checklist = getEmergencyChecklist(scanKind);
   const actions = getEmergencyActions(risk, scanKind, config);
+  const t = useT();
 
   return (
     <Screen
@@ -32,7 +34,7 @@ export default function EmergencyScreen() {
         currentResult
           ? t("emergency.description.withResult", {
               scanKind: scanKind === "phone" ? t("common.scanKind.phone") : t(`common.scanKind.${scanKind}`),
-              risk: riskVisuals[risk].label.toLowerCase()
+              risk: getRiskLabel(risk).toLowerCase()
             })
           : t("emergency.description.noResult")
       }
@@ -48,18 +50,18 @@ export default function EmergencyScreen() {
             <Surface key={step} tone="default" variant="panel" padding="md">
               <Row gap="md">
                 <Title color={colors.textSoft}>{index + 1}</Title>
-                <Body weight="600" style={{ flex: 1 }}>{step}</Body>
+                <Body weight="600" style={{ flex: 1 }}>{t(step)}</Body>
               </Row>
             </Surface>
           ))}
         </Stack>
 
         <Stack gap="md">
-          <Title>Officiële hulpkanalen</Title>
+          <Title>{t("emergency.official.title")}</Title>
           <Stack gap="sm">
             {actions.map((action) => (
               <Button key={action.id} variant={action.variant} onPress={() => void Linking.openURL(action.href)}>
-                {action.label}
+                {t(action.label as TranslationKey)}
               </Button>
             ))}
           </Stack>
@@ -68,13 +70,13 @@ export default function EmergencyScreen() {
         <Surface tone="muted" variant="panel" padding="md" gap="md">
           <Cell
             icon="shield-outline"
-            title="Gebruik alleen kanalen die je zelf opent"
-            subtitle="Typ adressen of nummers zelf in via een officiële website, app of kaart."
+            title={t("emergency.tips.safeChannels.title")}
+            subtitle={t("emergency.tips.safeChannels.subtitle")}
           />
           <Cell
             icon="notifications-outline"
-            title="Controleer meldingen op misbruik"
-            subtitle="Kijk in je bankapp, mailbox en accountbeveiliging of er onverwachte acties zijn."
+            title={t("emergency.tips.verify.title")}
+            subtitle={t("emergency.tips.verify.subtitle")}
           />
         </Surface>
       </Stack>

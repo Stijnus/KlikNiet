@@ -2,6 +2,7 @@ import { StyleSheet, Text, View, Pressable } from "react-native";
 
 import { iconContainers, radii, spacing, typography } from "../theme/tokens";
 import { useThemeColors } from "../theme/ThemeContext";
+import { useT } from "../i18n/index";
 import { Icon } from "./Icon";
 
 type TopBarProps = {
@@ -17,6 +18,7 @@ const DOT_SIZE = spacing.xs;
 
 export function TopBar({ onBack, onProfile, onNotifications, unreadCount = 0 }: TopBarProps) {
   const colors = useThemeColors();
+  const t = useT();
   return (
     <View style={styles.container}>
       <View style={styles.side}>
@@ -25,7 +27,7 @@ export function TopBar({ onBack, onProfile, onNotifications, unreadCount = 0 }: 
             onPress={onBack}
             style={styles.backButton}
             accessibilityRole="button"
-            accessibilityLabel="Terug"
+            accessibilityLabel={t("components.topBar.back")}
             hitSlop={spacing.xs}
           >
             <Icon name="chevron-back" size="lg" color={colors.primary} />
@@ -35,7 +37,7 @@ export function TopBar({ onBack, onProfile, onNotifications, unreadCount = 0 }: 
             onPress={onProfile}
             style={[styles.avatar, { backgroundColor: colors.surfaceContainerHighest }]}
             accessibilityRole="button"
-            accessibilityLabel="Naar instellingen"
+            accessibilityLabel={t("components.topBar.settings")}
             hitSlop={spacing.xs}
           >
             <Icon name="person" size="xs" color={colors.primary} />
@@ -54,7 +56,7 @@ export function TopBar({ onBack, onProfile, onNotifications, unreadCount = 0 }: 
           onPress={onNotifications}
           style={styles.sideRight}
           accessibilityRole="button"
-          accessibilityLabel={unreadCount > 0 ? `${unreadCount} ongelezen meldingen` : "Meldingen"}
+          accessibilityLabel={unreadCount > 0 ? t("components.topBar.alerts.unread", { count: unreadCount }) : t("components.topBar.alerts.label")}
           hitSlop={spacing.xs}
         >
           <Icon name="notifications" size="md" color={colors.primary} />
@@ -66,7 +68,7 @@ export function TopBar({ onBack, onProfile, onNotifications, unreadCount = 0 }: 
             name="notifications"
             size="md"
             color={colors.primary}
-            accessibilityLabel={unreadCount > 0 ? `${unreadCount} ongelezen meldingen` : "Meldingen"}
+            accessibilityLabel={unreadCount > 0 ? t("components.topBar.alerts.unread", { count: unreadCount }) : t("components.topBar.alerts.label")}
           />
           {unreadCount > 0 ? <View style={[styles.dot, { backgroundColor: colors.tertiary }]} /> : null}
         </View>

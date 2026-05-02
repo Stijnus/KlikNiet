@@ -3,6 +3,8 @@ import { StyleSheet, View } from "react-native";
 import type { ScanResult } from "../domain/scan";
 import { radii, spacing } from "../theme/tokens";
 import { useThemeColors } from "../theme/ThemeContext";
+import { useT } from "../i18n/index";
+import type { TranslationKey } from "../i18n/types";
 import { Icon } from "./Icon";
 import { RiskBadge } from "./RiskBadge";
 import { Body, Headline, Meta } from "./ui/Typography";
@@ -12,16 +14,17 @@ type Props = {
   result: ScanResult;
 };
 
-const KIND_LABELS: Record<ScanResult["kind"], string> = {
-  link: "Linkscan",
-  phone: "Nummercheck",
-  screenshot: "Screenshotcheck",
-  message: "Berichtcheck",
-  qr: "QR-check",
-  "email-header": "E-mailheadercheck",
+const KIND_LABEL_KEYS: Record<ScanResult["kind"], string> = {
+  link: "components.shareCard.kind.link",
+  phone: "components.shareCard.kind.phone",
+  screenshot: "components.shareCard.kind.screenshot",
+  message: "components.shareCard.kind.message",
+  qr: "components.shareCard.kind.qr",
+  "email-header": "components.shareCard.kind.emailHeader",
 };
 
 export function ResultShareCard({ result }: Props) {
+  const t = useT();
   const themeColors = useThemeColors();
   return (
     <View style={[styles.card, { backgroundColor: themeColors.surfaceRaised }]} collapsable={false}>
@@ -31,7 +34,7 @@ export function ResultShareCard({ result }: Props) {
           <Meta color={themeColors.primary}>KlikNiet</Meta>
         </Row>
         <Meta color={themeColors.textSoft} align="right" style={styles.kindLabel}>
-          {KIND_LABELS[result.kind]}
+          {t(KIND_LABEL_KEYS[result.kind] as TranslationKey)}
         </Meta>
       </Row>
       <Stack gap="sm" style={styles.body}>
@@ -39,8 +42,41 @@ export function ResultShareCard({ result }: Props) {
         <Headline>{result.headline}</Headline>
         <Body color={themeColors.textSoft}>{result.summary}</Body>
       </Stack>
+
+      {result.evidence.length > 0 ? (
+        <Stack gap="xs" style={styles.section}>
+          <Meta color={themeColors.textMuted} style={styles.sectionTitle}>
+            {t("components.shareCard.observedDetails")}
+          </Meta>
+          {result.evidence.slice(0, 4).map((item) => (
+            <Row key={item.label} justify="space-between" style={styles.evidenceRow}>
+              <Meta color={themeColors.textSoft}>{item.label}</Meta>
+              <Meta
+                color={item.highlighted ? themeColors.error : themeColors.text}
+                weight={item.highlighted ? "600" : undefined}
+              >
+                {item.value}
+              </Meta>
+            </Row>
+          ))}
+        </Stack>
+      ) : null}
+
+      {result.reasons.length > 0 ? (
+        <Stack gap="xs" style={styles.section}>
+          <Meta color={themeColors.textMuted} style={styles.sectionTitle}>
+            {t("components.shareCard.reasons")}
+          </Meta>
+          {result.reasons.slice(0, 3).map((reason) => (
+            <Body key={reason.id} color={themeColors.textSoft}>
+              {reason.label}
+            </Body>
+          ))}
+        </Stack>
+      ) : null}
+
       <Meta color={themeColors.textMuted} style={styles.footer}>
-        klikniet.be - Bescherm jezelf tegen phishing
+        {t("components.shareCard.footer")}
       </Meta>
     </View>
   );
@@ -64,6 +100,18 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   body: {},
+  section: {
+    borderTopWidth: 1,
+    borderTopColor: "rgba(0,0,0,0.08)",
+    paddingTop: spacing.sm,
+  },
+  sectionTitle: {
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+  },
+  evidenceRow: {
+    gap: spacing.sm,
+  },
   footer: {
     marginTop: spacing.xs,
   },

@@ -1,0 +1,286 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import type { CountryCode } from "../domain/country";
+import type { AlertItem } from "../domain/scan";
+import { LocalAlertRepository } from "./local/alerts";
+import { RemoteAlertRepository } from "./remote/alerts";
+import { CountryAlertRepository, GovcertLuAlertRepository } from "./safeonweb-rss";
+import type { IAlertRepository } from "./interfaces/IAlertRepository";
+
+class RecordingRepository implements IAlertRepository {
+  calls: CountryCode[] = [];
+
+  constructor(private readonly id: string) {}
+
+  async getAlerts(country: CountryCode): Promise<AlertItem[]> {
+    this.calls.push(country);
+    return [
+      {
+        id: this.id,
+        title: this.id,
+        summary: this.id,
+        tag: "Test",
+        risk: "caution",
+        createdAt: new Date(0).toISOString(),
+        source: "Test",
+        country,
+      },
+    ];
+  }
+}
+
+class EmptyRepository implements IAlertRepository {
+  async getAlerts(): Promise<AlertItem[]> {
+    return [];
+  }
+}
+
+class ThrowingRepository implements IAlertRepository {
+  async getAlerts(): Promise<AlertItem[]> {
+    throw new Error("offline");
+  }
+}
+
+class EmptySupabaseBuilder {
+  called = false;
+
+  select() {
+    this.called = true;
+    return this;
+  }
+
+  eq() {
+    return this;
+  }
+
+  async order() {
+    return { data: [], error: null };
+  }
+}
+
+class FakeSupabaseClient {
+  builder = new EmptySupabaseBuilder();
+
+  from() {
+    return this.builder;
+  }
+}
+
+class ErrorSupabaseBuilder {
+  select() {
+    return this;
+  }
+
+  eq() {
+    return this;
+  }
+
+  async order() {
+    return { data: null, error: { message: "schema cache missing country column" } };
+  }
+}
+
+class ErrorSupabaseClient {
+  from() {
+    return new ErrorSupabaseBuilder();
+  }
+}
+
+class MemoryStorage {
+  values = new Map<string, string>();
+
+  async getItem(key: string): Promise<string | null> {
+    return this.values.get(key) ?? null;
+  }
+
+  async setItem(key: string, value: string): Promise<void> {
+    this.values.set(key, value);
+  }
+}
+
+test("local fallback returns country-specific alerts", async () => {
+  const repo = new LocalAlertRepository();
+
+  const be = await repo.getAlerts("BE");
+  const nl = await repo.getAlerts("NL");
+  const lu = await repo.getAlerts("LU");
+
+  assert.ok(be.length > 0);
+  assert.ok(nl.length > 0);
+  assert.ok(lu.length > 0);
+  assert.ok(be.every((alert) => alert.country === "BE"));
+  assert.ok(nl.every((alert) => alert.country === "NL"));
+  assert.ok(lu.every((alert) => alert.country === "LU"));
+  assert.notEqual(be[0].id, nl[0].id);
+});
+
+test("country alert repository routes BE/NL/LU to the matching source", async () => {
+  const be = new RecordingRepository("be");
+  const nl = new RecordingRepository("nl");
+  const lu = new RecordingRepository("lu");
+  const fallback = new LocalAlertRepository();
+  const repo = new CountryAlertRepository({ BE: be, NL: nl, LU: lu }, fallback);
+
+  assert.equal((await repo.getAlerts("BE"))[0].id, "be");
+  assert.equal((await repo.getAlerts("NL"))[0].id, "nl");
+  assert.equal((await repo.getAlerts("LU"))[0].id, "lu");
+  assert.deepEqual(be.calls, ["BE"]);
+  assert.deepEqual(nl.calls, ["NL"]);
+  assert.deepEqual(lu.calls, ["LU"]);
+});
+
+test("country alert repository falls back when a live country source returns no alerts", async () => {
+  const fallback = new LocalAlertRepository();
+  const repo = new CountryAlertRepository(
+    { BE: new EmptyRepository(), NL: new EmptyRepository(), LU: new EmptyRepository() },
+    fallback,
+  );
+
+  const nl = await repo.getAlerts("NL");
+  const lu = await repo.getAlerts("LU");
+
+  assert.ok(nl.length > 0);
+  assert.ok(lu.length > 0);
+  assert.ok(nl.every((alert) => alert.country === "NL"));
+  assert.ok(lu.every((alert) => alert.country === "LU"));
+});
+
+test("GOVCERT Luxembourg repository maps official announcements to LU alerts", async () => {
+  const fetcher = async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.endsWith("/announcements/")) {
+      return new Response(`
+        <a class="teaser teaser--phishing-threat" href=https://govcert.lu/articles/phishing-threats/20260123-1/ data-category="Phishing threat" data-date="January 2026">
+          <span class=teaser__meta-date>2026-01-23</span>
+          <h3 class=teaser__headline>CCSS (Phishing)</h3>
+        </a>
+      `);
+    }
+
+    return new Response(`
+      <h1 class=module-article__headline>CCSS (Phishing)</h1>
+      <div class=module-article__content><div class=content>
+        <h2 id=explanation>Explanation</h2>
+        <p>The objective of this phishing campaign is to obtain personal information and credit card credentials.</p>
+      </div></div>
+    `);
+  };
+
+  const repo = new GovcertLuAlertRepository(fetcher as any);
+
+  const alerts = await repo.getAlerts();
+
+  assert.equal(alerts[0].source, "GOVCERT.LU");
+  assert.equal(alerts[0].country, "LU");
+  assert.equal(alerts[0].title, "CCSS (Phishing)");
+  assert.equal(
+    alerts[0].summary,
+    "The objective of this phishing campaign is to obtain personal information and credit card credentials.",
+  );
+  assert.equal(alerts[0].sourceUrl, "https://govcert.lu/articles/phishing-threats/20260123-1/");
+});
+
+test("remote alert repository uses the injected fallback when Supabase returns an empty feed", async () => {
+  const client = new FakeSupabaseClient();
+  const repo = new RemoteAlertRepository(client as any, new LocalAlertRepository());
+
+  const alerts = await repo.getAlerts("NL");
+
+  assert.equal(client.builder.called, true);
+  assert.ok(alerts.length > 0);
+  assert.ok(alerts.every((alert) => alert.country === "NL"));
+  assert.equal(alerts[0].source, "KlikNiet redactie");
+});
+
+test("remote alert repository ignores stale empty cache when Supabase errors", async () => {
+  const storage = new MemoryStorage();
+  await storage.setItem("@klikniet/cache/alerts/LU", JSON.stringify([]));
+  const repo = new RemoteAlertRepository(new ErrorSupabaseClient() as any, new LocalAlertRepository(), storage);
+
+  const alerts = await repo.getAlerts("LU");
+
+  assert.ok(alerts.length > 0);
+  assert.ok(alerts.every((alert) => alert.country === "LU"));
+  assert.equal(alerts[0].source, "KlikNiet redactie");
+});
+
+test("remote alert repository falls back to live country alerts before local editorial alerts", async () => {
+  const originalFetch = globalThis.fetch;
+  const originalSupabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
+  delete process.env.EXPO_PUBLIC_SUPABASE_URL;
+
+  globalThis.fetch = async () =>
+    new Response(`<?xml version="1.0" encoding="utf-8"?>
+      <rss version="2.0">
+        <channel>
+          <item>
+            <title>Safeonweb live warning</title>
+            <description>Fraudulent message warning from the official feed.</description>
+            <link>https://safeonweb.be/nl/news/live-warning</link>
+            <pubDate>Mon, 01 Jan 2024 10:00:00 GMT</pubDate>
+          </item>
+        </channel>
+      </rss>`);
+
+  try {
+    const repo = new RemoteAlertRepository(new ErrorSupabaseClient() as any, undefined, new MemoryStorage());
+
+    const alerts = await repo.getAlerts("BE");
+
+    assert.equal(alerts[0].source, "Safeonweb");
+    assert.equal(alerts[0].country, "BE");
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalSupabaseUrl === undefined) delete process.env.EXPO_PUBLIC_SUPABASE_URL;
+    else process.env.EXPO_PUBLIC_SUPABASE_URL = originalSupabaseUrl;
+  }
+});
+
+test("remote alert repository prefers live fallback over stale cached alerts when Supabase errors", async () => {
+  const storage = new MemoryStorage();
+  await storage.setItem(
+    "@klikniet/cache/alerts/LU",
+    JSON.stringify([
+      {
+        id: "stale-lu",
+        title: "Old local Luxembourg alert",
+        summary: "Old cached content",
+        tag: "Test",
+        risk: "caution",
+        createdAt: new Date(0).toISOString(),
+        source: "KlikNiet redactie",
+        country: "LU",
+      },
+    ]),
+  );
+  const repo = new RemoteAlertRepository(new ErrorSupabaseClient() as any, new RecordingRepository("live-lu"), storage);
+
+  const alerts = await repo.getAlerts("LU");
+
+  assert.equal(alerts[0].id, "live-lu");
+});
+
+test("remote alert repository keeps cached alerts when Supabase and live fallback both fail", async () => {
+  const storage = new MemoryStorage();
+  await storage.setItem(
+    "@klikniet/cache/alerts/LU",
+    JSON.stringify([
+      {
+        id: "cached-lu",
+        title: "Cached Luxembourg alert",
+        summary: "Cached content",
+        tag: "Test",
+        risk: "caution",
+        createdAt: new Date(0).toISOString(),
+        source: "GOVCERT.LU",
+        country: "LU",
+      },
+    ]),
+  );
+  const repo = new RemoteAlertRepository(new ErrorSupabaseClient() as any, new ThrowingRepository(), storage);
+
+  const alerts = await repo.getAlerts("LU");
+
+  assert.equal(alerts[0].id, "cached-lu");
+});

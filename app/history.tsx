@@ -18,6 +18,8 @@ import { Surface } from "../src/components/ui/Surface";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { formatTimeAgo } from "../src/utils/time";
 import type { ScanResult } from "../src/domain/scan";
+import { useT } from "../src/i18n/index";
+import type { TranslationKey } from "../src/i18n/types";
 
 const KIND_ICONS: Record<ScanResult["kind"], string> = {
   link: "link-outline",
@@ -28,55 +30,61 @@ const KIND_ICONS: Record<ScanResult["kind"], string> = {
   "email-header": "mail-outline",
 };
 
-const KIND_LABELS: Record<ScanResult["kind"], string> = {
-  link: "Link",
-  phone: "Nummer",
-  screenshot: "Screenshot",
-  message: "Bericht",
-  qr: "QR-code",
-  "email-header": "E-mailheaders",
+const KIND_LABELS: Record<ScanResult["kind"], TranslationKey> = {
+  link: "history.kind.link",
+  phone: "history.kind.phone",
+  screenshot: "history.kind.screenshot",
+  message: "history.kind.message",
+  qr: "history.kind.qr",
+  "email-header": "history.kind.emailHeader",
 };
 
 type DateGroup = { label: string; items: ScanResult[] };
-
-function groupByDate(items: ScanResult[]): DateGroup[] {
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const yesterday = new Date(today.getTime() - 86400000);
-  const weekAgo = new Date(today.getTime() - 7 * 86400000);
-
-  const groups: Record<string, ScanResult[]> = {
-    Vandaag: [],
-    Gisteren: [],
-    "Deze week": [],
-    Eerder: [],
-  };
-
-  const sorted = [...items].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-
-  for (const item of sorted) {
-    const d = new Date(item.createdAt);
-    if (d >= today) {
-      groups["Vandaag"].push(item);
-    } else if (d >= yesterday) {
-      groups["Gisteren"].push(item);
-    } else if (d >= weekAgo) {
-      groups["Deze week"].push(item);
-    } else {
-      groups["Eerder"].push(item);
-    }
-  }
-
-  return Object.entries(groups)
-    .filter(([, items]) => items.length > 0)
-    .map(([label, items]) => ({ label, items }));
-}
 
 function HistoryScreen() {
   const [history, setHistory] = useState<ScanResult[]>([]);
   const [loaded, setLoaded] = useState(false);
   const themeColors = useThemeColors();
   const { loadHistoryResult } = useAppState();
+  const t = useT();
+
+  function groupByDate(items: ScanResult[]): DateGroup[] {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const yesterday = new Date(today.getTime() - 86400000);
+    const weekAgo = new Date(today.getTime() - 7 * 86400000);
+
+    const groups: Record<string, ScanResult[]> = {
+      [t("history.group.today")]: [],
+      [t("history.group.yesterday")]: [],
+      [t("history.group.thisWeek")]: [],
+      [t("history.group.earlier")]: [],
+    };
+
+    const todayKey = t("history.group.today");
+    const yesterdayKey = t("history.group.yesterday");
+    const thisWeekKey = t("history.group.thisWeek");
+    const earlierKey = t("history.group.earlier");
+
+    const sorted = [...items].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+    for (const item of sorted) {
+      const d = new Date(item.createdAt);
+      if (d >= today) {
+        groups[todayKey].push(item);
+      } else if (d >= yesterday) {
+        groups[yesterdayKey].push(item);
+      } else if (d >= weekAgo) {
+        groups[thisWeekKey].push(item);
+      } else {
+        groups[earlierKey].push(item);
+      }
+    }
+
+    return Object.entries(groups)
+      .filter(([, items]) => items.length > 0)
+      .map(([label, items]) => ({ label, items }));
+  }
 
   useEffect(() => {
     getScanHistory().then((results) => {
@@ -106,11 +114,11 @@ function HistoryScreen() {
         contentContainerStyle={styles.content}
         ListHeaderComponent={
           <Stack gap="xs" style={styles.titleBlock}>
-            <Headline>Mijn controles</Headline>
+            <Headline>{t("history.headline")}</Headline>
             <Body color={themeColors.textSoft}>
               {loaded && history.length === 0
-                ? "Je hebt nog geen scans uitgevoerd."
-                : `${history.length} scan${history.length !== 1 ? "s" : ""} opgeslagen`}
+                ? t("history.empty.body")
+                : t("history.scansCount", { count: history.length, plural: history.length !== 1 ? "s" : "" })}
             </Body>
           </Stack>
         }
@@ -118,12 +126,12 @@ function HistoryScreen() {
           loaded ? (
             <EmptyState
               icon="search-outline"
-              title="Nog geen scans"
-              body="Voer een eerste controle uit via het startscherm om je geschiedenis op te bouwen."
+              title={t("history.empty.title")}
+              body={t("history.empty.bodyLong")}
               tone="quiet"
               action={
                 <Button variant="secondary" size="sm" onPress={() => router.replace("/")}>
-                  Naar home
+                  {t("history.goHome")}
                 </Button>
               }
             />
@@ -136,7 +144,7 @@ function HistoryScreen() {
             <Pressable
               onPress={() => handleItemPress(item)}
               accessibilityRole="button"
-              accessibilityLabel={`${KIND_LABELS[item.kind]}: ${item.headline}`}
+              accessibilityLabel={`${t(KIND_LABELS[item.kind])}: ${item.headline}`}
               style={({ pressed }) => pressed && { opacity: opacity.pressed }}
             >
               <Surface tone="default" variant="panel" gap="sm" style={styles.card}>
@@ -146,7 +154,7 @@ function HistoryScreen() {
                       <Icon name={KIND_ICONS[item.kind] as any} size="sm" color={themeColors.primary} />
                     </Box>
                     <Stack gap={2}>
-                      <Label color={themeColors.textSoft}>{KIND_LABELS[item.kind]}</Label>
+                      <Label color={themeColors.textSoft}>{t(KIND_LABELS[item.kind])}</Label>
                       <Meta color={themeColors.textMuted}>{formatTimeAgo(item.createdAt)}</Meta>
                     </Stack>
                   </Row>

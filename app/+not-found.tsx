@@ -3,21 +3,24 @@ import { router } from "expo-router";
 import { Button } from "../src/components/Button";
 import { EmptyState } from "../src/components/EmptyState";
 import { Screen } from "../src/components/Screen";
+import { useT } from "../src/i18n/index";
 
 export default function NotFoundScreen() {
+  const t = useT();
+
   return (
     <Screen
-      eyebrow="Navigatie"
-      title="Deze pagina bestaat niet"
-      description="Ga terug naar de hoofdnavigatie en kies een controle die wel beschikbaar is."
+      eyebrow={t("notFound.eyebrow")}
+      title={t("notFound.title")}
+      description={t("notFound.subtitle")}
     >
       <EmptyState
         icon="compass-outline"
-        title="Mogelijk ging het om een oude of onvolledige link."
-        body="Je kunt veilig terug naar de home en daar opnieuw beginnen."
+        title={t("notFound.hint")}
+        body={t("notFound.body")}
         tone="default"
         action={
-          <Button onPress={() => router.replace("/")}>Terug naar home</Button>
+          <Button onPress={() => router.replace("/")}>{t("notFound.goHome")}</Button>
         }
       />
     </Screen>

@@ -4,6 +4,7 @@ import type { DimensionValue } from "react-native";
 
 import { motion, radii, spacing } from "../theme/tokens";
 import { useThemeColors } from "../theme/ThemeContext";
+import { useT } from "../i18n/index";
 
 const BAR_HEIGHTS = {
   meta: 12,
@@ -38,11 +39,12 @@ function SkeletonBar({ width, height = BAR_HEIGHTS.body }: { width: DimensionVal
 }
 
 export function ValidatingSkeleton() {
+  const t = useT();
   const colors = useThemeColors();
   return (
     <View
       accessibilityRole="progressbar"
-      accessibilityLabel="Bezig met analyseren"
+      accessibilityLabel={t("components.validating.a11y")}
       accessibilityState={{ busy: true }}
       style={styles.container}
     >

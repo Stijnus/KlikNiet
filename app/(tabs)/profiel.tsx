@@ -5,13 +5,16 @@ import * as ImagePicker from "expo-image-picker";
 import Constants from "expo-constants";
 
 import { Icon } from "../../src/components/Icon";
+import { SegmentedControl } from "../../src/components/SegmentedControl";
 import { TopBar } from "../../src/components/TopBar";
 import { Box, Row, Stack } from "../../src/components/ui/Layout";
 import { Body, Display, Headline, Label, Meta, Title } from "../../src/components/ui/Typography";
 import { Surface } from "../../src/components/ui/Surface";
 import { useThemeColors } from "../../src/theme/ThemeContext";
 import { iconContainers, layout, motion, opacity, radii, spacing, typography } from "../../src/theme/tokens";
-import { t } from "../../src/i18n/index";
+import { useT } from "../../src/i18n/index";
+import { countryCodes, getCountryProfile } from "../../src/domain/country";
+import { useConfig, useUpdateConfig } from "../../src/state/ConfigContext";
 import { useProfile, useUpdateProfile } from "../../src/state/ProfileContext";
 import { getInitials } from "../../src/utils/profile-helpers";
 
@@ -59,6 +62,7 @@ const CHANGELOG: ChangelogEntry[] = [
 const APP_VERSION = String(Constants.expoConfig?.version ?? "1.0.0");
 
 function ChangelogRow({ entry }: { entry: ChangelogEntry }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const rotation = useRef(new Animated.Value(0)).current;
   const colors = useThemeColors();
@@ -108,7 +112,7 @@ function ChangelogRow({ entry }: { entry: ChangelogEntry }) {
                 <Title>v{entry.version}</Title>
                 {isCurrent ? (
                   <Box background={colors.primaryContainer} radius="pill" paddingX="xs" paddingY={2}>
-                    <Meta color={colors.primary}>Huidig</Meta>
+                    <Meta color={colors.primary}>{t("profile.changelog.current")}</Meta>
                   </Box>
                 ) : null}
               </Row>
@@ -136,8 +140,11 @@ function ChangelogRow({ entry }: { entry: ChangelogEntry }) {
 
 export default function ProfileScreen() {
   const colors = useThemeColors();
+  const config = useConfig();
+  const updateConfig = useUpdateConfig();
   const profile = useProfile();
   const updateProfile = useUpdateProfile();
+  const t = useT();
 
   const [name, setName] = useState(profile.name);
   const [email, setEmail] = useState(profile.email);
@@ -162,6 +169,10 @@ export default function ProfileScreen() {
   }
 
   const initials = getInitials(name);
+  const countryOptions = countryCodes.map((country) => ({
+    value: country,
+    label: t(getCountryProfile(country).labelKey),
+  }));
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top", "left", "right"]}>
@@ -173,7 +184,7 @@ export default function ProfileScreen() {
           <Pressable
             onPress={() => { void pickAvatar(); }}
             accessibilityRole="button"
-            accessibilityLabel="Profielfoto wijzigen"
+            accessibilityLabel={t("profile.photoA11y")}
             style={({ pressed }) => pressed && { opacity: opacity.pressed }}
           >
             <Stack align="center" gap="xs">
@@ -194,7 +205,7 @@ export default function ProfileScreen() {
                 )}
               </Box>
               <Body color={colors.textMuted} style={styles.changePhotoHint}>
-                {profile.avatarUri ? "Foto wijzigen" : "Foto toevoegen"}
+                {profile.avatarUri ? t("profile.changePhoto") : t("profile.addPhoto")}
               </Body>
             </Stack>
           </Pressable>
@@ -210,6 +221,35 @@ export default function ProfileScreen() {
               </Box>
             </Stack>
           ) : null}
+        </Stack>
+
+        {/* Local protection */}
+        <Stack gap="sm">
+          <Headline>{t("profile.localProtection")}</Headline>
+          <Surface tone="default" variant="panel" padding="md" gap="md">
+            <Row gap="sm" align="center">
+              <Box
+                background={colors.primary}
+                radius="xs"
+                width={iconContainers.md}
+                height={iconContainers.md}
+                align="center"
+                justify="center"
+              >
+                <Icon name="flag-outline" size="md" color={colors.textInverse} />
+              </Box>
+              <Stack flex={1} gap={2}>
+                <Title>{t("settings.country.label")}</Title>
+                <Body color={colors.textSoft}>{t("settings.country.subtitle")}</Body>
+              </Stack>
+            </Row>
+            <SegmentedControl
+              options={countryOptions}
+              value={config.country}
+              onChange={(country) => { void updateConfig({ country }); }}
+              accessibilityLabel={t("settings.country.label")}
+            />
+          </Surface>
         </Stack>
 
         {/* Personal details */}
@@ -303,7 +343,7 @@ export default function ProfileScreen() {
 
         {/* Version history */}
         <Stack gap="sm">
-          <Headline>Versiegeschiedenis</Headline>
+          <Headline>{t("profile.versionHistory")}</Headline>
           <Stack gap="sm">
             {CHANGELOG.map((entry) => (
               <ChangelogRow key={entry.version} entry={entry} />
@@ -314,8 +354,8 @@ export default function ProfileScreen() {
         {/* Footer */}
         <Surface tone="muted" variant="panel" padding="md">
           <Stack gap={2} align="center">
-            <Meta color={colors.textMuted}>KlikNiet versie {APP_VERSION}</Meta>
-            <Meta color={colors.textMuted}>Bescherm jezelf. Bescherm anderen.</Meta>
+            <Meta color={colors.textMuted}>{t("profile.footer.version", { version: APP_VERSION })}</Meta>
+            <Meta color={colors.textMuted}>{t("profile.footer.tagline")}</Meta>
           </Stack>
         </Surface>
       </ScrollView>

@@ -128,6 +128,7 @@ export function createEmptyPhoneInput(): PhoneScanInput {
     countryCode: null,
     nationalNumber: "",
     isBelgianFormat: false,
+    localCountry: "BE",
     validationError: null,
   };
 }

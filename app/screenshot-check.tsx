@@ -14,7 +14,7 @@ import { useAppState } from "../src/state/app-state";
 import { screenshotSignalDefinitions } from "../src/services/screenshot-analysis";
 import { iconContainers, radii, spacing, opacity } from "../src/theme/tokens";
 import { useThemeColors } from "../src/theme/ThemeContext";
-import { t } from "../src/i18n/index";
+import { useT } from "../src/i18n/index";
 
 function ScreenshotCheckScreen() {
   const themeColors = useThemeColors();
@@ -26,6 +26,7 @@ function ScreenshotCheckScreen() {
     toggleScreenshotSignal,
     analyzeScreenshotFlow,
   } = useAppState();
+  const t = useT();
 
   const selectedCount = screenshotSignalDefinitions.filter(
     (signal) => screenshotFlow.input.signalSelections[signal.id],
@@ -45,9 +46,9 @@ function ScreenshotCheckScreen() {
   return (
     <Screen
       topSlot={<FlowHeader />}
-      eyebrow="Analyseer nu"
-      title="Controleer een screenshot"
-      description="Kies een screenshot of maak een foto. Daarna loop je handmatig door de belangrijkste phishingsignalen."
+      eyebrow={t("screenshotCheck.eyebrow")}
+      title={t("screenshotCheck.title")}
+      description={t("screenshotCheck.subtitle")}
     >
       <Surface tone="default" variant="editorial" gap="md">
         <Row gap="sm">
@@ -55,19 +56,19 @@ function ScreenshotCheckScreen() {
             <Icon name="camera" size="xl" color={themeColors.textInverse} />
           </Box>
           <Stack flex={1} gap={2}>
-            <Title>Kies een screenshot of maak een foto</Title>
+            <Title>{t("screenshotCheck.pickTitle")}</Title>
             <Body color={themeColors.textSoft}>
-              Deze v1 gebruikt geen OCR of AI. Jij bevestigt zelf wat je in het bericht of scherm ziet.
+              {t("screenshotCheck.pickBody")}
             </Body>
           </Stack>
         </Row>
 
         <Stack gap="xs">
           <Button variant="secondary" icon="image" onPress={() => void pickScreenshotFromLibrary()}>
-            Kies uit galerij
+            {t("screenshotCheck.pickGallery")}
           </Button>
           <Button variant="ghost" icon="camera-outline" onPress={() => void captureScreenshotWithCamera()}>
-            Maak foto
+            {t("screenshotCheck.takePhoto")}
           </Button>
         </Stack>
 
@@ -78,9 +79,9 @@ function ScreenshotCheckScreen() {
             variant="secondary"
             icon="settings-outline"
             onPress={() => void Linking.openSettings()}
-            accessibilityLabel="Open Instellingen om toestemming te geven"
+            accessibilityLabel={t("screenshotCheck.openSettingsA11y")}
           >
-            Open Instellingen
+            {t("screenshotCheck.openSettings")}
           </Button>
         ) : null}
 
@@ -92,14 +93,14 @@ function ScreenshotCheckScreen() {
               resizeMode="contain"
             />
             <Stack gap={2}>
-              <Label color={themeColors.textSoft}>Geselecteerd bestand</Label>
+              <Label color={themeColors.textSoft}>{t("screenshotCheck.selectedFile")}</Label>
               <Body weight="600">{screenshotFlow.input.asset.fileName}</Body>
               <Meta color={themeColors.textSoft}>
                 {screenshotFlow.input.asset.width} x {screenshotFlow.input.asset.height}
               </Meta>
             </Stack>
             <Button variant="ghost" onPress={clearScreenshotSelection}>
-              Verwijder selectie
+              {t("screenshotCheck.removeSelection")}
             </Button>
           </Stack>
         ) : null}
@@ -110,9 +111,9 @@ function ScreenshotCheckScreen() {
           <Box background={themeColors.primary} radius="xs" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
             <Icon name="checkmark-done-circle-outline" size="md" color={themeColors.textInverse} />
           </Box>
-          <Title>Begeleide checklist</Title>
+          <Title>{t("screenshotCheck.checklistTitle")}</Title>
         </Row>
-        <Meta color={themeColors.textSoft}>{selectedCount} van {screenshotSignalDefinitions.length} signalen aangevinkt</Meta>
+        <Meta color={themeColors.textSoft}>{t("screenshotCheck.signalsCount", { selected: selectedCount, total: screenshotSignalDefinitions.length })}</Meta>
         <Stack gap="sm">
           {screenshotSignalDefinitions.map((signal) => {
             const active = screenshotFlow.input.signalSelections[signal.id];

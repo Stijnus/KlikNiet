@@ -60,3 +60,8 @@ export function useLocale(): SupportedLocale {
 
   return locale;
 }
+
+export function useT(): typeof t {
+  useLocale();
+  return t;
+}

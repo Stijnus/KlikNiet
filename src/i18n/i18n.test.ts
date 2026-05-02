@@ -73,6 +73,18 @@ test("all 4 locale files load successfully", async () => {
   await setLocale("nl");
 });
 
+test("all locale files contain the same translation keys", async () => {
+  const nl = await import("./locales/nl.json");
+  const fr = await import("./locales/fr.json");
+  const en = await import("./locales/en.json");
+  const de = await import("./locales/de.json");
+
+  const base = Object.keys(nl.default).sort();
+  for (const [locale, strings] of Object.entries({ fr: fr.default, en: en.default, de: de.default })) {
+    assert.deepEqual(Object.keys(strings).sort(), base, `${locale} keys differ from nl`);
+  }
+});
+
 test("all 4 locales have key count > 300", async () => {
   const nl = await import("./locales/nl.json");
   const fr = await import("./locales/fr.json");

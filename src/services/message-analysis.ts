@@ -1,4 +1,7 @@
 import type { LinkScanInput, MessageScanInput, MessageSource, ScanReason, ScanResult } from "../domain/scan";
+import type { AppConfig } from "../domain/config";
+import { defaultConfig } from "../domain/config";
+import { getCountryProfile } from "../domain/country";
 import { prepareLinkInput, analyzeLink } from "./link-analysis";
 import { buildRecommendedActions, deriveRiskFromReasons } from "./analysis-helpers";
 import { t } from "../i18n/index";
@@ -24,7 +27,7 @@ const PAYMENT_KEYWORDS = [
   "betaling uitvoeren",
 ];
 
-const BRAND_KEYWORDS = [
+const GENERIC_BRAND_KEYWORDS = [
   "belfius", "kbc", "ing ", "bnp paribas", "argenta", "beobank",
   "itsme", "bancontact", "bpost", "belastingdienst",
   "politie", "justitie", "overheid",
@@ -66,7 +69,7 @@ export function prepareMessageInput(raw: string, source: MessageSource): Message
   return { raw, source, extractedLinks, validationError: null };
 }
 
-export function analyzeMessage(input: MessageScanInput): ScanResult {
+export function analyzeMessage(input: MessageScanInput, config: AppConfig = defaultConfig): ScanResult {
   if (input.validationError) {
     throw new Error(input.validationError);
   }
@@ -101,7 +104,7 @@ export function analyzeMessage(input: MessageScanInput): ScanResult {
     });
   }
 
-  if (containsAny(text, BRAND_KEYWORDS)) {
+  if (containsAny(text, [...GENERIC_BRAND_KEYWORDS, ...getCountryProfile(config.country).brandKeywords])) {
     reasons.push({
       id: "brand_impersonation",
       label: t("message.reason.brandImpersonation.label"),
@@ -122,7 +125,7 @@ export function analyzeMessage(input: MessageScanInput): ScanResult {
   const validLinks = input.extractedLinks.filter((l) => !l.validationError);
   if (validLinks.length > 0) {
     try {
-      const linkResults = validLinks.map((l) => analyzeLink(l));
+      const linkResults = validLinks.map((l) => analyzeLink(l, config));
       const riskyLinks = linkResults.filter((r) => r.risk === "high_risk" || r.risk === "suspicious");
       if (riskyLinks.length > 0) {
         reasons.push({

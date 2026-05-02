@@ -19,8 +19,8 @@ import { submitReport } from "../src/repositories/remote/reports";
 import { useAppState } from "../src/state/app-state";
 import { useConfig } from "../src/state/ConfigContext";
 import { useThemeColors } from "../src/theme/ThemeContext";
-import { riskVisuals } from "../src/theme/risk-visuals";
-import { t } from "../src/i18n/index";
+import { getRiskLabel, riskVisuals } from "../src/theme/risk-visuals";
+import { useT } from "../src/i18n/index";
 import { Box, Row, Stack } from "../src/components/ui/Layout";
 import { Body, Headline, Meta, Title } from "../src/components/ui/Typography";
 import { Surface } from "../src/components/ui/Surface";
@@ -32,6 +32,7 @@ function ResultScreen() {
   const cardRef = useRef<any>(null);
   const [reported, setReported] = useState(false);
   const themeColors = useThemeColors();
+  const t = useT();
 
   const handleShareCard = async () => {
     if (!cardRef.current) return;
@@ -93,7 +94,7 @@ function ResultScreen() {
 
   const handleShare = async () => {
     await Share.share({
-      message: `${visual.label}: ${currentResult.headline}\n\n${currentResult.summary}\n\nGecontroleerd met KlikNiet — bescherm jezelf tegen phishing.`,
+      message: `${getRiskLabel(currentResult.risk)}: ${currentResult.headline}\n\n${currentResult.summary}\n\n${t("result.shareMessage")}`,
     });
   };
 
@@ -103,14 +104,14 @@ function ResultScreen() {
   return (
     <Screen
       topSlot={<FlowHeader />}
-      eyebrow="Analyse voltooid"
-      title="Resultaat van de controle"
-      description="Gebruik het resultaat als veiligheidscheck, niet als juridisch of forensisch oordeel."
+      eyebrow={t("result.eyebrow")}
+      title={t("result.title")}
+      description={t("result.subtitle")}
       headerRight={
         <Pressable
           onPress={() => void handleShare()}
           accessibilityRole="button"
-          accessibilityLabel="Resultaat delen"
+          accessibilityLabel={t("result.shareA11y")}
           style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
         >
           <Icon name="share-outline" size="lg" color={themeColors.primary} />
@@ -151,7 +152,7 @@ function ResultScreen() {
           <Box background={themeColors.primary} radius="xs" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
             <Icon name="search-outline" size="md" color={themeColors.textInverse} />
           </Box>
-          <Title>Waarom we dit denken</Title>
+          <Title>{t("result.whyWeThinkSo")}</Title>
         </Row>
         <Stack gap="sm">
           {currentResult.reasons.map((reason) => {
@@ -180,7 +181,7 @@ function ResultScreen() {
           <Box background={themeColors.primary} radius="xs" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
             <Icon name="list-outline" size="md" color={themeColors.textInverse} />
           </Box>
-          <Title>Waargenomen details</Title>
+          <Title>{t("result.observedDetails")}</Title>
         </Row>
         <Stack gap="xs">
           {currentResult.evidence.map((item) => (
@@ -203,7 +204,7 @@ function ResultScreen() {
           <Box background={themeColors.primary} radius="xs" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
             <Icon name="shield-checkmark-outline" size="md" color={themeColors.textInverse} />
           </Box>
-          <Title>Wat je nu best doet</Title>
+          <Title>{t("result.bestActions")}</Title>
         </Row>
         <Stack gap="sm">
           {currentResult.recommendedActions.map((action) => {
@@ -229,7 +230,7 @@ function ResultScreen() {
       <Stack gap="xs">
         {requiresEmergency ? (
           <Button variant={currentResult.risk === "high_risk" ? "danger" : "primary"} onPress={() => router.push("/nood")}>
-            Bekijk noodstappen
+            {t("result.viewEmergency")}
           </Button>
         ) : (
           <Button onPress={() => router.replace("/")}>{t("result.btn.home")}</Button>
@@ -246,21 +247,29 @@ function ResultScreen() {
           <Body color={themeColors.textSoft} align="center">{t("result.reported")}</Body>
         ) : (
           <Button variant="ghost" size="sm" onPress={handleMeldDit}>
-            Meld dit
+            {t("result.reportThis")}
           </Button>
         )}
+        <Button
+          variant="ghost"
+          size="sm"
+          icon="share-outline"
+          onPress={() => void handleShare()}
+        >
+          {t("result.shareAsText")}
+        </Button>
         <Button
           variant="ghost"
           size="sm"
           icon="image-outline"
           onPress={() => void handleShareCard()}
         >
-          Deel als afbeelding
+          {t("result.shareAsImage")}
         </Button>
       </Stack>
 
       <Meta color={themeColors.textMuted} align="center" style={{ marginTop: 8 }}>
-        KlikNiet biedt geen garantie. Neem bij twijfel rechtstreeks contact op met de officiele organisatie via haar officiele website of telefoonnummer.
+        {t("result.disclaimer")}
       </Meta>
 
       {/* Off-screen capture target */}

@@ -14,11 +14,12 @@ import { Surface } from "../src/components/ui/Surface";
 import { ValidatingSkeleton } from "../src/components/ValidatingSkeleton";
 import { useAppState } from "../src/state/app-state";
 import { useThemeColors } from "../src/theme/ThemeContext";
-import { t } from "../src/i18n/index";
+import { useT } from "../src/i18n/index";
 
 function LinkCheckScreen() {
   const { linkFlow, setLinkInput, pasteLinkFromClipboard, loadExampleLink, analyzeLinkFlow } = useAppState();
   const colors = useThemeColors();
+  const t = useT();
   const isValidating = linkFlow.status === "validating";
   const canAnalyze = !!linkFlow.input.raw.trim() && !isValidating;
 
@@ -101,13 +102,13 @@ function LinkCheckScreen() {
       <Surface tone="muted" variant="panel" gap="md">
         <Row gap="sm" align="center">
           <IconBadge icon="eye-outline" size="md" />
-          <Title>Waar we op letten</Title>
+          <Title>{t("linkCheck.eyePanel.title")}</Title>
         </Row>
         <Stack gap="sm">
           {[
-            "Ongewone domeinen of subdomeinen",
-            "Verkorte links en misleidende merknamen",
-            "Onveilige protocollen, verborgen omleidingen of nep-logins",
+            t("linkCheck.eyePanel.item1"),
+            t("linkCheck.eyePanel.item2"),
+            t("linkCheck.eyePanel.item3"),
           ].map((item) => (
             <Row key={item} gap="sm" align="center">
               <IconBadge icon="checkmark" size="sm" iconSize="xs" />
@@ -119,7 +120,7 @@ function LinkCheckScreen() {
 
       {linkFlow.input.normalized ? (
         <Surface tone="default" variant="panel" gap="sm">
-          <Title>Genormaliseerde link</Title>
+          <Title>{t("linkCheck.normalizedLabel")}</Title>
           <Body color={colors.textSoft} style={styles.normalizedValue}>
             {linkFlow.input.normalized}
           </Body>

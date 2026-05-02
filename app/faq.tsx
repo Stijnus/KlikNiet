@@ -10,66 +10,35 @@ import { Body, Title } from "../src/components/ui/Typography";
 import { Surface } from "../src/components/ui/Surface";
 import { motion, opacity } from "../src/theme/tokens";
 import { useThemeColors } from "../src/theme/ThemeContext";
-import { t } from "../src/i18n/index";
+import { useT } from "../src/i18n/index";
+import type { TranslationKey } from "../src/i18n/types";
+import { useConfig } from "../src/state/ConfigContext";
 
 type FaqItem = {
   id: string;
-  question: string;
-  answer: string;
+  q: string;
+  a: string;
 };
 
 const FAQ_ITEMS: FaqItem[] = [
-  {
-    id: "data",
-    question: "Is mijn data veilig?",
-    answer: "Ja. KlikNiet verwerkt alles lokaal op je toestel. Geen enkele tekst, link of afbeelding die je invoert wordt naar een server gestuurd of ergens opgeslagen buiten je toestel.",
-  },
-  {
-    id: "offline",
-    question: "Werkt de app zonder internet?",
-    answer: "Ja, volledig. Alle analyselogica draait lokaal. Je hebt geen internetverbinding nodig om links, nummers, berichten of QR-codes te controleren.",
-  },
-  {
-    id: "clicked",
-    question: "Wat als ik al op een verdachte link geklikt heb?",
-    answer: "Ga onmiddellijk naar de tab 'Nood en hulp' in de app. Daar vind je stapsgewijze begeleiding: wachtwoorden wijzigen, bank verwittigen, melding doen. Snel handelen beperkt schade.",
-  },
-  {
-    id: "score",
-    question: "Hoe werkt de risicoscore?",
-    answer: "De app detecteert patronen die typisch zijn voor phishing — verdachte domeinen, urgentietaal, vragen om codes of betalingen, imitatie van bekende merken. Elk patroon heeft een gewicht. De zwaarste signalen bepalen het eindoordeel.",
-  },
-  {
-    id: "accurate",
-    question: "Hoe nauwkeurig is de analyse?",
-    answer: "KlikNiet is een hulpmiddel, geen garantie. De analyse is gebaseerd op bekende phishingpatronen en heuristische regels. Nieuwe of geavanceerde aanvallen kunnen door de mazen vallen. Gebruik het als extra laag, niet als enige bescherming.",
-  },
-  {
-    id: "channels",
-    question: "Welke kanalen kan ik controleren?",
-    answer: "Links (URLs), telefoonnummers, schermafbeeldingen (via begeleide checklist), berichten (SMS, WhatsApp, e-mail, Messenger), e-mailheaders en QR-codes. Elk kanaal heeft zijn eigen analyselogica.",
-  },
-  {
-    id: "share",
-    question: "Kan ik een resultaat delen?",
-    answer: "Ja. Op het resultatenscherm vind je een deelknop. Je kunt het resultaat als tekst delen via apps als WhatsApp, e-mail of Berichten — handig om iemand te waarschuwen.",
-  },
-  {
-    id: "history",
-    question: "Hoe lang wordt mijn geschiedenis bewaard?",
-    answer: "Je geschiedenis wordt lokaal opgeslagen, maximaal 50 scans. Oudere scans worden automatisch verwijderd. Je kunt de volledige geschiedenis ook handmatig wissen via Instellingen.",
-  },
-  {
-    id: "report",
-    question: "Hoe meld ik verdachte berichten officieel?",
-    answer: "In België kun je verdachte berichten doorsturen naar verdacht@safeonweb.be. Vind je dit te omslachtig? Maak dan een schermafbeelding en bewaar die als bewijs — je kunt altijd later aangifte doen.",
-  },
+  { id: "data", q: "faq.q1.q", a: "faq.q1.a" },
+  { id: "offline", q: "faq.q2.q", a: "faq.q2.a" },
+  { id: "clicked", q: "faq.q3.q", a: "faq.q3.a" },
+  { id: "score", q: "faq.q4.q", a: "faq.q4.a" },
+  { id: "accurate", q: "faq.q5.q", a: "faq.q5.a" },
+  { id: "channels", q: "faq.q6.q", a: "faq.q6.a" },
+  { id: "share", q: "faq.q7.q", a: "faq.q7.a" },
+  { id: "history", q: "faq.q8.q", a: "faq.q8.a" },
+  { id: "report", q: "faq.q9.q", a: "faq.q9.a" },
 ];
 
 function FaqRow({ item }: { item: FaqItem }) {
   const [open, setOpen] = useState(false);
   const rotation = useRef(new Animated.Value(0)).current;
   const themeColors = useThemeColors();
+  const t = useT();
+  const config = useConfig();
+  const reportTarget = t(`country.reportTarget.${config.country}` as TranslationKey);
 
   const toggle = () => {
     const toValue = open ? 0 : 1;
@@ -90,19 +59,19 @@ function FaqRow({ item }: { item: FaqItem }) {
     <Pressable
       onPress={toggle}
       accessibilityRole="button"
-      accessibilityLabel={item.question}
+      accessibilityLabel={t(item.q as TranslationKey)}
       accessibilityState={{ expanded: open }}
       style={({ pressed }) => pressed && { opacity: opacity.pressed }}
     >
       <Surface tone="default" variant="panel" gap="sm">
         <Row gap="sm" justify="space-between" align="flex-start">
-          <Title style={styles.question}>{item.question}</Title>
+          <Title style={styles.question}>{t(item.q as TranslationKey)}</Title>
           <Animated.View style={{ transform: [{ rotate }] }}>
             <Icon name="chevron-down" size="md" color={themeColors.textSoft} />
           </Animated.View>
         </Row>
         {open ? (
-          <Body color={themeColors.textSoft}>{item.answer}</Body>
+          <Body color={themeColors.textSoft}>{t(item.a as TranslationKey, { reportTarget })}</Body>
         ) : null}
       </Surface>
     </Pressable>
@@ -110,6 +79,7 @@ function FaqRow({ item }: { item: FaqItem }) {
 }
 
 function FaqScreenInner() {
+  const t = useT();
   return (
     <Screen
       topSlot={<FlowHeader />}

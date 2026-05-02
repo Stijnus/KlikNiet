@@ -7,11 +7,13 @@ import { EmptyState } from "../../src/components/EmptyState";
 import { Screen } from "../../src/components/Screen";
 import { TopBar } from "../../src/components/TopBar";
 import { alertRepo } from "../../src/repositories/alerts";
+import { useConfig } from "../../src/state/ConfigContext";
 import { Stack } from "../../src/components/ui/Layout";
 import { Body } from "../../src/components/ui/Typography";
 import { Surface } from "../../src/components/ui/Surface";
 import { useThemeColors } from "../../src/theme/ThemeContext";
-import { t } from "../../src/i18n/index";
+import { useT } from "../../src/i18n/index";
+import { getCountryProfile } from "../../src/domain/country";
 import type { AlertItem } from "../../src/domain/scan";
 
 type FeedStatus = "loading" | "ready" | "error";
@@ -21,17 +23,20 @@ export default function AlertsScreen() {
   const [status, setStatus] = useState<FeedStatus>("loading");
   const [refreshing, setRefreshing] = useState(false);
   const colors = useThemeColors();
+  const config = useConfig();
+  const t = useT();
+  const countryProfile = getCountryProfile(config.country);
 
   const loadAlerts = useCallback(async () => {
     try {
-      const items = await alertRepo.getAlerts();
+      const items = await alertRepo.getAlerts(config.country);
       setAlerts(items);
       setStatus("ready");
     } catch {
       setAlerts([]);
       setStatus("error");
     }
-  }, []);
+  }, [config.country]);
 
   useEffect(() => {
     void loadAlerts();
@@ -44,7 +49,7 @@ export default function AlertsScreen() {
   }, [loadAlerts]);
 
   const isEmpty = alerts.length === 0;
-  const isFallback = status === "ready" && alerts.length > 0 && alerts.every((alert) => alert.source !== "Safeonweb");
+  const isFallback = status === "ready" && alerts.length > 0 && alerts.every((alert) => alert.source === "KlikNiet redactie");
 
   let body: React.ReactNode;
   if (status === "loading") {
@@ -76,7 +81,7 @@ export default function AlertsScreen() {
       <EmptyState
         icon="shield-checkmark-outline"
         title={t("alerts.empty.title")}
-        body={t("alerts.empty.body")}
+        body={t("alerts.empty.body", { country: t(countryProfile.labelKey) })}
         tone="quiet"
       />
     );
@@ -100,7 +105,7 @@ export default function AlertsScreen() {
       topSlot={<TopBar />}
       eyebrow={t("alerts.eyebrow")}
       title={t("alerts.title")}
-      description={t("alerts.description")}
+      description={t("alerts.description", { country: t(countryProfile.labelKey) })}
       scrollable={false}
     >
       <ScrollView
