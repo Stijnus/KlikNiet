@@ -6,6 +6,12 @@ void setLocale("nl");
 
 import { reducer, initialState } from "./app-state-reducer";
 import type { ScanResult, ScreenshotAsset } from "../domain/scan";
+import { prepareLinkInput } from "../services/link-analysis";
+import { preparePhoneInput } from "../services/phone-analysis";
+import { createInitialScreenshotSignalSelection } from "../services/screenshot-analysis";
+import { prepareMessageInput } from "../services/message-analysis";
+import { prepareQrInput } from "../services/qr-analysis";
+import { prepareEmailHeaderInput } from "../services/email-header-analysis";
 
 function makeResult(overrides: Partial<ScanResult> = {}): ScanResult {
   return {
@@ -58,7 +64,7 @@ test("SET_ACTIVE_KIND changes activeKind", () => {
 test("link flow: idle → input → ready → validating → result", () => {
   let state = initialState;
 
-  state = reducer(state, { type: "SET_LINK_RAW", value: "https://kbc.be/login" });
+  state = reducer(state, { type: "SET_LINK_RAW", input: prepareLinkInput("https://kbc.be/login") });
   assert.equal(state.link.status, "ready");
   assert.equal(state.activeKind, "link");
   assert.equal(state.link.input.normalized, "https://kbc.be/login");
@@ -75,12 +81,12 @@ test("link flow: idle → input → ready → validating → result", () => {
 });
 
 test("link flow: empty input stays idle", () => {
-  const state = reducer(initialState, { type: "SET_LINK_RAW", value: "" });
+  const state = reducer(initialState, { type: "SET_LINK_RAW", input: prepareLinkInput("") });
   assert.equal(state.link.status, "idle");
 });
 
 test("link flow: SET_LINK_ERROR transitions to error", () => {
-  let state = reducer(initialState, { type: "SET_LINK_RAW", value: "kbc.be" });
+  let state = reducer(initialState, { type: "SET_LINK_RAW", input: prepareLinkInput("kbc.be") });
   state = reducer(state, { type: "SET_LINK_ERROR", error: "Netwerkfout" });
   assert.equal(state.link.status, "error");
   assert.equal(state.link.error, "Netwerkfout");
@@ -88,7 +94,7 @@ test("link flow: SET_LINK_ERROR transitions to error", () => {
 });
 
 test("link flow: clearing error preserves status but clears error text", () => {
-  let state = reducer(initialState, { type: "SET_LINK_RAW", value: "kbc.be" });
+  let state = reducer(initialState, { type: "SET_LINK_RAW", input: prepareLinkInput("kbc.be") });
   state = reducer(state, { type: "SET_LINK_ERROR", error: "Ongeldige link" });
   assert.equal(state.link.status, "error");
   assert.equal(state.link.error, "Ongeldige link");
@@ -99,12 +105,12 @@ test("link flow: clearing error preserves status but clears error text", () => {
 });
 
 test("link flow: new input clears previous result", () => {
-  let state = reducer(initialState, { type: "SET_LINK_RAW", value: "kbc.be" });
+  let state = reducer(initialState, { type: "SET_LINK_RAW", input: prepareLinkInput("kbc.be") });
   state = reducer(state, { type: "SET_LINK_VALIDATING" });
   state = reducer(state, { type: "SET_LINK_RESULT", result: makeResult() });
   assert.equal(state.link.status, "result");
 
-  state = reducer(state, { type: "SET_LINK_RAW", value: "https://evil.com" });
+  state = reducer(state, { type: "SET_LINK_RAW", input: prepareLinkInput("https://evil.com") });
   assert.equal(state.link.status, "ready");
   assert.equal(state.link.result, null);
 });
@@ -114,7 +120,7 @@ test("link flow: new input clears previous result", () => {
 test("phone flow: idle → ready → validating → result", () => {
   let state = initialState;
 
-  state = reducer(state, { type: "SET_PHONE_RAW", value: "+32470123456" });
+  state = reducer(state, { type: "SET_PHONE_RAW", input: preparePhoneInput("+32470123456") });
   assert.equal(state.phone.status, "ready");
   assert.equal(state.activeKind, "phone");
 
@@ -128,7 +134,7 @@ test("phone flow: idle → ready → validating → result", () => {
 });
 
 test("phone flow: SET_PHONE_ERROR transitions to error", () => {
-  let state = reducer(initialState, { type: "SET_PHONE_RAW", value: "+32" });
+  let state = reducer(initialState, { type: "SET_PHONE_RAW", input: preparePhoneInput("+32") });
   state = reducer(state, { type: "SET_PHONE_ERROR", error: "Ongeldig nummer" });
   assert.equal(state.phone.status, "error");
   assert.equal(state.phone.error, "Ongeldig nummer");
@@ -140,7 +146,7 @@ test("screenshot flow: idle → ready → validating → result", () => {
   let state = initialState;
 
   const asset = makeScreenshotAsset();
-  state = reducer(state, { type: "SET_SCREENSHOT_ASSET", asset });
+  state = reducer(state, { type: "SET_SCREENSHOT_ASSET", asset, signalSelections: createInitialScreenshotSignalSelection() });
   assert.equal(state.screenshot.status, "ready");
   assert.equal(state.activeKind, "screenshot");
   assert.deepEqual(state.screenshot.input.asset, asset);
@@ -155,7 +161,7 @@ test("screenshot flow: idle → ready → validating → result", () => {
 });
 
 test("screenshot flow: CLEAR_SCREENSHOT resets to idle", () => {
-  let state = reducer(initialState, { type: "SET_SCREENSHOT_ASSET", asset: makeScreenshotAsset() });
+  let state = reducer(initialState, { type: "SET_SCREENSHOT_ASSET", asset: makeScreenshotAsset(), signalSelections: createInitialScreenshotSignalSelection() });
   assert.equal(state.screenshot.status, "ready");
 
   state = reducer(state, { type: "CLEAR_SCREENSHOT" });
@@ -166,7 +172,7 @@ test("screenshot flow: CLEAR_SCREENSHOT resets to idle", () => {
 });
 
 test("screenshot flow: TOGGLE_SCREENSHOT_SIGNAL flips a signal", () => {
-  let state = reducer(initialState, { type: "SET_SCREENSHOT_ASSET", asset: makeScreenshotAsset() });
+  let state = reducer(initialState, { type: "SET_SCREENSHOT_ASSET", asset: makeScreenshotAsset(), signalSelections: createInitialScreenshotSignalSelection() });
 
   assert.equal(state.screenshot.input.signalSelections.credential_request, false);
   state = reducer(state, { type: "TOGGLE_SCREENSHOT_SIGNAL", signal: "credential_request" });
@@ -182,7 +188,7 @@ test("screenshot flow: SET_SCREENSHOT_PERMISSION_DENIED_PERMANENTLY sets flag", 
 });
 
 test("screenshot flow: SET_SCREENSHOT_ERROR clears result", () => {
-  let state = reducer(initialState, { type: "SET_SCREENSHOT_ASSET", asset: makeScreenshotAsset() });
+  let state = reducer(initialState, { type: "SET_SCREENSHOT_ASSET", asset: makeScreenshotAsset(), signalSelections: createInitialScreenshotSignalSelection() });
   state = reducer(state, { type: "SET_SCREENSHOT_VALIDATING" });
   state = reducer(state, { type: "SET_SCREENSHOT_RESULT", result: makeResult({ kind: "screenshot" }) });
   assert.equal(state.screenshot.status, "result");
@@ -197,7 +203,7 @@ test("screenshot flow: SET_SCREENSHOT_ERROR clears result", () => {
 test("message flow: idle → ready → validating → result", () => {
   let state = initialState;
 
-  state = reducer(state, { type: "SET_MESSAGE_RAW", value: "Hallo, hoe gaat het?" });
+  state = reducer(state, { type: "SET_MESSAGE_RAW", input: prepareMessageInput("Hallo, hoe gaat het?", "sms") });
   assert.equal(state.message.status, "ready");
   assert.equal(state.activeKind, "message");
 
@@ -211,7 +217,7 @@ test("message flow: idle → ready → validating → result", () => {
 });
 
 test("message flow: SET_MESSAGE_SOURCE changes source", () => {
-  let state = reducer(initialState, { type: "SET_MESSAGE_RAW", value: "Hallo" });
+  let state = reducer(initialState, { type: "SET_MESSAGE_RAW", input: prepareMessageInput("Hallo", "sms") });
   assert.equal(state.message.input.source, "sms");
 
   state = reducer(state, { type: "SET_MESSAGE_SOURCE", source: "whatsapp" });
@@ -219,7 +225,7 @@ test("message flow: SET_MESSAGE_SOURCE changes source", () => {
 });
 
 test("message flow: SET_MESSAGE_ERROR transitions to error", () => {
-  let state = reducer(initialState, { type: "SET_MESSAGE_RAW", value: "Hallo" });
+  let state = reducer(initialState, { type: "SET_MESSAGE_RAW", input: prepareMessageInput("Hallo", "sms") });
   state = reducer(state, { type: "SET_MESSAGE_ERROR", error: "Analysefout" });
   assert.equal(state.message.status, "error");
   assert.equal(state.message.error, "Analysefout");
@@ -230,7 +236,7 @@ test("message flow: SET_MESSAGE_ERROR transitions to error", () => {
 test("qr flow: idle → ready → validating → result", () => {
   let state = initialState;
 
-  state = reducer(state, { type: "SET_QR_RAW", value: "https://example.be/qr" });
+  state = reducer(state, { type: "SET_QR_RAW", input: prepareQrInput("https://example.be/qr") });
   assert.equal(state.qr.status, "ready");
   assert.equal(state.activeKind, "qr");
 
@@ -244,7 +250,7 @@ test("qr flow: idle → ready → validating → result", () => {
 });
 
 test("qr flow: CLEAR_QR resets to idle", () => {
-  let state = reducer(initialState, { type: "SET_QR_RAW", value: "WIFI:S:net;T:WPA;P:pwd;;" });
+  let state = reducer(initialState, { type: "SET_QR_RAW", input: prepareQrInput("WIFI:S:net;T:WPA;P:pwd;;") });
   assert.equal(state.qr.status, "ready");
 
   state = reducer(state, { type: "CLEAR_QR" });
@@ -254,7 +260,7 @@ test("qr flow: CLEAR_QR resets to idle", () => {
 });
 
 test("qr flow: SET_QR_ERROR transitions to error", () => {
-  let state = reducer(initialState, { type: "SET_QR_RAW", value: "test" });
+  let state = reducer(initialState, { type: "SET_QR_RAW", input: prepareQrInput("test") });
   state = reducer(state, { type: "SET_QR_ERROR", error: "Scanfout" });
   assert.equal(state.qr.status, "error");
   assert.equal(state.qr.error, "Scanfout");
@@ -266,7 +272,7 @@ test("email header flow: idle → ready → validating → result", () => {
   let state = initialState;
 
   const raw = "From: test@example.com\nSubject: Test\nAuthentication-Results: pass";
-  state = reducer(state, { type: "SET_EMAIL_HEADER_RAW", value: raw });
+  state = reducer(state, { type: "SET_EMAIL_HEADER_RAW", input: prepareEmailHeaderInput(raw) });
   assert.equal(state.emailHeader.status, "ready");
   assert.equal(state.activeKind, "email-header");
 
@@ -280,12 +286,12 @@ test("email header flow: idle → ready → validating → result", () => {
 });
 
 test("email header flow: empty input stays idle", () => {
-  const state = reducer(initialState, { type: "SET_EMAIL_HEADER_RAW", value: "" });
+  const state = reducer(initialState, { type: "SET_EMAIL_HEADER_RAW", input: prepareEmailHeaderInput("") });
   assert.equal(state.emailHeader.status, "idle");
 });
 
 test("email header flow: SET_EMAIL_HEADER_ERROR transitions to error", () => {
-  let state = reducer(initialState, { type: "SET_EMAIL_HEADER_RAW", value: "From: test@example.com\nSubject: Test" });
+  let state = reducer(initialState, { type: "SET_EMAIL_HEADER_RAW", input: prepareEmailHeaderInput("From: test@example.com\nSubject: Test") });
   state = reducer(state, { type: "SET_EMAIL_HEADER_ERROR", error: "Parse fout" });
   assert.equal(state.emailHeader.status, "error");
   assert.equal(state.emailHeader.error, "Parse fout");
@@ -293,7 +299,7 @@ test("email header flow: SET_EMAIL_HEADER_ERROR transitions to error", () => {
 
 test("email header flow: clearing error preserves status but clears error text", () => {
   const raw = "From: test@example.com\nSubject: Test";
-  let state = reducer(initialState, { type: "SET_EMAIL_HEADER_RAW", value: raw });
+  let state = reducer(initialState, { type: "SET_EMAIL_HEADER_RAW", input: prepareEmailHeaderInput(raw) });
   state = reducer(state, { type: "SET_EMAIL_HEADER_ERROR", error: "Parse fout" });
   assert.equal(state.emailHeader.error, "Parse fout");
 
@@ -304,19 +310,19 @@ test("email header flow: clearing error preserves status but clears error text",
 
 test("email header flow: new input clears previous result", () => {
   const raw = "From: test@example.com\nSubject: Test\nAuthentication-Results: pass";
-  let state = reducer(initialState, { type: "SET_EMAIL_HEADER_RAW", value: raw });
+  let state = reducer(initialState, { type: "SET_EMAIL_HEADER_RAW", input: prepareEmailHeaderInput(raw) });
   state = reducer(state, { type: "SET_EMAIL_HEADER_VALIDATING" });
   state = reducer(state, { type: "SET_EMAIL_HEADER_RESULT", result: makeResult({ kind: "email-header" }) });
   assert.equal(state.emailHeader.status, "result");
 
-  state = reducer(state, { type: "SET_EMAIL_HEADER_RAW", value: "From: other@example.com\nSubject: Other" });
+  state = reducer(state, { type: "SET_EMAIL_HEADER_RAW", input: prepareEmailHeaderInput("From: other@example.com\nSubject: Other") });
   assert.equal(state.emailHeader.status, "ready");
   assert.equal(state.emailHeader.result, null);
 });
 
 test("SET_EMAIL_HEADER_VALIDATING clears any previous email header error", () => {
   const raw = "From: test@example.com\nSubject: Test";
-  let state = reducer(initialState, { type: "SET_EMAIL_HEADER_RAW", value: raw });
+  let state = reducer(initialState, { type: "SET_EMAIL_HEADER_RAW", input: prepareEmailHeaderInput(raw) });
   state = reducer(state, { type: "SET_EMAIL_HEADER_ERROR", error: "Parse fout" });
   assert.equal(state.emailHeader.error, "Parse fout");
 
@@ -328,8 +334,8 @@ test("SET_EMAIL_HEADER_VALIDATING clears any previous email header error", () =>
 // --- Cross-flow isolation ---
 
 test("flows are independent: setting link input does not affect phone", () => {
-  let state = reducer(initialState, { type: "SET_PHONE_RAW", value: "+32470123456" });
-  state = reducer(state, { type: "SET_LINK_RAW", value: "https://example.be" });
+  let state = reducer(initialState, { type: "SET_PHONE_RAW", input: preparePhoneInput("+32470123456") });
+  state = reducer(state, { type: "SET_LINK_RAW", input: prepareLinkInput("https://example.be") });
 
   assert.equal(state.link.status, "ready");
   assert.equal(state.phone.status, "ready");
@@ -338,12 +344,12 @@ test("flows are independent: setting link input does not affect phone", () => {
 });
 
 test("lastCompletedKind tracks the most recent completed flow", () => {
-  let state = reducer(initialState, { type: "SET_PHONE_RAW", value: "+32470123456" });
+  let state = reducer(initialState, { type: "SET_PHONE_RAW", input: preparePhoneInput("+32470123456") });
   state = reducer(state, { type: "SET_PHONE_VALIDATING" });
   state = reducer(state, { type: "SET_PHONE_RESULT", result: makeResult({ kind: "phone" }) });
   assert.equal(state.lastCompletedKind, "phone");
 
-  state = reducer(state, { type: "SET_LINK_RAW", value: "https://example.be" });
+  state = reducer(state, { type: "SET_LINK_RAW", input: prepareLinkInput("https://example.be") });
   state = reducer(state, { type: "SET_LINK_VALIDATING" });
   state = reducer(state, { type: "SET_LINK_RESULT", result: makeResult({ kind: "link" }) });
   assert.equal(state.lastCompletedKind, "link");
@@ -352,7 +358,7 @@ test("lastCompletedKind tracks the most recent completed flow", () => {
 // --- Validating clears errors ---
 
 test("SET_LINK_VALIDATING clears any previous link error", () => {
-  let state = reducer(initialState, { type: "SET_LINK_RAW", value: "kbc.be" });
+  let state = reducer(initialState, { type: "SET_LINK_RAW", input: prepareLinkInput("kbc.be") });
   state = reducer(state, { type: "SET_LINK_ERROR", error: "Netwerkfout" });
   assert.equal(state.link.error, "Netwerkfout");
 
@@ -361,7 +367,7 @@ test("SET_LINK_VALIDATING clears any previous link error", () => {
 });
 
 test("SET_PHONE_VALIDATING clears any previous phone error", () => {
-  let state = reducer(initialState, { type: "SET_PHONE_RAW", value: "+32" });
+  let state = reducer(initialState, { type: "SET_PHONE_RAW", input: preparePhoneInput("+32") });
   state = reducer(state, { type: "SET_PHONE_ERROR", error: "Ongeldig" });
   assert.equal(state.phone.error, "Ongeldig");
 
@@ -372,7 +378,7 @@ test("SET_PHONE_VALIDATING clears any previous phone error", () => {
 // --- Edge cases ---
 
 test("reducer does not mutate previous state", () => {
-  const state1 = reducer(initialState, { type: "SET_LINK_RAW", value: "https://example.be" });
+  const state1 = reducer(initialState, { type: "SET_LINK_RAW", input: prepareLinkInput("https://example.be") });
   const state2 = reducer(state1, { type: "SET_LINK_VALIDATING" });
 
   assert.notStrictEqual(state1, state2);
@@ -384,6 +390,6 @@ test("screenshot asset resets permissionDeniedPermanently", () => {
   let state = reducer(initialState, { type: "SET_SCREENSHOT_PERMISSION_DENIED_PERMANENTLY" });
   assert.equal(state.screenshot.permissionDeniedPermanently, true);
 
-  state = reducer(state, { type: "SET_SCREENSHOT_ASSET", asset: makeScreenshotAsset() });
+  state = reducer(state, { type: "SET_SCREENSHOT_ASSET", asset: makeScreenshotAsset(), signalSelections: createInitialScreenshotSignalSelection() });
   assert.equal(state.screenshot.permissionDeniedPermanently, false);
 });

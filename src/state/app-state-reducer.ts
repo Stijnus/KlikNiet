@@ -12,14 +12,15 @@ import type {
   ScreenshotScanInput,
   ScreenshotSignalKey,
 } from "../domain/scan";
-import { prepareLinkInput } from "../services/link-analysis";
-import { preparePhoneInput } from "../services/phone-analysis";
-import {
-  createInitialScreenshotSignalSelection,
-} from "../services/screenshot-analysis";
-import { prepareMessageInput } from "../services/message-analysis";
-import { prepareQrInput } from "../services/qr-analysis";
-import { prepareEmailHeaderInput } from "../services/email-header-analysis";
+const DEFAULT_SIGNAL_SELECTIONS: ScreenshotScanInput["signalSelections"] = {
+  security_urgency: false,
+  credential_request: false,
+  payment_request: false,
+  spoofed_branding: false,
+  poor_language: false,
+  unknown_sender: false,
+  short_link_or_qr: false,
+};
 
 export type LinkFlowState = {
   status: ScanStatus;
@@ -77,37 +78,37 @@ export type AppState = {
 
 export type AppAction =
   | { type: "SET_ACTIVE_KIND"; kind: ScanKind }
-  | { type: "SET_LINK_RAW"; value: string }
+  | { type: "SET_LINK_RAW"; input: LinkScanInput }
   | { type: "SET_LINK_ERROR"; error: string | null }
   | { type: "SET_LINK_VALIDATING" }
   | { type: "SET_LINK_RESULT"; result: ScanResult }
-  | { type: "SET_PHONE_RAW"; value: string }
+  | { type: "SET_PHONE_RAW"; input: PhoneScanInput }
   | { type: "SET_PHONE_ERROR"; error: string | null }
   | { type: "SET_PHONE_VALIDATING" }
   | { type: "SET_PHONE_RESULT"; result: ScanResult }
   | { type: "SET_SCREENSHOT_ERROR"; error: string | null }
   | { type: "SET_SCREENSHOT_VALIDATING" }
-  | { type: "SET_SCREENSHOT_ASSET"; asset: ScreenshotAsset }
+  | { type: "SET_SCREENSHOT_ASSET"; asset: ScreenshotAsset; signalSelections: ScreenshotScanInput["signalSelections"] }
   | { type: "CLEAR_SCREENSHOT" }
   | { type: "TOGGLE_SCREENSHOT_SIGNAL"; signal: ScreenshotSignalKey }
   | { type: "SET_SCREENSHOT_RESULT"; result: ScanResult }
   | { type: "SET_SCREENSHOT_PERMISSION_DENIED_PERMANENTLY" }
-  | { type: "SET_MESSAGE_RAW"; value: string }
+  | { type: "SET_MESSAGE_RAW"; input: MessageScanInput }
   | { type: "SET_MESSAGE_SOURCE"; source: MessageSource }
   | { type: "SET_MESSAGE_ERROR"; error: string | null }
   | { type: "SET_MESSAGE_VALIDATING" }
   | { type: "SET_MESSAGE_RESULT"; result: ScanResult }
-  | { type: "SET_QR_RAW"; value: string }
+  | { type: "SET_QR_RAW"; input: QrScanInput }
   | { type: "SET_QR_ERROR"; error: string | null }
   | { type: "SET_QR_VALIDATING" }
   | { type: "SET_QR_RESULT"; result: ScanResult }
   | { type: "CLEAR_QR" }
-  | { type: "SET_EMAIL_HEADER_RAW"; value: string }
+  | { type: "SET_EMAIL_HEADER_RAW"; input: EmailHeaderScanInput }
   | { type: "SET_EMAIL_HEADER_ERROR"; error: string | null }
   | { type: "SET_EMAIL_HEADER_VALIDATING" }
   | { type: "SET_EMAIL_HEADER_RESULT"; result: ScanResult };
 
-function createEmptyLinkInput(): LinkScanInput {
+export function createEmptyLinkInput(): LinkScanInput {
   return {
     raw: "",
     normalized: "",
@@ -118,7 +119,7 @@ function createEmptyLinkInput(): LinkScanInput {
   };
 }
 
-function createEmptyPhoneInput(): PhoneScanInput {
+export function createEmptyPhoneInput(): PhoneScanInput {
   return {
     raw: "",
     normalized: "",
@@ -130,15 +131,15 @@ function createEmptyPhoneInput(): PhoneScanInput {
   };
 }
 
-function createEmptyScreenshotInput(): ScreenshotScanInput {
+export function createEmptyScreenshotInput(): ScreenshotScanInput {
   return {
     asset: null,
-    signalSelections: createInitialScreenshotSignalSelection(),
+    signalSelections: { ...DEFAULT_SIGNAL_SELECTIONS },
     validationError: null,
   };
 }
 
-function createEmptyMessageInput(): MessageScanInput {
+export function createEmptyMessageInput(): MessageScanInput {
   return {
     raw: "",
     source: "sms",
@@ -147,7 +148,7 @@ function createEmptyMessageInput(): MessageScanInput {
   };
 }
 
-function createEmptyQrInput(): QrScanInput {
+export function createEmptyQrInput(): QrScanInput {
   return {
     raw: "",
     decodedUrl: null,
@@ -156,7 +157,7 @@ function createEmptyQrInput(): QrScanInput {
   };
 }
 
-function createEmptyEmailHeaderInput(): EmailHeaderScanInput {
+export function createEmptyEmailHeaderInput(): EmailHeaderScanInput {
   return {
     raw: "",
     validationError: null,
@@ -191,8 +192,7 @@ export function reducer(state: AppState, action: AppAction): AppState {
       return { ...state, activeKind: action.kind };
 
     case "SET_LINK_RAW": {
-      const prepared = action.value.trim() ? prepareLinkInput(action.value) : createEmptyLinkInput();
-      return { ...state, activeKind: "link", link: { status: getDraftStatus(action.value, prepared.validationError), input: { ...prepared, validationError: null }, error: null, result: null } };
+      return { ...state, activeKind: "link", link: { status: getDraftStatus(action.input.raw, action.input.validationError), input: { ...action.input, validationError: null }, error: null, result: null } };
     }
     case "SET_LINK_ERROR":
       return { ...state, link: { ...state.link, status: action.error ? "error" : state.link.status, error: action.error, input: { ...state.link.input, validationError: action.error } } };
@@ -202,8 +202,7 @@ export function reducer(state: AppState, action: AppAction): AppState {
       return { ...state, activeKind: "link", lastCompletedKind: "link", link: { ...state.link, status: "result", error: null, result: action.result } };
 
     case "SET_PHONE_RAW": {
-      const prepared = action.value.trim() ? preparePhoneInput(action.value) : createEmptyPhoneInput();
-      return { ...state, activeKind: "phone", phone: { status: getDraftStatus(action.value, prepared.validationError), input: { ...prepared, validationError: null }, error: null, result: null } };
+      return { ...state, activeKind: "phone", phone: { status: getDraftStatus(action.input.raw, action.input.validationError), input: { ...action.input, validationError: null }, error: null, result: null } };
     }
     case "SET_PHONE_ERROR":
       return { ...state, phone: { ...state.phone, status: action.error ? "error" : state.phone.status, error: action.error, input: { ...state.phone.input, validationError: action.error } } };
@@ -219,7 +218,7 @@ export function reducer(state: AppState, action: AppAction): AppState {
     case "SET_SCREENSHOT_VALIDATING":
       return { ...state, activeKind: "screenshot", screenshot: { ...state.screenshot, status: "validating", error: null } };
     case "SET_SCREENSHOT_ASSET":
-      return { ...state, activeKind: "screenshot", screenshot: { status: "ready", input: { asset: action.asset, signalSelections: createInitialScreenshotSignalSelection(), validationError: null }, error: null, result: null, permissionDeniedPermanently: false } };
+      return { ...state, activeKind: "screenshot", screenshot: { status: "ready", input: { asset: action.asset, signalSelections: action.signalSelections, validationError: null }, error: null, result: null, permissionDeniedPermanently: false } };
     case "CLEAR_SCREENSHOT":
       return { ...state, screenshot: { status: "idle", input: createEmptyScreenshotInput(), error: null, result: null, permissionDeniedPermanently: false } };
     case "TOGGLE_SCREENSHOT_SIGNAL": {
@@ -232,9 +231,7 @@ export function reducer(state: AppState, action: AppAction): AppState {
       return { ...state, screenshot: { ...state.screenshot, permissionDeniedPermanently: true } };
 
     case "SET_MESSAGE_RAW": {
-      const source = state.message.input.source;
-      const prepared = action.value.trim() ? prepareMessageInput(action.value, source) : createEmptyMessageInput();
-      return { ...state, activeKind: "message", message: { status: getDraftStatus(action.value, prepared.validationError), input: { ...prepared, validationError: null }, error: null, result: null } };
+      return { ...state, activeKind: "message", message: { status: getDraftStatus(action.input.raw, action.input.validationError), input: { ...action.input, validationError: null }, error: null, result: null } };
     }
     case "SET_MESSAGE_SOURCE":
       return { ...state, message: { ...state.message, input: { ...state.message.input, source: action.source } } };
@@ -246,8 +243,7 @@ export function reducer(state: AppState, action: AppAction): AppState {
       return { ...state, activeKind: "message", lastCompletedKind: "message", message: { ...state.message, status: "result", error: null, result: action.result } };
 
     case "SET_QR_RAW": {
-      const prepared = action.value.trim() ? prepareQrInput(action.value) : createEmptyQrInput();
-      return { ...state, activeKind: "qr", qr: { status: getDraftStatus(action.value, prepared.validationError), input: { ...prepared, validationError: null }, error: null, result: null } };
+      return { ...state, activeKind: "qr", qr: { status: getDraftStatus(action.input.raw, action.input.validationError), input: { ...action.input, validationError: null }, error: null, result: null } };
     }
     case "SET_QR_ERROR":
       return { ...state, qr: { ...state.qr, status: action.error ? "error" : state.qr.status, error: action.error } };
@@ -259,8 +255,7 @@ export function reducer(state: AppState, action: AppAction): AppState {
       return { ...state, qr: { status: "idle", input: createEmptyQrInput(), error: null, result: null } };
 
     case "SET_EMAIL_HEADER_RAW": {
-      const prepared = action.value.trim() ? prepareEmailHeaderInput(action.value) : createEmptyEmailHeaderInput();
-      return { ...state, activeKind: "email-header", emailHeader: { status: getDraftStatus(action.value, prepared.validationError), input: { ...prepared, validationError: null }, error: null, result: null } };
+      return { ...state, activeKind: "email-header", emailHeader: { status: getDraftStatus(action.input.raw, action.input.validationError), input: { ...action.input, validationError: null }, error: null, result: null } };
     }
     case "SET_EMAIL_HEADER_ERROR":
       return { ...state, emailHeader: { ...state.emailHeader, status: action.error ? "error" : state.emailHeader.status, error: action.error } };

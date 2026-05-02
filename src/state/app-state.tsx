@@ -15,6 +15,12 @@ import type {
 import {
   reducer,
   initialState,
+  createEmptyLinkInput,
+  createEmptyPhoneInput,
+  createEmptyScreenshotInput,
+  createEmptyMessageInput,
+  createEmptyQrInput,
+  createEmptyEmailHeaderInput,
   type AppState,
   type AppAction,
   type LinkFlowState,
@@ -31,6 +37,7 @@ import { analyzeMessage, prepareMessageInput } from "../services/message-analysi
 import { analyzePhone, preparePhoneInput } from "../services/phone-analysis";
 import {
   analyzeScreenshotChecklist,
+  createInitialScreenshotSignalSelection,
   validateScreenshotInput,
 } from "../services/screenshot-analysis";
 import { analyzeQr, prepareQrInput } from "../services/qr-analysis";
@@ -133,7 +140,10 @@ export function AppStateProvider({ children }: PropsWithChildren) {
       qrFlow: state.qr,
       emailHeaderFlow: state.emailHeader,
       setActiveKind: (kind) => dispatch({ type: "SET_ACTIVE_KIND", kind }),
-      setLinkInput: (value) => dispatch({ type: "SET_LINK_RAW", value }),
+      setLinkInput: (value) => {
+        const prepared = value.trim() ? prepareLinkInput(value) : createEmptyLinkInput();
+        dispatch({ type: "SET_LINK_RAW", input: prepared });
+      },
       pasteLinkFromClipboard: async () => {
         try {
           const text = await Clipboard.getStringAsync();
@@ -141,12 +151,12 @@ export function AppStateProvider({ children }: PropsWithChildren) {
             dispatch({ type: "SET_LINK_ERROR", error: "Je klembord bevat momenteel geen link." });
             return;
           }
-          dispatch({ type: "SET_LINK_RAW", value: text });
+          dispatch({ type: "SET_LINK_RAW", input: prepareLinkInput(text) });
         } catch {
           dispatch({ type: "SET_LINK_ERROR", error: "Je klembord kon niet worden gelezen. Plak de link handmatig in." });
         }
       },
-      loadExampleLink: () => dispatch({ type: "SET_LINK_RAW", value: exampleLink }),
+      loadExampleLink: () => dispatch({ type: "SET_LINK_RAW", input: prepareLinkInput(exampleLink) }),
       analyzeLinkFlow: async () => {
         const prepared = prepareLinkInput(state.link.input.raw);
         if (prepared.validationError) {
@@ -218,8 +228,11 @@ export function AppStateProvider({ children }: PropsWithChildren) {
           return false;
         }
       },
-      setPhoneNumber: (value) => dispatch({ type: "SET_PHONE_RAW", value }),
-      loadExamplePhoneNumber: () => dispatch({ type: "SET_PHONE_RAW", value: examplePhoneNumber }),
+      setPhoneNumber: (value) => {
+        const prepared = value.trim() ? preparePhoneInput(value) : createEmptyPhoneInput();
+        dispatch({ type: "SET_PHONE_RAW", input: prepared });
+      },
+      loadExamplePhoneNumber: () => dispatch({ type: "SET_PHONE_RAW", input: preparePhoneInput(examplePhoneNumber) }),
       analyzePhoneFlow: async () => {
         const prepared = preparePhoneInput(state.phone.input.raw);
         if (prepared.validationError) {
@@ -286,7 +299,7 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         });
 
         if (!result.canceled) {
-          dispatch({ type: "SET_SCREENSHOT_ASSET", asset: createScreenshotAsset(result.assets[0]) });
+          dispatch({ type: "SET_SCREENSHOT_ASSET", asset: createScreenshotAsset(result.assets[0]), signalSelections: createInitialScreenshotSignalSelection() });
         }
       },
       captureScreenshotWithCamera: async () => {
@@ -308,7 +321,7 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         });
 
         if (!result.canceled) {
-          dispatch({ type: "SET_SCREENSHOT_ASSET", asset: createScreenshotAsset(result.assets[0]) });
+          dispatch({ type: "SET_SCREENSHOT_ASSET", asset: createScreenshotAsset(result.assets[0]), signalSelections: createInitialScreenshotSignalSelection() });
         }
       },
       clearScreenshotSelection: () => dispatch({ type: "CLEAR_SCREENSHOT" }),
@@ -331,9 +344,16 @@ export function AppStateProvider({ children }: PropsWithChildren) {
           return false;
         }
       },
-      setMessageInput: (value) => dispatch({ type: "SET_MESSAGE_RAW", value }),
+      setMessageInput: (value) => {
+        const source = state.message.input.source;
+        const prepared = value.trim() ? prepareMessageInput(value, source) : createEmptyMessageInput();
+        dispatch({ type: "SET_MESSAGE_RAW", input: prepared });
+      },
       setMessageSource: (source) => dispatch({ type: "SET_MESSAGE_SOURCE", source }),
-      loadExampleMessage: () => dispatch({ type: "SET_MESSAGE_RAW", value: exampleMessage }),
+      loadExampleMessage: () => {
+        const source = state.message.input.source;
+        dispatch({ type: "SET_MESSAGE_RAW", input: prepareMessageInput(exampleMessage, source) });
+      },
       analyzeMessageFlow: async () => {
         const prepared = prepareMessageInput(state.message.input.raw, state.message.input.source);
         if (prepared.validationError) {
@@ -352,8 +372,11 @@ export function AppStateProvider({ children }: PropsWithChildren) {
           return false;
         }
       },
-      setQrInput: (value) => dispatch({ type: "SET_QR_RAW", value }),
-      loadExampleQrUrl: () => dispatch({ type: "SET_QR_RAW", value: exampleQrUrl }),
+      setQrInput: (value) => {
+        const prepared = value.trim() ? prepareQrInput(value) : createEmptyQrInput();
+        dispatch({ type: "SET_QR_RAW", input: prepared });
+      },
+      loadExampleQrUrl: () => dispatch({ type: "SET_QR_RAW", input: prepareQrInput(exampleQrUrl) }),
       analyzeQrFlow: async () => {
         const prepared = prepareQrInput(state.qr.input.raw);
         if (prepared.validationError) {
@@ -373,7 +396,10 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         }
       },
       clearQr: () => dispatch({ type: "CLEAR_QR" }),
-      setEmailHeaderInput: (value) => dispatch({ type: "SET_EMAIL_HEADER_RAW", value }),
+      setEmailHeaderInput: (value) => {
+        const prepared = value.trim() ? prepareEmailHeaderInput(value) : createEmptyEmailHeaderInput();
+        dispatch({ type: "SET_EMAIL_HEADER_RAW", input: prepared });
+      },
       analyzeEmailHeaderFlow: async () => {
         const prepared = prepareEmailHeaderInput(state.emailHeader.input.raw);
         if (prepared.validationError) {
