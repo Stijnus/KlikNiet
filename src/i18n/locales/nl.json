@@ -389,5 +389,11 @@
   "profile.notifications": "Notificaties",
   "profile.notificationsSubtitle": "Waarschuwingen en meldingen beheren",
   "profile.appInfo": "App Info",
-  "profile.appInfoSubtitle": "Versie {{version}}, voorwaarden en support"
+  "profile.appInfoSubtitle": "Versie {{version}}, voorwaarden en support",
+  "profile.fieldName": "Naam",
+  "profile.fieldEmail": "E-mail",
+  "profile.fieldPhone": "Telefoon",
+  "profile.fieldNamePlaceholder": "Voeg je naam toe",
+  "profile.fieldEmailPlaceholder": "Voeg je e-mailadres toe",
+  "profile.fieldPhonePlaceholder": "Voeg je telefoonnummer toe"
 }
