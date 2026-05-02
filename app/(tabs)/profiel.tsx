@@ -6,10 +6,10 @@ import * as ImagePicker from "expo-image-picker";
 import { Icon } from "../../src/components/Icon";
 import { TopBar } from "../../src/components/TopBar";
 import { Box, Row, Stack } from "../../src/components/ui/Layout";
-import { Display, Label, Meta } from "../../src/components/ui/Typography";
+import { Body, Display, Headline, Label, Meta, Title } from "../../src/components/ui/Typography";
 import { Surface } from "../../src/components/ui/Surface";
 import { useThemeColors } from "../../src/theme/ThemeContext";
-import { layout, opacity, radii, spacing, typography } from "../../src/theme/tokens";
+import { iconContainers, layout, opacity, radii, spacing, typography } from "../../src/theme/tokens";
 import { t } from "../../src/i18n/index";
 import { useProfile, useUpdateProfile } from "../../src/state/ProfileContext";
 import { getInitials } from "../../src/utils/profile-helpers";
@@ -48,6 +48,7 @@ export default function ProfileScreen() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <TopBar />
 
+        {/* Avatar + name hero */}
         <Stack align="center" gap="md" style={styles.header}>
           <Pressable
             onPress={() => { void pickAvatar(); }}
@@ -55,22 +56,27 @@ export default function ProfileScreen() {
             accessibilityLabel="Profielfoto wijzigen"
             style={({ pressed }) => pressed && { opacity: opacity.pressed }}
           >
-            <Box
-              background={colors.surfaceContainerHighest}
-              radius="pill"
-              width={128}
-              height={128}
-              align="center"
-              justify="center"
-            >
-              {profile.avatarUri ? (
-                <Image source={{ uri: profile.avatarUri }} style={styles.avatar} />
-              ) : initials ? (
-                <Display color={colors.textSoft}>{initials}</Display>
-              ) : (
-                <Icon name="person" size="display" color={colors.textSoft} />
-              )}
-            </Box>
+            <Stack align="center" gap="xs">
+              <Box
+                background={colors.surfaceContainerHighest}
+                radius="pill"
+                width={96}
+                height={96}
+                align="center"
+                justify="center"
+              >
+                {profile.avatarUri ? (
+                  <Image source={{ uri: profile.avatarUri }} style={styles.avatar} />
+                ) : initials ? (
+                  <Display color={colors.textSoft}>{initials}</Display>
+                ) : (
+                  <Icon name="person" size="display" color={colors.textSoft} />
+                )}
+              </Box>
+              <Body color={colors.textMuted} style={styles.changePhotoHint}>
+                {profile.avatarUri ? "Foto wijzigen" : "Foto toevoegen"}
+              </Body>
+            </Stack>
           </Pressable>
 
           {name ? (
@@ -86,49 +92,97 @@ export default function ProfileScreen() {
           ) : null}
         </Stack>
 
-        <Surface tone="muted" variant="panel" padding="md">
-          <Stack gap="md">
-            <Row justify="space-between" align="center">
-              <Meta color={colors.textMuted}>{t("profile.fieldName")}</Meta>
-              <TextInput
-                value={name}
-                onChangeText={setName}
-                onBlur={() => { void updateProfile({ name }); }}
-                placeholder={t("profile.fieldNamePlaceholder")}
-                placeholderTextColor={colors.textMuted}
-                autoCapitalize="words"
-                style={[typography.body, styles.input, { color: colors.text }]}
-              />
-            </Row>
-            <Row justify="space-between" align="center">
-              <Meta color={colors.textMuted}>{t("profile.fieldEmail")}</Meta>
-              <TextInput
-                value={email}
-                onChangeText={setEmail}
-                onBlur={() => { void updateProfile({ email }); }}
-                placeholder={t("profile.fieldEmailPlaceholder")}
-                placeholderTextColor={colors.textMuted}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-                style={[typography.body, styles.input, { color: colors.text }]}
-              />
-            </Row>
-            <Row justify="space-between" align="center">
-              <Meta color={colors.textMuted}>{t("profile.fieldPhone")}</Meta>
-              <TextInput
-                value={phone}
-                onChangeText={setPhone}
-                onBlur={() => { void updateProfile({ phone }); }}
-                placeholder={t("profile.fieldPhonePlaceholder")}
-                placeholderTextColor={colors.textMuted}
-                keyboardType="phone-pad"
-                style={[typography.body, styles.input, { color: colors.text }]}
-              />
-            </Row>
-          </Stack>
-        </Surface>
+        {/* Personal details */}
+        <Stack gap="sm">
+          <Headline>{t("profile.account")}</Headline>
 
+          <Stack gap="sm">
+            <Surface tone="default" variant="panel" padding="md">
+              <Row gap="sm" align="center">
+                <Box
+                  background={colors.primary}
+                  radius="xs"
+                  width={iconContainers.md}
+                  height={iconContainers.md}
+                  align="center"
+                  justify="center"
+                >
+                  <Icon name="person-outline" size="md" color={colors.textInverse} />
+                </Box>
+                <Stack flex={1} gap={2}>
+                  <Title>{t("profile.fieldName")}</Title>
+                  <TextInput
+                    value={name}
+                    onChangeText={setName}
+                    onBlur={() => { void updateProfile({ name }); }}
+                    placeholder={t("profile.fieldNamePlaceholder")}
+                    placeholderTextColor={colors.textMuted}
+                    autoCapitalize="words"
+                    style={[typography.body, styles.input, { color: colors.text }]}
+                  />
+                </Stack>
+              </Row>
+            </Surface>
+
+            <Surface tone="default" variant="panel" padding="md">
+              <Row gap="sm" align="center">
+                <Box
+                  background={colors.primary}
+                  radius="xs"
+                  width={iconContainers.md}
+                  height={iconContainers.md}
+                  align="center"
+                  justify="center"
+                >
+                  <Icon name="mail-outline" size="md" color={colors.textInverse} />
+                </Box>
+                <Stack flex={1} gap={2}>
+                  <Title>{t("profile.fieldEmail")}</Title>
+                  <TextInput
+                    value={email}
+                    onChangeText={setEmail}
+                    onBlur={() => { void updateProfile({ email }); }}
+                    placeholder={t("profile.fieldEmailPlaceholder")}
+                    placeholderTextColor={colors.textMuted}
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    style={[typography.body, styles.input, { color: colors.text }]}
+                  />
+                </Stack>
+              </Row>
+            </Surface>
+
+            <Surface tone="default" variant="panel" padding="md">
+              <Row gap="sm" align="center">
+                <Box
+                  background={colors.primary}
+                  radius="xs"
+                  width={iconContainers.md}
+                  height={iconContainers.md}
+                  align="center"
+                  justify="center"
+                >
+                  <Icon name="call-outline" size="md" color={colors.textInverse} />
+                </Box>
+                <Stack flex={1} gap={2}>
+                  <Title>{t("profile.fieldPhone")}</Title>
+                  <TextInput
+                    value={phone}
+                    onChangeText={setPhone}
+                    onBlur={() => { void updateProfile({ phone }); }}
+                    placeholder={t("profile.fieldPhonePlaceholder")}
+                    placeholderTextColor={colors.textMuted}
+                    keyboardType="phone-pad"
+                    style={[typography.body, styles.input, { color: colors.text }]}
+                  />
+                </Stack>
+              </Row>
+            </Surface>
+          </Stack>
+        </Stack>
+
+        {/* Footer */}
         <Surface tone="muted" variant="panel" padding="md">
           <Stack gap={2} align="center">
             <Meta color={colors.textMuted}>KlikNiet versie 1.0.0</Meta>
@@ -152,16 +206,18 @@ const styles = StyleSheet.create({
   },
   header: {
     paddingTop: spacing.xl,
-    paddingBottom: spacing.lg,
+    paddingBottom: spacing.sm,
   },
   avatar: {
-    width: 128,
-    height: 128,
+    width: 96,
+    height: 96,
     borderRadius: radii.pill,
   },
+  changePhotoHint: {
+    fontSize: 12,
+  },
   input: {
-    flex: 1,
-    textAlign: "right",
-    minHeight: 24,
+    padding: 0,
+    margin: 0,
   },
 });
