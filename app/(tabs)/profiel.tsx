@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, TextInput } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Animated, Image, Pressable, ScrollView, StyleSheet, TextInput } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
+import Constants from "expo-constants";
 
 import { Icon } from "../../src/components/Icon";
 import { TopBar } from "../../src/components/TopBar";
@@ -9,10 +10,129 @@ import { Box, Row, Stack } from "../../src/components/ui/Layout";
 import { Body, Display, Headline, Label, Meta, Title } from "../../src/components/ui/Typography";
 import { Surface } from "../../src/components/ui/Surface";
 import { useThemeColors } from "../../src/theme/ThemeContext";
-import { iconContainers, layout, opacity, radii, spacing, typography } from "../../src/theme/tokens";
+import { iconContainers, layout, motion, opacity, radii, spacing, typography } from "../../src/theme/tokens";
 import { t } from "../../src/i18n/index";
 import { useProfile, useUpdateProfile } from "../../src/state/ProfileContext";
 import { getInitials } from "../../src/utils/profile-helpers";
+
+type ChangelogEntry = {
+  version: string;
+  date: string;
+  changes: string[];
+};
+
+const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.0.0",
+    date: "Mei 2026",
+    changes: [
+      "Officiële eerste release",
+      "Link-, QR-, bericht-, screenshot- en e-mailheader checks",
+      "Lokale scangeschiedenis (max. 50 scans)",
+      "Donker thema en taalinstelling (NL, FR, EN, DE)",
+      "Profiel met naam, e-mail en profielfoto",
+      "Noodstappen en officiële Belgische hulplinks",
+    ],
+  },
+  {
+    version: "0.9.0",
+    date: "April 2026",
+    changes: [
+      "E-mailheader analyse toegevoegd (SPF, DKIM, DMARC)",
+      "FAQ sectie met veelgestelde vragen",
+      "Verbeterde risicoberekening met domeinleeftijd",
+      "Haptische feedback bij risicowaarschuwingen",
+    ],
+  },
+  {
+    version: "0.8.0",
+    date: "Maart 2026",
+    changes: [
+      "Eerste bèta met link- en nummerchecks",
+      "QR-code analyse toegevoegd",
+      "Berichtanalyse voor SMS en WhatsApp",
+      "Schermafbeelding checklist",
+    ],
+  },
+];
+
+const APP_VERSION = String(Constants.expoConfig?.version ?? "1.0.0");
+
+function ChangelogRow({ entry }: { entry: ChangelogEntry }) {
+  const [open, setOpen] = useState(false);
+  const rotation = useRef(new Animated.Value(0)).current;
+  const colors = useThemeColors();
+  const isCurrent = entry.version === APP_VERSION;
+
+  const toggle = () => {
+    Animated.timing(rotation, {
+      toValue: open ? 0 : 1,
+      duration: motion.base,
+      useNativeDriver: true,
+    }).start();
+    setOpen(!open);
+  };
+
+  const rotate = rotation.interpolate({
+    inputRange: [0, 1],
+    outputRange: ["0deg", "180deg"],
+  });
+
+  return (
+    <Pressable
+      onPress={toggle}
+      accessibilityRole="button"
+      accessibilityLabel={`Versie ${entry.version}`}
+      accessibilityState={{ expanded: open }}
+      style={({ pressed }) => pressed && { opacity: opacity.pressed }}
+    >
+      <Surface tone="default" variant="panel" gap="sm">
+        <Row gap="sm" justify="space-between" align="center">
+          <Row gap="sm" flex={1} align="center">
+            <Box
+              background={isCurrent ? colors.primary : colors.surfaceContainerHighest}
+              radius="xs"
+              width={iconContainers.md}
+              height={iconContainers.md}
+              align="center"
+              justify="center"
+            >
+              <Icon
+                name={isCurrent ? "sparkles" : "time-outline"}
+                size="md"
+                color={isCurrent ? colors.textInverse : colors.textSoft}
+              />
+            </Box>
+            <Stack flex={1} gap={2}>
+              <Row gap="xs" align="center">
+                <Title>v{entry.version}</Title>
+                {isCurrent ? (
+                  <Box background={colors.primaryContainer} radius="pill" paddingX="xs" paddingY={2}>
+                    <Meta color={colors.primary}>Huidig</Meta>
+                  </Box>
+                ) : null}
+              </Row>
+              <Body color={colors.textSoft}>{entry.date}</Body>
+            </Stack>
+          </Row>
+          <Animated.View style={{ transform: [{ rotate }] }}>
+            <Icon name="chevron-down" size="md" color={colors.textSoft} />
+          </Animated.View>
+        </Row>
+        {open ? (
+          <Stack gap="xs" style={styles.changeList}>
+            {entry.changes.map((change, i) => (
+              <Row key={i} gap="sm" align="flex-start">
+                <Icon name="checkmark-outline" size="sm" color={colors.textMuted} />
+                <Body color={colors.textSoft} style={styles.changeText}>{change}</Body>
+              </Row>
+            ))}
+          </Stack>
+        ) : null}
+      </Surface>
+    </Pressable>
+  );
+}
 
 export default function ProfileScreen() {
   const colors = useThemeColors();
@@ -48,7 +168,7 @@ export default function ProfileScreen() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <TopBar />
 
-        {/* Avatar + name hero */}
+        {/* Avatar + name */}
         <Stack align="center" gap="md" style={styles.header}>
           <Pressable
             onPress={() => { void pickAvatar(); }}
@@ -95,7 +215,6 @@ export default function ProfileScreen() {
         {/* Personal details */}
         <Stack gap="sm">
           <Headline>{t("profile.account")}</Headline>
-
           <Stack gap="sm">
             <Surface tone="default" variant="panel" padding="md">
               <Row gap="sm" align="center">
@@ -182,10 +301,20 @@ export default function ProfileScreen() {
           </Stack>
         </Stack>
 
+        {/* Version history */}
+        <Stack gap="sm">
+          <Headline>Versiegeschiedenis</Headline>
+          <Stack gap="sm">
+            {CHANGELOG.map((entry) => (
+              <ChangelogRow key={entry.version} entry={entry} />
+            ))}
+          </Stack>
+        </Stack>
+
         {/* Footer */}
         <Surface tone="muted" variant="panel" padding="md">
           <Stack gap={2} align="center">
-            <Meta color={colors.textMuted}>KlikNiet versie 1.0.0</Meta>
+            <Meta color={colors.textMuted}>KlikNiet versie {APP_VERSION}</Meta>
             <Meta color={colors.textMuted}>Bescherm jezelf. Bescherm anderen.</Meta>
           </Stack>
         </Surface>
@@ -219,5 +348,11 @@ const styles = StyleSheet.create({
   input: {
     padding: 0,
     margin: 0,
+  },
+  changeList: {
+    paddingTop: spacing.xs,
+  },
+  changeText: {
+    flex: 1,
   },
 });
