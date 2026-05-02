@@ -2,7 +2,9 @@ import { createClient } from "@supabase/supabase-js";
 
 let client: ReturnType<typeof createClient> | null = null;
 
-export function getSupabaseClient(): any {
+export type SupabaseClient = ReturnType<typeof createClient>;
+
+export function getSupabaseClient(): SupabaseClient {
   if (client) return client;
 
   const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;

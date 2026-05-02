@@ -1,3 +1,4 @@
+import Constants from "expo-constants";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { ScanKind } from "../domain/scan";
 import type { RiskLevel } from "../domain/risk";
@@ -46,7 +47,7 @@ export async function trackEvent(event: AnalyticsEvent): Promise<void> {
   const installId = await getInstallId();
   const payload = {
     install_id: installId,
-    app_version: "1.0.0",
+    app_version: String(Constants.expoConfig?.version ?? "1.0.0"),
     timestamp: new Date().toISOString(),
     ...event,
   };

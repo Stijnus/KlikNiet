@@ -19,20 +19,19 @@ export default function AlertsScreen() {
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [status, setStatus] = useState<FeedStatus>("loading");
 
-  const loadAlerts = () => {
+  const loadAlerts = async () => {
     setStatus("loading");
-    alertRepo.getAlerts()
-      .then((items) => {
-        setAlerts(items);
-        setStatus("ready");
-      })
-      .catch(() => {
-        setAlerts([]);
-        setStatus("error");
-      });
+    try {
+      const items = await alertRepo.getAlerts();
+      setAlerts(items);
+      setStatus("ready");
+    } catch {
+      setAlerts([]);
+      setStatus("error");
+    }
   };
 
-  useEffect(loadAlerts, []);
+  useEffect(() => { void loadAlerts(); }, []);
 
   const isEmpty = alerts.length === 0;
   const isFallback = status === "ready" && alerts.length > 0 && alerts.every((alert) => alert.source !== "Safeonweb");
