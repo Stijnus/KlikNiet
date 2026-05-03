@@ -1,49 +1,173 @@
 # KlikNiet Promo Demo
 
-Disposable browser demo for recording screenshots and short promo videos.
+Disposable browser demo for recording clean screenshots and short promotional videos of the KlikNiet mobile app. Runs entirely in the browser — no Expo, no React Native, no build step.
 
-## Open
+All data is seeded and fake. No real credentials, phone numbers, URLs, or documents.
 
-Open `promo-demo/index.html` in a browser, or run a tiny local static server from the repo root:
+---
+
+## Quick start
 
 ```bash
+# Terminal 1 — start the local server
 python -m http.server 8090
+
+# Open in browser
+open http://localhost:8090/promo-demo/
 ```
 
-Then open `http://localhost:8090/promo-demo/`.
+The page shows a phone mockup (390×844px at 1× scale) on the left and scene navigation controls on the right.
 
-## Record
+---
 
-- Use the phone frame as the recording area.
-- Use `Next scene`, `Previous`, or the keyboard arrow keys to move through scenes.
-- Use `Auto` or the spacebar for an auto-advancing promo flow.
-- URL scene links are stable, for example `?scene=belgium-alerts`.
-- Toggle **Dark** / **Light** theme with the theme button.
+## Recording
 
-## Screenshots
+| Action | Input |
+|--------|-------|
+| Next scene | Click **Next scene** or press **→** |
+| Previous scene | Click **Previous** or press **←** |
+| Auto-advance | Click **Auto** or press **Space** (3.6s interval) |
+| Toggle dark theme | Click **Dark** / **Light** button |
+| Jump to scene | Click numbered chip in the sidebar, or use URL `?scene=home` |
 
-Run the Playwright script to capture all scenes as PNGs:
+Dark theme persists via `localStorage`. Auto-advance loops through all 21 scenes.
+
+---
+
+## Screenshots (Playwright)
 
 ```bash
+# Requires Playwright (already in the project)
 node promo-demo/screenshot.mjs
 ```
 
-Output:
-- `c:/tmp/promo-shots/fixed/` — phone mockup with bezel and rounded corners (13 files)
-- `c:/tmp/promo-shots/full/` — full scrolled content, no bezel (8 files, tall scenes only)
+**Output** — `c:/tmp/promo-shots/`
 
-Scenes: onboarding, home, link-check, message-check, number-check, qr-check, screenshot-check, email-header-check, profile, belgium-alerts, netherlands-alerts, luxembourg-alerts, link-result, message-result, number-result, qr-result, screenshot-result, email-header-result, privacy, emergency, closing (21 total)
+| Directory | Content | Count | Dimensions |
+|-----------|---------|-------|------------|
+| `fixed/` | Phone mockup with dark bezel, notch, status bar, rounded corners | 21 | 390×844 native (780×1688 at 2× DPI) |
+| `full/` | Full scrolled content with straight bezel frame | 11 | 390 × variable (966–1698) |
+
+The script takes ~90 seconds to complete. It launches Chrome headlessly, visits each scene via `?scene=`, injects transparent backgrounds, and captures at 2× device pixel ratio.
+
+**Full screenshots** are only taken for scenes where content exceeds one screen height. Compact scenes that fit entirely in the viewport (message-check, privacy, all alerts) get only the fixed shot.
+
+---
+
+## Scene catalogue (21 scenes)
+
+### App flow
+
+| # | ID | Title | Fixed | Full height |
+|---|-----|-------|-------|-------------|
+| 01 | `onboarding` | Onboarding | ✓ | 1512 |
+| 02 | `home` | Home — with alert previews | ✓ | 1698 |
+| 03 | `link-check` | Link check input | ✓ | — |
+| 04 | `message-check` | Message check input | ✓ | — |
+| 05 | `number-check` | Number check input | ✓ | — |
+| 06 | `qr-check` | QR check input | ✓ | — |
+| 07 | `screenshot-check` | Screenshot check input | ✓ | — |
+| 08 | `email-header-check` | Email header check input | ✓ | — |
+| 09 | `profile` | Profile / settings | ✓ | 1232 |
+
+### Country alerts
+
+| # | ID | Title | Fixed | Full height |
+|---|-----|-------|-------|-------------|
+| 10 | `belgium-alerts` | Belgium — Safeonweb | ✓ | — |
+| 11 | `netherlands-alerts` | Netherlands — Fraudehelpdesk | ✓ | — |
+| 12 | `luxembourg-alerts` | Luxembourg — GOVCERT.LU | ✓ | — |
+
+### Scan results
+
+| # | ID | Title | Risk | Fixed | Full height |
+|---|-----|-------|------|-------|-------------|
+| 13 | `link-result` | Link scan — phishing domain | High | ✓ | 1295 |
+| 14 | `message-result` | Message scan — suspicious SMS | Suspicious | ✓ | 1249 |
+| 15 | `number-result` | Number scan — fraud caller | Suspicious | ✓ | 1266 |
+| 16 | `qr-result` | QR scan — safe destination | Low | ✓ | 1179 |
+| 17 | `screenshot-result` | Screenshot — fake login | High | ✓ | 1294 |
+| 18 | `email-header-result` | Email headers — SPF/DKIM fail | High | ✓ | 1393 |
+
+### Utility
+
+| # | ID | Title | Fixed | Full height |
+|---|-----|-------|-------|-------------|
+| 19 | `privacy` | Privacy / local-first info | ✓ | — |
+| 20 | `emergency` | Emergency guidance checklist | ✓ | 1314 |
+| 21 | `closing` | Promo closing — app features | ✓ | 966 |
+
+---
+
+## Design system
+
+The demo follows KlikNiet's "Serene Sentinel" design system:
+
+- **Colors** — 22 CSS custom properties matching `src/theme/tokens.ts` exactly (primary `#004494`, background `#f9f9ff`, text `#1a1b21`)
+- **No borders** — surfaces are separated by tonal layering (background → surface → component), not lines
+- **Blue-tinted shadows** — all `box-shadow` values use primary-blue ambient colour
+- **24px padding** — consistent `spacing.lg` on all card surfaces
+- **Typography** — Public Sans (headlines) + Inter (body), mirroring the real app
+- **Icon system** — inline Lucide SVG icons (MIT) rendered via stroke-based paths, 24×24 viewbox
+- **Dark theme** — complete `[data-theme="dark"]` block with all tokens from `tokens.ts` dark mode
+
+---
+
+## File structure
+
+```
+promo-demo/
+├── README.md              # This file
+├── index.html             # Recording studio layout (phone frame + controls)
+├── promo.js               # All scenes, icons, runtime, theme toggle
+├── styles.css             # 1250 lines — light/dark themes, component styles
+├── screenshot.mjs         # Playwright script for batch PNG capture
+└── verify-promo-demo.mjs  # 45+ assertions — scene coverage, token alignment, isolation
+```
+
+---
+
+## Verification
+
+```bash
+node promo-demo/verify-promo-demo.mjs
+```
+
+Asserts:
+- All 21 scenes present and matching real app patterns
+- Dark theme CSS selector and all dark token values present
+- No hardcoded light card backgrounds (uses `var(--card-bg)`)
+- No hardcoded white text (uses `--text-inverse`)
+- Tertiary colour matches `tokens.ts` exactly (`#591e00`)
+- Onboarding content matches real app's 4 slides
+- No imports from mobile app codebase (react-native, expo, etc.)
+- No unsafe promotional claims
+- README explains clean deletion
+
+---
 
 ## Safety
 
-This demo uses seeded fake/demo data only. Do not paste real passwords, bank codes, private screenshots, phone numbers, URLs, or documents into promo material.
+- All data is seeded and fake — Safeonweb, Fraudehelpdesk, and GOVCERT.LU alert content is synthetic
+- Do not paste real passwords, bank codes, phone numbers, URLs, or documents
+- The demo has no network requests beyond Google Fonts and the app icon
 
-## Delete After Recording
+### After recording
 
-After the promo video and screenshots are done, delete the full `promo-demo/` folder. Then run:
+Delete the `promo-demo/` folder and commit the removal:
 
 ```bash
-git status
+git rm -r promo-demo/
+git commit -m "chore: remove promo-demo after recording"
+git push
 ```
 
-Only `promo-demo/` files should disappear. No mobile app files should need cleanup.
+---
+
+## Video editing tips
+
+- Use `fixed/` shots for scene transitions and intro/outro framing — they have the polished phone mockup with rounded bezel
+- Use `full/` shots when showcasing complete scrollable content — they capture everything below the fold
+- Both sets share identical 390px width — they layer perfectly
+- Record the browser view with the phone frame at native resolution for motion; use screenshots for static inserts
+- Toggle dark theme for a second recording pass — doubles your footage variety for the same scenes
