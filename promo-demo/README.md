@@ -312,3 +312,38 @@ git push
 - Both sets share identical 390px width — they layer perfectly
 - Record the browser view with the phone frame at native resolution for motion; use screenshots for static inserts
 - Toggle dark theme for a second recording pass — doubles your footage variety for the same scenes
+
+---
+
+## Using with Claude Code
+
+Open Claude Code in the KlikNiet repository and paste this prompt:
+
+```
+I'm in the KlikNiet repo on the promo-video branch. I need you to generate the promo video.
+
+Steps:
+
+1. Start a local HTTP server:
+   python -m http.server 8090
+
+2. Generate all screenshots:
+   node promo-demo/screenshot.mjs
+
+3. Install Remotion dependencies (if not already done):
+   cd promo-demo/remotion && npm install && cd ../..
+
+4. Copy screenshots into Remotion's public directory:
+   node -e "import {cpSync,mkdirSync} from 'fs'; mkdirSync('promo-demo/remotion/public',{recursive:true}); cpSync('c:/tmp/promo-shots/fixed','promo-demo/remotion/public',{recursive:true,force:true})"
+
+5. Render both promo videos:
+   cd promo-demo/remotion && npx remotion render src/index.ts KlikNietPromo c:/tmp/promo-videos/klikniet-promo-vertical.mp4 && npx remotion render src/index.ts KlikNietPromoLandscape c:/tmp/promo-videos/klikniet-promo-landscape.mp4
+
+Output will be in c:/tmp/promo-videos/ as two MP4 files.
+
+Before rendering, read promo-demo/remotion/src/Main.tsx to see the SCENES array — you can adjust timing (holdFrames), text overlays, or add/remove scenes there. Run `npx remotion studio` to preview changes live.
+
+If you want to add background music, place music.mp3 in promo-demo/remotion/public/ and uncomment the <Audio> line in Main.tsx.
+```
+
+Claude Code will execute all steps sequentially and output two polished MP4 files.
