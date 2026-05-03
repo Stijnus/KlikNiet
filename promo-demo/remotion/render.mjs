@@ -1,32 +1,34 @@
-// Copies screenshots into Remotion's public/ directory, then renders the video.
-// Run: node promo-demo/remotion/render.mjs
+// Renders all four KlikNiet promo videos.
+// Screenshots are expected to already be in promo-demo/remotion/public/.
+// Run from the repo root: node promo-demo/remotion/render.mjs
 
-import { cpSync, mkdirSync, existsSync } from "fs";
+import { existsSync, mkdirSync } from "fs";
 import { execSync } from "child_process";
 
-const screenshotDir = "c:/tmp/promo-shots/fixed";
-const publicDir = "promo-demo/remotion/public";
+const publicDir = new URL("public", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
+const outDir = "c:/tmp/promo-videos";
 
-if (!existsSync(screenshotDir)) {
-  console.error("Screenshots not found. Run 'node promo-demo/screenshot.mjs' first.");
+if (!existsSync(publicDir + "/home.png")) {
+  console.error("Screenshots not found in promo-demo/remotion/public/.");
+  console.error("Run 'node promo-demo/screenshot.mjs' first, then copy the output into public/.");
   process.exit(1);
 }
 
-console.log("Copying screenshots to public/ ...");
-mkdirSync(publicDir, { recursive: true });
-cpSync(screenshotDir, publicDir, { recursive: true, force: true });
-console.log("Done.");
+mkdirSync(outDir, { recursive: true });
 
-console.log("\nRendering 9:16 vertical promo video ...");
-execSync("npx remotion render KlikNietPromo c:/tmp/promo-videos/klikniet-promo-vertical.mp4", {
-  cwd: "promo-demo/remotion",
-  stdio: "inherit",
-});
+const renders = [
+  { id: "KlikNietPromoFull",          out: `${outDir}/klikniet-promo-full-vertical.mp4` },
+  { id: "KlikNietPromoFullLandscape", out: `${outDir}/klikniet-promo-full-landscape.mp4` },
+  { id: "KlikNietPromoShort",         out: `${outDir}/klikniet-promo-short-vertical.mp4` },
+  { id: "KlikNietPromoShortLandscape",out: `${outDir}/klikniet-promo-short-landscape.mp4` },
+];
 
-console.log("\nRendering 16:9 landscape promo video ...");
-execSync("npx remotion render KlikNietPromoLandscape c:/tmp/promo-videos/klikniet-promo-landscape.mp4", {
-  cwd: "promo-demo/remotion",
-  stdio: "inherit",
-});
+for (const { id, out } of renders) {
+  console.log(`\nRendering ${id} → ${out} ...`);
+  execSync(`npx remotion render src/index.ts ${id} "${out}"`, {
+    cwd: new URL(".", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"),
+    stdio: "inherit",
+  });
+}
 
-console.log("\nDone! Videos saved to c:/tmp/promo-videos/");
+console.log(`\nDone! All videos saved to ${outDir}`);

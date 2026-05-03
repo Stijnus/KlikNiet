@@ -4,7 +4,7 @@ const TRANSITION_FRAMES = 15; // 0.5s cross-fade
 const FPS = 30;
 
 // ── Scene definitions ─────────────────────────────────────────────────────
-const SCENES = [
+const SCENES: { screenshot: string; holdFrames: number; text: string | false }[] = [
   // Intro
   { screenshot: "onboarding.png",     holdFrames: 240, text: false },
   // App flow

@@ -1,21 +1,23 @@
-# KlikNiet Beta Execution Checklist v2
+# KlikNiet Beta Execution Checklist v3
 
-> **Goal**: Ship a closed beta with full anonymous functionality, local-first data, live threat enrichment, cautious result wording, and polished core UX -- without auth.
+> **Goal**: Ship a closed beta/TestFlight build with full anonymous functionality, local-first data, Benelux country profiles, live official alert feeds, cautious result wording, and polished core UX -- without auth.
 >
-> **Date**: 2026-04-05
-> **Target**: Internal TestFlight + Google Play Internal Testing
+> **Date**: 2026-05-03
+> **Target**: Apple TestFlight + Google Play Internal/Closed Testing
 
 ---
 
 ## Guiding Principle
 
-KlikNiet beta should feel like a trustworthy, polished, privacy-first anti-phishing app for Belgian consumers.
+KlikNiet beta should feel like a trustworthy, polished, privacy-first anti-phishing app for Benelux consumers.
 
 This beta is **not** about accounts, sync, or cloud identity.
 This beta **is** about:
 
 - reliable scan flows
 - stable backend enrichment
+- correct country-specific defaults for Belgium, Netherlands, and Luxembourg
+- official/local alert feeds that degrade gracefully
 - honest, cautious results
 - strong release discipline
 - crash visibility
@@ -30,7 +32,12 @@ This beta **is** about:
 - 6 scan flows fully working
 - local-first history
 - onboarding
-- alerts
+- required first-run country choice for Belgium, Netherlands, or Luxembourg
+- country switch in Profile
+- country-specific alerts:
+  - BE: Safeonweb
+  - NL: Fraudehelpdesk
+  - LU: GOVCERT.LU with local fallback
 - emergency/help
 - live backend enrichments
 - QR camera scanning
@@ -41,6 +48,7 @@ This beta **is** about:
 - basic analytics
 - optional share-in flows if stable enough
 - optional push alerts if operational workflow is ready
+- store beta submission setup for TestFlight and Google Play testing tracks
 
 ### Explicitly out of scope for beta
 - auth / user accounts
@@ -54,12 +62,21 @@ This beta **is** about:
 - safe-preview browser
 - full E2E suite as a beta blocker
 - AI / ML features (heuristics + Safe Browsing + VirusTotal are sufficient for beta; AI OCR for screenshot is the highest-value post-beta addition)
+- worldwide launch; beta stays Benelux-focused
 
 ---
 
 ## Beta Definition
 
-> KlikNiet beta ships with full anonymous functionality, local-first data, live threat enrichment, cautious result wording, crash reporting, and polished core UX. Auth, sync, and cloud identity features remain post-beta. Push alerts and share-in flows are included only if implementation is stable enough for beta.
+> KlikNiet beta ships with full anonymous functionality, local-first data, Benelux country profiles, live official alert feeds, live threat enrichment, cautious result wording, crash reporting, and polished core UX. Auth, sync, and cloud identity features remain post-beta. Push alerts and share-in flows are included only if implementation is stable enough for beta.
+
+---
+
+## Store Beta Notes
+
+- **Apple TestFlight**: beta builds submitted through TestFlight should still be intended for public distribution and comply with App Review Guidelines. Source: https://developer.apple.com/testflight and https://developer.apple.com/app-store/review/guidelines
+- **Google Play**: use Internal Testing for fast sanity checks, then Closed Testing when preparing broader beta access. Some personal Play Console accounts created after November 13, 2023 have extra testing requirements before production access. Source: https://support.google.com/googleplay/android-developer/answer/9845334
+- **Claim discipline**: store metadata must say KlikNiet helps spot suspicious links/messages and gives cautious guidance. Do not claim that it blocks all phishing, prevents all scams, or guarantees safety.
 
 ---
 
@@ -78,9 +95,18 @@ These are hard blockers. No beta without them.
 - [x] Verify iOS bundle identifier `be.klikniet.app`
 - [x] Add `expo-updates` configuration for OTA updates
 - [x] Configure `preview` profile for staging/live remote enrichment
+- [x] Confirm Expo app version is `1.0.0` pre-release
+- [x] Confirm app assets are wired in `app.json`:
+  - icon
+  - splash image
+  - light theme launch background
 - [ ] Configure Android keystore / upload key for Play Store
 - [ ] Configure iOS provisioning profiles and certificates
-- [ ] Create `.env.staging` and `.env.production`
+- [ ] Configure EAS environment secrets for preview and production:
+  - `EXPO_PUBLIC_SUPABASE_URL`
+  - `EXPO_PUBLIC_SUPABASE_ANON_KEY`
+  - `EXPO_PUBLIC_SENTRY_DSN`
+  - provider keys where needed server-side only
 - [ ] Use separate Supabase projects / keys for staging and production
 - [ ] Verify `app.json` / app config versioning strategy:
   - semantic app version
@@ -88,6 +114,8 @@ These are hard blockers. No beta without them.
   - iOS build number
 - [ ] Produce first internal Android build
 - [ ] Produce first internal iOS TestFlight build
+- [ ] Upload Android build to Play Console Internal Testing
+- [ ] Upload iOS build to App Store Connect / TestFlight
 - [ ] Verify fresh install launches cleanly on both platforms
 - [ ] Verify upgrade install also launches cleanly from an older dev build
 
@@ -179,6 +207,16 @@ These are hard blockers. No beta without them.
   - all 4 locale files load
   - interpolation with missing vars
   - locale switching
+- [x] Add **country profile tests**:
+  - supported Benelux country codes
+  - region detection fallback
+  - country-specific trusted domains, brands, emergency contacts, and phone defaults
+- [x] Add **country alert tests**:
+  - local fallback returns BE/NL/LU alerts
+  - BE uses Safeonweb
+  - NL uses Fraudehelpdesk
+  - LU uses GOVCERT.LU before local fallback
+  - stale cached alerts do not hide working live country feeds
 - [x] Add **reason builder tests** for backend enrichment thresholds:
   - domain age
   - safe browsing response mapping
@@ -187,7 +225,8 @@ These are hard blockers. No beta without them.
 - [x] Update `package.json` test script to run all tests consistently
 
 **Estimated effort**: 2-3 days
-**Done when**: `npm test` runs a meaningful suite across the major engines and state logic with zero failures.
+**Current status**: latest verified suite was `168/168` passing.
+**Done when**: `npm test` runs a meaningful suite across the major engines, country profiles, alert repositories, and state logic with zero failures.
 
 ---
 
@@ -249,6 +288,11 @@ These are hard blockers. No beta without them.
   - disable Tellows
   - disable alerts
   - add maintenance banner
+- [ ] Verify country-aware config behavior:
+  - BE defaults to Belgian trusted domains and emergency contacts
+  - NL defaults to Dutch trusted domains and emergency contacts
+  - LU defaults to Luxembourg trusted domains and emergency contacts
+  - switching country in Profile reloads Home and Alerts without reinstalling
 
 **Estimated effort**: 0.5-1 day
 **Done when**: You can disable a broken remote feature from Supabase and the app adapts safely without needing a new store build.
@@ -273,6 +317,16 @@ These are hard blockers. No beta without them.
   - "KlikNiet biedt geen garantie. Neem bij twijfel rechtstreeks contact op met de officiële organisatie via haar officiële website of telefoonnummer."
 - [ ] Review all four language files for tone consistency
 - [ ] Review onboarding / FAQ / alerts copy for same cautious tone
+- [ ] Review store-facing claims:
+  - do not say "blocks all phishing"
+  - do not say "prevents all scams"
+  - do not imply guaranteed safety
+  - describe KlikNiet as decision support and warning-sign detection
+- [ ] Review country copy in all four locales:
+  - NL: België, Nederland, Luxemburg
+  - FR: Belgique, Pays-Bas, Luxembourg
+  - EN: Belgium, Netherlands, Luxembourg
+  - DE: Belgien, Niederlande, Luxemburg
 
 **Estimated effort**: 0.5-1 day
 **Done when**: No user-facing result copy implies guaranteed safety or encourages blind trust.
@@ -311,16 +365,27 @@ These are hard blockers. No beta without them.
 - [ ] Reference hosted privacy policy in store metadata
 - [ ] Prepare App Store privacy nutrition labels
 - [ ] Prepare Play Store data safety answers
+- [ ] Prepare Google Play app access/testing notes:
+  - explain anonymous/no-login flow
+  - explain country selection without GPS
+  - list tester smoke scenarios
+- [ ] Prepare App Store Review/TestFlight notes:
+  - explain anonymous/no-login flow
+  - explain camera/photo permissions
+  - explain remote alert/enrichment behavior
 - [ ] Verify permission copy for camera / photo library / notifications is accurate
 - [ ] Document local storage usage:
   - onboarding flag
   - scan history
   - config cache
   - language setting
+  - selected country
+  - country-specific alert cache
   - analytics opt-out preference
   - anonymous install ID
 - [ ] Document remote transmission:
   - edge function inputs
+  - official alert feed requests
   - anonymous reports
   - crash reporting metadata
   - analytics events
@@ -332,6 +397,8 @@ These are hard blockers. No beta without them.
 **Estimated effort**: 1 day
 **Done when**: Privacy policy is live, store safety forms are ready, and the app's data handling is clearly documented and disclosed.
 
+**Store copy guardrail**: App Store / Play Store copy should say KlikNiet helps users check suspicious links, phone numbers, messages, QR codes, screenshots, and email headers. It must not market the app as a replacement for banks, police, official fraud reporting channels, or professional security tools.
+
 ---
 
 ## 9. Device & Scenario Smoke-Test Matrix
@@ -341,6 +408,14 @@ These are hard blockers. No beta without them.
 - [ ] Fresh install on iPhone
 - [ ] Fresh install on Android
 - [ ] Upgrade install over older dev build
+- [ ] First-run onboarding country choice:
+  - Belgium
+  - Netherlands
+  - Luxembourg
+- [ ] Profile country switching:
+  - BE -> NL
+  - NL -> LU
+  - LU -> BE
 - [ ] Launch with no network
 - [ ] Launch with flaky / slow network
 - [ ] Link scan end-to-end
@@ -357,7 +432,12 @@ These are hard blockers. No beta without them.
 - [ ] History save / open / clear flow
 - [ ] Result sharing flow
 - [ ] Alerts screen load
+- [ ] Alerts source validation:
+  - Belgium shows Safeonweb alerts or Safeonweb fallback state
+  - Netherlands shows Fraudehelpdesk alerts or fallback state
+  - Luxembourg shows GOVCERT.LU alerts or local fallback state
 - [ ] Emergency screen load
+- [ ] Emergency guidance matches selected country
 - [ ] Onboarding first-run behavior
 - [ ] Locale switching behavior
 
@@ -386,6 +466,19 @@ These are hard blockers. No beta without them.
 - [ ] Set up feedback intake channel for testers
 - [ ] Set up issue template for beta feedback
 - [ ] Assign ownership for triage and release decisions
+- [ ] Prepare tester invite copy:
+  - install link
+  - supported countries
+  - what to test
+  - what not to submit (real passwords, bank codes, private documents)
+  - where to send feedback
+- [ ] Prepare beta feedback template:
+  - device/platform/build number
+  - selected country
+  - locale
+  - scan type
+  - expected vs actual behavior
+  - screenshot optional, with warning not to include private data
 
 **Estimated effort**: 0.5 day
 **Done when**: There is a clear cutoff for features and a clear path for handling incoming beta issues.
@@ -499,7 +592,7 @@ These are valuable, but intentionally postponed.
 |---------|--------------|
 | Auth / user accounts | No beta-critical feature depends on identity |
 | Cloud sync / cloud history | Local-first is sufficient for beta |
-| User profiles | Requires auth and backend identity model |
+| Account-backed user profiles | Requires auth and backend identity model; local Profile screen is allowed for beta |
 | Community profiles / trust scores | Requires identity and moderation model |
 | Widgets | Nice-to-have, not core product value |
 | Certificate pinning | Better suited for post-beta production hardening |
@@ -514,56 +607,45 @@ These are valuable, but intentionally postponed.
 
 ---
 
-# Execution Order
+# Current Beta-Critical Delta
+
+Based on the latest `main`, the remaining work is mostly release operations and manual validation, not core product implementation.
 
 ## Step 1 -- Release Foundation
-**Estimated**: 2 days
-
-- Build & release setup
-- Signing
-- Env separation
-- OTA configuration
-- First internal device builds
-
-## Step 2 -- Production Hardening
-**Estimated**: 2-3 days
-
-- Sentry
-- Backend hardening
-- Remote config / kill switch
-- Failure-path audit
-
-## Step 3 -- Quality
-**Estimated**: 3-4 days
-
-- Core test suite
-- Copy safety audit
-- Accessibility pass
-- Smoke-test matrix
-
-## Step 4 -- Strong Beta Additions
-**Estimated**: 3-5 days
-
-- QR scanner
-- Share extension / share target
-- Basic analytics
-- Push notifications if stable enough
-
-## Step 5 -- Closed Beta Prep
 **Estimated**: 1-2 days
 
-- Privacy URL
-- Store metadata
-- Tester instructions
-- Feedback channel
-- Freeze + triage setup
+- Configure Android and iOS credentials
+- Configure EAS preview/production secrets
+- Produce Android and iOS preview builds
+- Upload to Play Internal Testing and TestFlight
 
----
+## Step 2 -- Store And Privacy
+**Estimated**: 1-2 days
+
+- Host privacy policy
+- Complete Play Data Safety
+- Complete App Store privacy labels
+- Prepare review notes and tester instructions
+
+## Step 3 -- Real-Device Validation
+**Estimated**: 1-2 days
+
+- Run `docs/BETA-SMOKE-MATRIX.md`
+- Verify BE/NL/LU feeds on real devices
+- Verify Sentry smoke event in beta build
+- Verify no PII appears in logs/crash events
+
+## Step 4 -- Triage Setup
+**Estimated**: 0.5 day
+
+- Freeze non-blocker features
+- Create feedback channel
+- Create beta issue template
+- Decide who can approve store uploads
 
 # Total Estimate
 
-**Core beta path (P0 only)**: ~8-12 working days
-**Strong beta with major P1 items**: ~11-16 working days
+**Current path to store beta from latest `main`**: ~3-6 working days, assuming store accounts, Apple membership, Android signing, Supabase secrets, and EAS credentials are available.
 
 ---
 
@@ -573,6 +655,9 @@ KlikNiet is ready for closed beta when all of the following are true:
 
 - [ ] Internal iOS and Android builds install on real devices
 - [ ] All 6 scan flows work or fail gracefully
+- [ ] First-run country selection works for BE, NL, and LU
+- [ ] Profile country switching works and reloads Home/Alerts
+- [ ] BE/NL/LU alert feeds show official sources or clear fallback states
 - [ ] Core backend enrichments are observable and remotely controllable
 - [ ] Sentry is live and scrubbed of PII
 - [ ] Core test suite passes reliably
@@ -586,4 +671,4 @@ KlikNiet is ready for closed beta when all of the following are true:
 
 # Final Product Positioning for Beta
 
-> KlikNiet beta is a privacy-first, anonymous, Belgian anti-phishing app with local-first history, multi-vector scam checks, live threat enrichment, cautious guidance, and a polished mobile UX -- intentionally shipped without auth, sync, or cloud identity until the core product is validated.
+> KlikNiet beta is a privacy-first, anonymous Benelux anti-phishing app with local-first history, country-aware alerts, multi-vector scam checks, live threat enrichment, cautious guidance, and a polished mobile UX -- intentionally shipped without auth, sync, or cloud identity until the core product is validated.
