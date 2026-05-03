@@ -71,6 +71,66 @@ The resulting `.webm` can be imported directly into any video editor (DaVinci Re
 
 ---
 
+## AI promo video prompt
+
+Use this prompt with an AI video tool (Runway, Pika, Sora, or similar) to produce a finished promo from the raw recording:
+
+```
+You are editing a 60–90 second promo video for KlikNiet, a Belgian consumer anti-phishing app.
+
+Source material: a 90-second raw screen recording (390×844 WebM) walking through the app's 21 screens. Trim, pace, and polish it.
+
+Tone:
+  Calm, authoritative, trustworthy. No cyberpunk or fear-mongering.
+  Think "digital wellness" — professional, warm, reassuring.
+
+Required content (must appear):
+  1. App logo + tagline "A calm second opinion before you click." (2–3s intro)
+  2. Onboarding flow — 4 slides showing welcome, tools, privacy, country picker (8–10s)
+  3. Home screen scroll — hero greeting, tool grid, alert previews (6–8s)
+  4. Two check-flow demos — link check input + result (high risk), message check input + result (suspicious) (12–15s)
+  5. Country alerts — Belgium alert cards from Safeonweb (4–5s)
+  6. Privacy scene — "No GPS. No account." (4–5s)
+  7. Emergency checklist — 4 steps (5–6s)
+  8. Closing — feature cards + "Available for Beta testing" (6–8s)
+  9. End card — KlikNiet logo, tagline, benelux beta, no account needed (3–4s)
+
+Transitions:
+  Use soft cross-fades or gentle slides. No flashy effects.
+  Add subtle zoom/pan on static screens to keep visual interest.
+
+Text overlays (white, semi-bold, small, bottom-third):
+  - "Scan links, messages, numbers and QR codes"
+  - "Official alerts from Safeonweb, Fraudehelpdesk, GOVCERT.LU"
+  - "Private by design — scan history stays on your device"
+  - "Emergency guidance when something goes wrong"
+
+Music:
+  Soft instrumental — ambient electronic or gentle piano.
+  No lyrics. Beat should build slightly toward the closing.
+
+Output:
+  1080×1920 (9:16 vertical) or 1920×1080 (16:9 horizontal).
+  Frame the phone footage centered with a subtle gradient background matching the app's primary blue (#004494).
+  Export as MP4, H.264, 30fps.
+```
+
+**Manual editing workflow** (if not using AI video tools):
+
+| Step | What to do | Source |
+|------|-----------|--------|
+| 1 | Extract the phone-walkthrough portion from the raw `.webm` | `record-video.mjs` output |
+| 2 | Frame it centered on a 1080p canvas with a `#004494` → `#f9f9ff` gradient background | — |
+| 3 | Cut to key moments: onboarding, home, link result, alerts, emergency, closing | Raw video |
+| 4 | Add text overlays at key beats (see overlay list above) | — |
+| 5 | Add cross-fade transitions between cuts (0.5s) | — |
+| 6 | Layer background music (instrumental, no lyrics, ~90s loop) | — |
+| 7 | Add intro card: KlikNiet logo + tagline (2s fade-in) | `assets/icon.png` |
+| 8 | Add outro card: logo + "Beta testing now — Benelux" (3s) | `assets/icon.png` |
+| 9 | Export as 1080p MP4, 30fps | — |
+
+---
+
 ## Scene catalogue (21 scenes)
 
 ### App flow
