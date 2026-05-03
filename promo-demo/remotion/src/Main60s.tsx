@@ -13,7 +13,11 @@ const TRANSITION_FRAMES = 15;
 const HOOK_FRAMES = 90;
 const SPRING_CONFIG = { damping: 14, stiffness: 200, mass: 0.8 };
 const TEXT_SPRING_CONFIG = { damping: 14, stiffness: 220, mass: 0.8 };
-const PHONE_VIEWPORT_HEIGHT = 844;
+
+// Phone dimensions — images are 780×1688 px at 2× DPR (= 390×844 CSS px).
+// Displaying at 660 px wide fills ~75% of the 1920 px composition height.
+const PHONE_WIDTH = 660;
+const PHONE_VIEWPORT_HEIGHT = Math.round(PHONE_WIDTH * 844 / 390); // 1430
 
 type EntryType = "scale" | "left" | "right" | "bottom";
 
@@ -27,14 +31,14 @@ interface Scene {
 }
 
 const SCENES: Scene[] = [
-  { screenshot: "onboarding.png",     holdFrames: 240, text: false,                                 entry: "scale",  fullScreenshot: "onboarding-full.png",    scrollPx: 550 },
-  { screenshot: "home.png",           holdFrames: 180, text: "Six essential scan tools",            entry: "bottom", fullScreenshot: "home-full.png",           scrollPx: 700 },
+  { screenshot: "onboarding.png",     holdFrames: 240, text: false,                                 entry: "scale",  fullScreenshot: "onboarding-full.png",    scrollPx: 930  },
+  { screenshot: "home.png",           holdFrames: 180, text: "Six essential scan tools",            entry: "bottom", fullScreenshot: "home-full.png",           scrollPx: 1180 },
   { screenshot: "link-check.png",     holdFrames: 90,  text: false,                                 entry: "left" },
-  { screenshot: "link-result.png",    holdFrames: 210, text: "High-risk detection in seconds",      entry: "right",  fullScreenshot: "link-result-full.png",    scrollPx: 400 },
+  { screenshot: "link-result.png",    holdFrames: 210, text: "High-risk detection in seconds",      entry: "right",  fullScreenshot: "link-result-full.png",    scrollPx: 680  },
   { screenshot: "message-check.png",  holdFrames: 90,  text: false,                                 entry: "left" },
-  { screenshot: "message-result.png", holdFrames: 180, text: "Checks urgency, links, and threats",  entry: "right",  fullScreenshot: "message-result-full.png", scrollPx: 350 },
+  { screenshot: "message-result.png", holdFrames: 180, text: "Checks urgency, links, and threats",  entry: "right",  fullScreenshot: "message-result-full.png", scrollPx: 590  },
   { screenshot: "belgium-alerts.png", holdFrames: 150, text: "Official Benelux fraud alerts",       entry: "bottom" },
-  { screenshot: "emergency.png",      holdFrames: 180, text: "Emergency guidance when it matters",  entry: "bottom", fullScreenshot: "emergency-full.png",      scrollPx: 420 },
+  { screenshot: "emergency.png",      holdFrames: 180, text: "Emergency guidance when it matters",  entry: "bottom", fullScreenshot: "emergency-full.png",      scrollPx: 710  },
   { screenshot: "closing.png",        holdFrames: 270, text: false,                                 entry: "scale"  },
 ];
 
@@ -65,8 +69,8 @@ const GlowRing = ({ frame }: { frame: number }) => {
       position: "absolute",
       top: "50%",
       left: "50%",
-      width: 460,
-      height: 460,
+      width: 780,
+      height: 780,
       borderRadius: "50%",
       background: "#4d9fff",
       opacity: 0.18,
@@ -149,7 +153,7 @@ const Overlay = ({
   return (
     <div style={{
       position: "absolute",
-      bottom: 80,
+      bottom: 60,
       left: 0,
       right: 0,
       display: "flex",
@@ -166,6 +170,17 @@ const Overlay = ({
         maxWidth: "80%",
         textAlign: "center",
       }}>
+        <p style={{
+          margin: "0 0 6px",
+          fontFamily: "Inter, system-ui, sans-serif",
+          fontSize: 26,
+          fontWeight: 600,
+          color: "#4d9fff",
+          letterSpacing: "0.04em",
+          textTransform: "uppercase",
+        }}>
+          KlikNiet
+        </p>
         <p style={{
           margin: 0,
           fontFamily: "Inter, system-ui, sans-serif",
@@ -196,7 +211,7 @@ const CtaOverlay = ({
   return (
     <div style={{
       position: "absolute",
-      bottom: 80,
+      bottom: 60,
       left: 0,
       right: 0,
       display: "flex",
@@ -262,14 +277,14 @@ function getEntryTransform(entry: EntryType, springVal: number): string {
     return `${base} scale(${s})`;
   }
   if (entry === "bottom") {
-    const y = interpolate(springVal, [0, 1], [180, 0]);
+    const y = interpolate(springVal, [0, 1], [300, 0]);
     return `${base} translateY(${y}px)`;
   }
   if (entry === "left") {
-    const x = interpolate(springVal, [0, 1], [-320, 0]);
+    const x = interpolate(springVal, [0, 1], [-500, 0]);
     return `${base} translateX(${x}px)`;
   }
-  const x = interpolate(springVal, [0, 1], [320, 0]);
+  const x = interpolate(springVal, [0, 1], [500, 0]);
   return `${base} translateX(${x}px)`;
 }
 
@@ -349,17 +364,17 @@ export const Main60s = () => {
               transform: entryTransform,
             }}>
               <div style={{
-                width: 390,
+                width: PHONE_WIDTH,
                 height: scene.fullScreenshot ? PHONE_VIEWPORT_HEIGHT : undefined,
-                borderRadius: 48,
+                borderRadius: 80,
                 overflow: "hidden",
-                boxShadow: "0 0 80px rgba(0, 100, 255, 0.20), 0 32px 80px rgba(0, 68, 148, 0.50)",
-                border: "10px solid #10131a",
+                boxShadow: "0 0 120px rgba(0, 100, 255, 0.22), 0 40px 100px rgba(0, 68, 148, 0.55)",
+                border: "12px solid #10131a",
               }}>
                 <Img
                   src={staticFile(scene.fullScreenshot ?? scene.screenshot)}
                   style={{
-                    width: 390,
+                    width: PHONE_WIDTH,
                     display: "block",
                     transform: scene.scrollPx ? `translateY(${scrollY}px)` : undefined,
                   }}
