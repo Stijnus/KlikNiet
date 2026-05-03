@@ -71,6 +71,61 @@ The resulting `.webm` can be imported directly into any video editor (DaVinci Re
 
 ---
 
+## Remotion video render (polished MP4)
+
+For a production-grade promo video with cross-fade transitions, text overlays, and phone-frame framing — use Remotion:
+
+```bash
+# 1. Install dependencies (once)
+cd promo-demo/remotion
+npm install
+
+# 2. Generate screenshots (if not already done)
+cd ../..
+node promo-demo/screenshot.mjs
+
+# 3. Render both vertical and landscape promo videos
+node promo-demo/remotion/render.mjs
+```
+
+**Output** — `c:/tmp/promo-videos/`
+
+| File | Format | Resolution | Content |
+|------|--------|------------|---------|
+| `klikniet-promo-vertical.mp4` | 9:16 vertical | 1080×1920, 30fps | All 21 scenes with phone mockup, cross-fades, text overlays |
+| `klikniet-promo-landscape.mp4` | 16:9 landscape | 1920×1080, 30fps | Same content, horizontal framing |
+
+**What the Remotion composition does:**
+- Centers each PNG screenshot in a phone mockup (390px wide, dark bezel, rounded corners) on a branded gradient background
+- Cross-fades between scenes (0.5s transition)
+- Subtle scale-up animation during each scene hold (0.96 → 1.0)
+- Text overlays fade in at key moments: "Six essential scan tools", "High-risk detection in seconds", "Official Benelux fraud alerts", etc.
+- KlikNiet logo watermark in top-left corner
+- Optional: add background music by placing `music.mp3` in `remotion/public/` and uncommenting the `<Audio>` line in `src/Main.tsx`
+
+**Scene timing** (total ~2.5 minutes raw — trim in post):
+
+| Scene | Duration | Text overlay |
+|-------|----------|-------------|
+| Onboarding | 8s | — |
+| Home | 6s | Six essential scan tools |
+| Link check → Link result | 11s | High-risk detection in seconds |
+| Message check → Message result | 11s | Checks urgency, links, and threats |
+| Number, QR, Screenshot checks | 12s | — |
+| Email header check | 4s | SPF, DKIM and DMARC analysis |
+| Number, QR results | 10s | Safe QR codes verified |
+| Screenshot, Email header results | 11s | Authentication failures detected |
+| Belgium alerts | 5s | Official Benelux fraud alerts |
+| NL + Luxembourg alerts | 8s | — |
+| Profile | 5s | Choose your country — no GPS |
+| Privacy | 5s | Scan history stays on your device |
+| Emergency | 6s | Emergency guidance when it matters |
+| Closing | 7s | Beta testing now — Benelux |
+
+**Customization:** Edit `src/Main.tsx` to adjust scene timing (`holdFrames`), text overlay copy, or add/remove scenes from the `SCENES` array. Run `npx remotion studio` for a live preview while editing.
+
+---
+
 ## AI promo video prompt
 
 Use this prompt with an AI video tool (Runway, Pika, Sora, or similar) to produce a finished promo from the raw recording:
@@ -199,8 +254,16 @@ promo-demo/
 ├── promo.js               # All scenes, icons, runtime, theme toggle
 ├── styles.css             # 1250 lines — light/dark themes, component styles
 ├── screenshot.mjs         # Playwright script for batch PNG capture
-├── record-video.mjs       # Playwright script for automated video recording
-└── verify-promo-demo.mjs  # 45+ assertions — scene coverage, token alignment, isolation
+├── record-video.mjs       # Playwright script for automated WebM recording
+├── verify-promo-demo.mjs  # 45+ assertions — scene coverage, token alignment, isolation
+└── remotion/              # Remotion video project for polished MP4 render
+    ├── package.json
+    ├── tsconfig.json
+    ├── render.mjs          # Copy screenshots + render MP4
+    └── src/
+        ├── index.ts        # registerRoot entry
+        ├── Root.tsx        # Composition definitions (vertical + landscape)
+        └── Main.tsx        # 21-scene composition with transitions + overlays
 ```
 
 ---
@@ -218,7 +281,7 @@ Asserts:
 - No hardcoded white text (uses `--text-inverse`)
 - Tertiary colour matches `tokens.ts` exactly (`#591e00`)
 - Onboarding content matches real app's 4 slides
-- No imports from mobile app codebase (react-native, expo, etc.)
+- No imports from the mobile app codebase (Expo, RN, etc.)
 - No unsafe promotional claims
 - README explains clean deletion
 
