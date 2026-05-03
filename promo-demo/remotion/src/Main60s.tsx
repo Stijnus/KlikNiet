@@ -207,47 +207,42 @@ const CtaOverlay = ({
     fps,
     config: TEXT_SPRING_CONFIG,
   });
-  const ctaY = interpolate(ctaSpring, [0, 1], [28, 0]);
+  const ctaY = interpolate(ctaSpring, [0, 1], [60, 0]);
 
   return (
     <div style={{
       position: "absolute",
-      bottom: 60,
-      left: 0,
-      right: 0,
+      inset: 0,
       display: "flex",
+      alignItems: "center",
       justifyContent: "center",
       opacity,
       transform: `translateY(${ctaY}px)`,
     }}>
       <div style={{
-        background: "rgba(5, 20, 50, 0.85)",
-        backdropFilter: "blur(16px)",
-        borderRadius: 24,
-        border: "1px solid rgba(77, 155, 255, 0.30)",
-        padding: "24px 40px",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
-        gap: 12,
-        maxWidth: "80%",
+        gap: 24,
+        textAlign: "center",
       }}>
-        <Img src={staticFile("icon-dark.png")} style={{ width: 100, borderRadius: 22 }} />
+        <Img src={staticFile("icon-dark.png")} style={{ width: 180, borderRadius: 40 }} />
         <p style={{
           margin: 0,
           fontFamily: "Inter, system-ui, sans-serif",
-          fontSize: 56,
-          fontWeight: 700,
+          fontSize: 96,
+          fontWeight: 800,
           color: "#ffffff",
-          letterSpacing: "-0.02em",
+          letterSpacing: "-0.03em",
           textAlign: "center",
+          lineHeight: 1,
         }}>
           Join the beta
         </p>
         <p style={{
           margin: 0,
           fontFamily: "Inter, system-ui, sans-serif",
-          fontSize: 40,
+          fontSize: 60,
           fontWeight: 500,
           color: "#4d9fff",
           letterSpacing: "-0.01em",
@@ -255,14 +250,15 @@ const CtaOverlay = ({
         }}>
           → link in bio
         </p>
-        <div style={{ width: "100%", height: 1, background: "rgba(77, 155, 255, 0.30)", margin: "4px 0" }} />
         <p style={{
           margin: 0,
           fontFamily: "Inter, system-ui, sans-serif",
-          fontSize: 30,
-          fontWeight: 400,
-          color: "rgba(255,255,255,0.7)",
+          fontSize: 40,
+          fontWeight: 600,
+          color: "rgba(255,255,255,0.5)",
+          letterSpacing: "0.06em",
           textAlign: "center",
+          textTransform: "uppercase",
         }}>
           KlikNiet
         </p>
@@ -358,29 +354,31 @@ export const Main60s = () => {
 
         return (
           <div key={i} style={{ position: "absolute", inset: 0, opacity }}>
-            <div style={{
-              position: "absolute",
-              top: "50%",
-              left: "50%",
-              transform: entryTransform,
-            }}>
+            {!isClosing && (
               <div style={{
-                width: PHONE_WIDTH,
-                height: scene.fullScreenshot ? PHONE_VIEWPORT_HEIGHT : undefined,
-                borderRadius: 80,
-                overflow: "hidden",
-                boxShadow: "0 0 120px rgba(0, 100, 255, 0.22), 0 40px 100px rgba(0, 68, 148, 0.55)",
+                position: "absolute",
+                top: "50%",
+                left: "50%",
+                transform: entryTransform,
               }}>
-                <Img
-                  src={staticFile(scene.fullScreenshot ?? scene.screenshot)}
-                  style={{
-                    width: PHONE_WIDTH,
-                    display: "block",
-                    transform: scene.scrollPx ? `translateY(${scrollY}px)` : undefined,
-                  }}
-                />
+                <div style={{
+                  width: PHONE_WIDTH,
+                  height: scene.fullScreenshot ? PHONE_VIEWPORT_HEIGHT : undefined,
+                  borderRadius: 80,
+                  overflow: "hidden",
+                  boxShadow: "0 0 120px rgba(0, 100, 255, 0.22), 0 40px 100px rgba(0, 68, 148, 0.55)",
+                }}>
+                  <Img
+                    src={staticFile(scene.fullScreenshot ?? scene.screenshot)}
+                    style={{
+                      width: PHONE_WIDTH,
+                      display: "block",
+                      transform: scene.scrollPx ? `translateY(${scrollY}px)` : undefined,
+                    }}
+                  />
+                </div>
               </div>
-            </div>
+            )}
 
             {scene.text && (
               <Overlay
