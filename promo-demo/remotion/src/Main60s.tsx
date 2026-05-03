@@ -72,10 +72,10 @@ const LogoGlow = ({ frame }: { frame: number }) => {
       width: 700,
       height: 700,
       transform: `translate(-50%, -50%) scale(${pulse})`,
-      opacity: 0.28,
-      filter: "drop-shadow(0 0 60px #4d9fff) drop-shadow(0 0 120px #1a5cbb)",
+      opacity: 0.45,
+      filter: "drop-shadow(0 0 80px #4d9fff) drop-shadow(0 0 160px #1a5cbb)",
     }}>
-      <Img src={staticFile("icon-transparent.png")} style={{ width: 700, height: 700 }} />
+      <Img src={staticFile("icon-dark.png")} style={{ width: 700, height: 700, borderRadius: "22%" }} />
     </div>
   );
 };
