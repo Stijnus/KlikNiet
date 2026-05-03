@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>KlikNiet Promo Demo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="studio" aria-label="KlikNiet promo recording demo">
+      <section class="stage" aria-label="Phone capture frame">
+        <div class="phone-shell">
+          <div class="phone-status" aria-hidden="true">
+            <span>9:41</span>
+            <span class="status-dots">5G 100%</span>
+          </div>
+          <div id="phone-screen" class="phone-screen"></div>
+        </div>
+      </section>
+
+      <aside class="controls" aria-label="Promo controls">
+        <div>
+          <p class="eyebrow">Promo demo</p>
+          <h1>KlikNiet recording kit</h1>
+          <p class="lede">
+            Disposable browser scenes for clean screenshots and a short beta promo video.
+          </p>
+        </div>
+
+        <div class="control-row">
+          <button id="prev-scene" type="button">Previous</button>
+          <button id="next-scene" type="button" class="primary">Next scene</button>
+          <button id="toggle-auto" type="button">Auto</button>
+          <button id="toggle-theme" type="button">Dark</button>
+        </div>
+
+        <div id="scene-list" class="scene-list" aria-label="Scene selector"></div>
+
+        <div class="note">
+          <strong>Demo-safe:</strong> seeded data only. No real passwords, bank codes,
+          phone numbers, URLs, screenshots, or private documents.
+        </div>
+      </aside>
+    </main>
+
+    <script src="./promo.js"></script>
+  </body>
+</html>
