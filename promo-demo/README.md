@@ -54,6 +54,23 @@ The script takes ~90 seconds to complete. It launches Chrome headlessly, visits 
 
 ---
 
+## Video recording (Playwright)
+
+```bash
+node promo-demo/record-video.mjs
+```
+
+**Output** — `c:/tmp/promo-videos/` as a single `.webm` file (390×844, ~90 seconds).
+
+The script automates a full walkthrough of all 21 scenes:
+- Static scenes hold for ~3 seconds (comfortable reading time)
+- Tall scenes (onboarding, home, results, emergency, closing) pause at the top, then smooth-scroll to reveal all content below the fold
+- The viewport collapses to exact phone dimensions — no controls sidebar, no bezel, no status bar — giving clean app footage ready for editing
+
+The resulting `.webm` can be imported directly into any video editor (DaVinci Resolve, Premiere, Final Cut, CapCut) or converted to `.mp4` with tools like HandBrake.
+
+---
+
 ## Scene catalogue (21 scenes)
 
 ### App flow
@@ -122,6 +139,7 @@ promo-demo/
 ├── promo.js               # All scenes, icons, runtime, theme toggle
 ├── styles.css             # 1250 lines — light/dark themes, component styles
 ├── screenshot.mjs         # Playwright script for batch PNG capture
+├── record-video.mjs       # Playwright script for automated video recording
 └── verify-promo-demo.mjs  # 45+ assertions — scene coverage, token alignment, isolation
 ```
 
