@@ -1,22 +1,41 @@
 import { Composition } from "remotion";
 import { Main } from "./Main";
+import { Main60s } from "./Main60s";
 
 export const Root = () => {
   return (
     <>
       <Composition
-        id="KlikNietPromo"
+        id="KlikNietPromoFull"
         component={Main}
-        durationInFrames={5400} // 3 minutes at 30fps — trimmed in editing
+        durationInFrames={2970}
         fps={30}
         width={1080}
         height={1920}
         defaultProps={{}}
       />
       <Composition
-        id="KlikNietPromoLandscape"
+        id="KlikNietPromoFullLandscape"
         component={Main}
-        durationInFrames={5400}
+        durationInFrames={2970}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={{}}
+      />
+      <Composition
+        id="KlikNietPromoShort"
+        component={Main60s}
+        durationInFrames={1560}
+        fps={30}
+        width={1080}
+        height={1920}
+        defaultProps={{}}
+      />
+      <Composition
+        id="KlikNietPromoShortLandscape"
+        component={Main60s}
+        durationInFrames={1560}
         fps={30}
         width={1920}
         height={1080}
