@@ -62,20 +62,21 @@ const Background = ({ frame, durationInFrames }: { frame: number; durationInFram
   );
 };
 
-const GlowRing = ({ frame }: { frame: number }) => {
+const LogoGlow = ({ frame }: { frame: number }) => {
   const pulse = 1 + 0.04 * Math.sin((frame * Math.PI) / 60);
   return (
     <div style={{
       position: "absolute",
       top: "50%",
       left: "50%",
-      width: 780,
-      height: 780,
-      borderRadius: "50%",
-      background: "#4d9fff",
-      opacity: 0.18,
+      width: 700,
+      height: 700,
       transform: `translate(-50%, -50%) scale(${pulse})`,
-    }} />
+      opacity: 0.28,
+      filter: "drop-shadow(0 0 60px #4d9fff) drop-shadow(0 0 120px #1a5cbb)",
+    }}>
+      <Img src={staticFile("icon-transparent.png")} style={{ width: 700, height: 700 }} />
+    </div>
   );
 };
 
@@ -303,7 +304,7 @@ export const Main60s = () => {
       {/* Uncomment once music.mp3 is placed in remotion/public/ */}
       {/* <Audio src={staticFile("music.mp3")} volume={0.3} /> */}
 
-      <GlowRing frame={frame} />
+      <LogoGlow frame={frame} />
       <HookSequence frame={frame} fps={fps} />
 
       {SCENES.map((scene, i) => {
