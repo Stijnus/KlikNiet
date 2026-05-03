@@ -369,7 +369,6 @@ export const Main60s = () => {
                 borderRadius: 80,
                 overflow: "hidden",
                 boxShadow: "0 0 120px rgba(0, 100, 255, 0.22), 0 40px 100px rgba(0, 68, 148, 0.55)",
-                border: "12px solid #10131a",
               }}>
                 <Img
                   src={staticFile(scene.fullScreenshot ?? scene.screenshot)}
