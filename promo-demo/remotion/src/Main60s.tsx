@@ -12,6 +12,7 @@ import {
 const TRANSITION_FRAMES = 15;
 const HOOK_FRAMES = 90;
 const SPRING_CONFIG = { damping: 14, stiffness: 200, mass: 0.8 };
+const TEXT_SPRING_CONFIG = { damping: 14, stiffness: 220, mass: 0.8 };
 const PHONE_VIEWPORT_HEIGHT = 844;
 
 type EntryType = "scale" | "left" | "right" | "bottom";
@@ -99,7 +100,7 @@ const HookSequence = ({ frame, fps }: { frame: number; fps: number }) => {
         const slideSpring = spring({
           frame: Math.max(0, frame - line.inFrame),
           fps,
-          config: { damping: 14, stiffness: 220, mass: 0.8 },
+          config: TEXT_SPRING_CONFIG,
         });
         const translateY = interpolate(slideSpring, [0, 1], [30, 0]);
 
@@ -141,7 +142,7 @@ const Overlay = ({
   const textSpring = spring({
     frame: Math.max(0, frame - (startFrame + 30)),
     fps,
-    config: { damping: 14, stiffness: 220, mass: 0.8 },
+    config: TEXT_SPRING_CONFIG,
   });
   const textY = interpolate(textSpring, [0, 1], [28, 0]);
 
@@ -188,7 +189,7 @@ const CtaOverlay = ({
   const ctaSpring = spring({
     frame: Math.max(0, frame - (startFrame + 30)),
     fps,
-    config: { damping: 14, stiffness: 220, mass: 0.8 },
+    config: TEXT_SPRING_CONFIG,
   });
   const ctaY = interpolate(ctaSpring, [0, 1], [28, 0]);
 
@@ -299,7 +300,7 @@ export const Main60s = () => {
           ? interpolate(frame, [startFrame - TRANSITION_FRAMES, startFrame], [0, 1], { extrapolateRight: "clamp" })
           : interpolate(frame, [HOOK_FRAMES - TRANSITION_FRAMES, HOOK_FRAMES], [0, 1], { extrapolateRight: "clamp" });
         const fadeOut = i < SCENES.length - 1
-          ? interpolate(frame, [endFrame - TRANSITION_FRAMES, endFrame], [1, 0], { extrapolateLeft: "clamp" })
+          ? interpolate(frame, [endFrame - TRANSITION_FRAMES, endFrame], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
           : 1;
         const opacity = Math.min(fadeIn, fadeOut);
 

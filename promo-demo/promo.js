@@ -1,4 +1,4 @@
-const iconPath = "../assets/icon.png";
+const iconPath = "../assets/icon-v2.png";
 
 // ── Inline SVG icons (Lucide MIT, stroke-based, 24×24 viewBox) ──────────────
 const SVG = {
