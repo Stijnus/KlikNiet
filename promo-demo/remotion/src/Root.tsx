@@ -14,6 +14,7 @@ export const Root = () => {
         height={1920}
         defaultProps={{}}
       />
+
       <Composition
         id="KlikNietPromoFullLandscape"
         component={Main}
@@ -23,22 +24,14 @@ export const Root = () => {
         height={1080}
         defaultProps={{}}
       />
+
       <Composition
         id="KlikNietPromoShort"
         component={Main60s}
-        durationInFrames={1560}
+        durationInFrames={1800}
         fps={30}
         width={1080}
         height={1920}
-        defaultProps={{}}
-      />
-      <Composition
-        id="KlikNietPromoShortLandscape"
-        component={Main60s}
-        durationInFrames={1560}
-        fps={30}
-        width={1920}
-        height={1080}
         defaultProps={{}}
       />
     </>

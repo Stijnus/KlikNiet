@@ -1,4 +1,4 @@
-// Renders all four KlikNiet promo videos.
+// Renders the supported KlikNiet promo videos.
 // Screenshots are expected to already be in promo-demo/remotion/public/.
 // Run from the repo root: node promo-demo/remotion/render.mjs
 
@@ -20,7 +20,6 @@ const renders = [
   { id: "KlikNietPromoFull",          out: `${outDir}/klikniet-promo-full-vertical.mp4` },
   { id: "KlikNietPromoFullLandscape", out: `${outDir}/klikniet-promo-full-landscape.mp4` },
   { id: "KlikNietPromoShort",         out: `${outDir}/klikniet-promo-short-vertical.mp4` },
-  { id: "KlikNietPromoShortLandscape",out: `${outDir}/klikniet-promo-short-landscape.mp4` },
 ];
 
 for (const { id, out } of renders) {
@@ -31,4 +30,4 @@ for (const { id, out } of renders) {
   });
 }
 
-console.log(`\nDone! All videos saved to ${outDir}`);
+console.log(`\nDone! Supported videos saved to ${outDir}`);
