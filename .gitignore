@@ -17,6 +17,12 @@ pnpm-debug.log*
 .env.*
 !.env.example
 
+# Android signing material (never commit)
+*.keystore
+*.jks
+android/app/debug.keystore
+android/keystore.properties
+
 # Local editor/OS files
 .DS_Store
 .idea/

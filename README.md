@@ -228,3 +228,7 @@ The workspace contains some local/generated directories in addition to authored 
 - Local tooling files such as `.claude/`, `.agents/`, `.mcp.json`, `skills-lock.json`, and runtime logs
 
 Those are environment/build artifacts rather than part of the app's intended hand-authored architecture.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
