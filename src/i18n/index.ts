@@ -36,7 +36,6 @@ export function getLocale(): SupportedLocale {
 export function detectLocale(): SupportedLocale {
   try {
     // expo-localization is a peer dep — lazy import to avoid test crashes
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
     const { getLocales } = require("expo-localization") as { getLocales: () => { languageCode: string | null }[] };
     const lang = getLocales()[0]?.languageCode ?? "nl";
     const supported: SupportedLocale[] = ["nl", "fr", "en", "de"];

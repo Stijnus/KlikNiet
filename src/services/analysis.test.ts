@@ -787,6 +787,7 @@ test("Tellows high_risk merged with local caution yields high_risk overall", () 
 });
 
 import {
+  buildEmailHeaderResult,
   buildEmailHeaderReasons,
   buildEmailHeaderEvidence,
   prepareEmailHeaderInput,
@@ -906,17 +907,17 @@ test("email header: all pass, no mismatches → empty reasons", () => {
   assert.deepEqual(reasons, []);
 });
 
-test("email header: error → email-header-unavailable (low)", () => {
+test("email header: errors cannot produce a risk verdict", () => {
   const response: EmailHeaderAnalysis = {
     spf: null, dkim: null, dmarc: null,
     fromDomain: null, replyToDomain: null, returnPathDomain: null,
     receivedCountries: [], xMailer: null, error: "parse_error",
   };
-  const reasons = buildEmailHeaderReasons(response);
-  assert.ok(reasons.some((r) => r.id === "email-header-unavailable" && r.severity === "low"));
+  assert.throws(() => buildEmailHeaderReasons(response));
+  assert.throws(() => buildEmailHeaderResult(response));
 });
 
-test("email header: disabled provider produces no warning reason", async () => {
+test("email header: disabled provider cannot produce a verdict", async () => {
   const originalUseRemote = process.env.EXPO_PUBLIC_USE_REMOTE;
   process.env.EXPO_PUBLIC_USE_REMOTE = "true";
   try {
@@ -925,7 +926,7 @@ test("email header: disabled provider produces no warning reason", async () => {
       enableEmailHeader: false,
     });
     assert.equal(response.error, "email_header_disabled");
-    assert.deepEqual(buildEmailHeaderReasons(response), []);
+    assert.throws(() => buildEmailHeaderResult(response));
   } finally {
     if (originalUseRemote === undefined) delete process.env.EXPO_PUBLIC_USE_REMOTE;
     else process.env.EXPO_PUBLIC_USE_REMOTE = originalUseRemote;
@@ -991,4 +992,60 @@ test("email header integration: DMARC fail → high_risk overall", () => {
   const reasons = buildEmailHeaderReasons(response);
   const risk = deriveRiskFromReasons(reasons, "low");
   assert.equal(risk, "high_risk");
+});
+
+
+test("email header: offline, malformed and empty authentication responses cannot produce a verdict", async () => {
+  const previous = process.env.EXPO_PUBLIC_USE_REMOTE;
+  process.env.EXPO_PUBLIC_USE_REMOTE = "false";
+  try {
+    const unavailable = await fetchEmailHeaderAnalysis("From: sender@example.com\nSubject: Test");
+    assert.throws(() => buildEmailHeaderResult(unavailable));
+    assert.throws(() => buildEmailHeaderResult({ ...unavailable, error: null }));
+    for (const malformed of [null, {}, { spf: "pass" }, { ...unavailable, spf: "unexpected", error: null }]) {
+      assert.throws(() => buildEmailHeaderResult(malformed as EmailHeaderAnalysis));
+    }
+    const valid: EmailHeaderAnalysis = { ...unavailable, spf: "pass", dkim: "pass", dmarc: "pass", error: null };
+    assert.equal(buildEmailHeaderResult(valid).risk, "low");
+    assert.equal(buildEmailHeaderResult({ ...valid, dmarc: "fail" }).risk, "high_risk");
+  } finally {
+    if (previous === undefined) delete process.env.EXPO_PUBLIC_USE_REMOTE;
+    else process.env.EXPO_PUBLIC_USE_REMOTE = previous;
+  }
+});
+
+test("message mentions alone do not imply a high-risk request", () => {
+  for (const text of [
+    "Ik heb mijn wachtwoord gewijzigd.", "We gaan morgen betalen.",
+    "I changed my password yesterday.", "We discussed payment yesterday.",
+    "Mon mot de passe a été modifié.", "Le paiement est confirmé.",
+    "Mein Passwort wurde geändert.", "Die Zahlung ist bestätigt.",
+  ]) {
+    assert.equal(analyzeMessage(prepareMessageInput(text, "sms")).risk, "caution", text);
+  }
+  assert.equal(analyzeMessage(prepareMessageInput("We enjoyed the playground yesterday.", "sms")).risk, "low");
+});
+
+test("message credential and payment requests are recognized in all four languages", () => {
+  for (const text of [
+    "Geef uw wachtwoord door.", "Koop een cadeaukaart en stuur de code.",
+    "Send your password immediately.", "Buy a gift card and send the code.",
+    "Envoyez votre mot de passe immédiatement.", "Achetez une carte cadeau et envoyez le code.",
+    "Senden Sie Ihr Passwort sofort.", "Kaufen Sie eine Geschenkkarte und senden Sie den Code.",
+  ]) {
+    assert.equal(analyzeMessage(prepareMessageInput(text, "sms")).risk, "high_risk", text);
+  }
+});
+
+
+test("URL checks reject unsupported schemes and inspect hostname labels and credentials", () => {
+  assert.ok(prepareLinkInput("ftp://example.com/file").validationError);
+  assert.equal(analyzeLink(prepareLinkInput("https://example.com/?email=person@example.com")).risk, "low");
+  assert.ok(analyzeLink(prepareLinkInput("https://sub.xn--pple-43d.com/")).reasons.some(r => r.id === "host-shape"));
+  assert.equal(analyzeLink(prepareLinkInput("https://example.com@evil.com")).risk, "high_risk");
+});
+
+test("repeated message links are checked once", () => {
+  const input = prepareMessageInput("See https://example.com and https://example.com", "sms");
+  assert.equal(input.extractedLinks.length, 1);
 });

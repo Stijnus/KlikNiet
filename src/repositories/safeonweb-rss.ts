@@ -1,19 +1,23 @@
+import { fetchWithTimeout } from "../lib/fetch-with-timeout";
 import { XMLParser } from "fast-xml-parser";
 import type { AlertItem } from "../domain/scan";
 import type { CountryCode } from "../domain/country";
 import type { IAlertRepository } from "./interfaces/IAlertRepository";
+import { LocalAlertRepository } from "./local/alerts";
 
-const SAFEONWEB_RSS_URL = "https://safeonweb.be/nl/rss";
-const FRAUDEHELPDESK_RSS_URL = "https://www.fraudehelpdesk.nl/feed/?post_type=alert";
+const ECONOMIE_FEED_URL = "https://news.economie.fgov.be/nl/press_releases.atom";
+const AFM_FEED_URL = "https://www.afm.nl/nl-nl/rss-feed/waarschuwingen-afm";
+const POLITIE_FEED_URL = "https://rss.politie.nl/rss/algemeen/nb/alle-nieuwsberichten.xml";
+const BEE_SECURE_FEED_URL = "https://www.bee-secure.lu/fr/tag/arnaque/feed/";
 const GOVCERT_LU_ANNOUNCEMENTS_URL = "https://govcert.lu/announcements/";
 const MAX_ALERTS = 12;
 
-function resolveRssUrl(): string {
+function resolveRssUrl(source: string, directUrl: string): string {
   const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
   if (supabaseUrl) {
-    return `${supabaseUrl}/functions/v1/safeonweb-rss`;
+    return `${supabaseUrl}/functions/v1/safeonweb-rss?source=${source}`;
   }
-  return SAFEONWEB_RSS_URL;
+  return directUrl;
 }
 
 type FetchLike = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
@@ -67,14 +71,14 @@ function idFrom(prefix: string, link: string | null, title: string, index: numbe
 }
 
 function createdAtFrom(pubDate: string | null): string {
-  if (!pubDate) return new Date().toISOString();
+  if (!pubDate) return "";
   const date = new Date(pubDate);
-  return Number.isNaN(date.getTime()) ? new Date().toISOString() : date.toISOString();
+  return Number.isNaN(date.getTime()) ? "" : date.toISOString();
 }
 
 function createdAtFromIsoDate(value: string): string {
   const date = new Date(`${value}T00:00:00.000Z`);
-  return Number.isNaN(date.getTime()) ? new Date().toISOString() : date.toISOString();
+  return Number.isNaN(date.getTime()) ? "" : date.toISOString();
 }
 
 function inferRisk(title: string, summary: string): AlertItem["risk"] {
@@ -91,14 +95,25 @@ function inferRisk(title: string, summary: string): AlertItem["risk"] {
   return "caution";
 }
 
+function feedText(value: unknown): string | null {
+  const text = value && typeof value === "object" ? (value as Record<string, unknown>)["#text"] : value;
+  return typeof text === "string" ? normalizeText(text) : null;
+}
+
+// shortcut: general feeds expose only recent entries; use dedicated fraud feeds when available.
+function isFraudAlert(alert: AlertItem): boolean {
+  return /(phishing|fraud|oplicht|bankhelpdesk|nepagent|nepbank|smishing|vishing|\bscam|malafide|valse webshops)/i.test(`${alert.title} ${alert.summary}`);
+}
+
 export function parseAlertRss(
   xml: string,
   country: CountryCode = "BE",
   source = "Safeonweb",
   idPrefix = "safeonweb",
+  include: (alert: AlertItem) => boolean = () => true,
 ): AlertItem[] {
   const parser = new XMLParser({
-    ignoreAttributes: true,
+    ignoreAttributes: false,
     ignoreDeclaration: true,
     processEntities: true,
     htmlEntities: true,
@@ -111,25 +126,25 @@ export function parseAlertRss(
     return [];
   }
 
-  const channel = doc?.rss?.channel;
-  if (!channel || typeof channel !== "object") return [];
-
-  const items: unknown = (channel as Record<string, unknown>).item;
+  const items: unknown = doc?.rss?.channel?.item ?? doc?.feed?.entry;
   if (!items) return [];
   const itemList: unknown[] = Array.isArray(items) ? items : [items];
 
-  return itemList.slice(0, MAX_ALERTS).flatMap((item: unknown, index: number) => {
+  return itemList.flatMap((item: unknown, index: number): AlertItem[] => {
     if (!item || typeof item !== "object") return [];
     const entry = item as Record<string, unknown>;
 
-    const title = typeof entry.title === "string" ? normalizeText(entry.title) : null;
-    const summary = typeof entry.description === "string" ? normalizeText(entry.description) : null;
+    const title = feedText(entry.title);
+    const summary = feedText(entry.description ?? entry.summary);
 
     if (!title || !summary) return [];
 
-    const link = typeof entry.link === "string" ? entry.link : null;
+    const links = Array.isArray(entry.link) ? entry.link : [entry.link];
+    const articleLink = links.find((link) => link && typeof link === "object" && (!link["@_rel"] || link["@_rel"] === "alternate"));
+    const href = articleLink?.["@_href"];
+    const link = typeof entry.link === "string" ? entry.link : typeof href === "string" ? href : null;
     const category = typeof entry.category === "string" ? entry.category : null;
-    const pubDate = typeof entry.pubDate === "string" ? entry.pubDate : null;
+    const pubDate = feedText(entry.pubDate ?? entry.published ?? entry.updated);
 
     return [
       {
@@ -140,11 +155,11 @@ export function parseAlertRss(
         risk: inferRisk(title, summary),
         createdAt: createdAtFrom(pubDate),
         source,
-        sourceUrl: link ?? undefined,
+        sourceUrl: typeof link === "string" ? link : undefined,
         country,
       },
     ];
-  });
+  }).filter(include).slice(0, MAX_ALERTS);
 }
 
 export function parseSafeonwebRss(xml: string): AlertItem[] {
@@ -156,22 +171,23 @@ export class RssAlertRepository implements IAlertRepository {
     private readonly country: CountryCode,
     private readonly source: string,
     private readonly idPrefix: string,
-    private readonly fetcher: FetchLike = fetch,
-    private readonly rssUrl = resolveRssUrl()
+    private readonly fetcher: FetchLike = fetchWithTimeout,
+    private readonly rssUrl: string,
+    private readonly include?: (alert: AlertItem) => boolean,
   ) {}
 
   async getAlerts(): Promise<AlertItem[]> {
     const response = await this.fetcher(this.rssUrl, {
       headers: {
-        Accept: "application/rss+xml, application/xml, text/xml",
+        Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml",
       },
     });
 
     if (!response.ok) {
-      throw new Error(`Safeonweb RSS failed with ${response.status}`);
+      throw new Error(`${this.source} feed failed with ${response.status}`);
     }
 
-    const alerts = parseAlertRss(await response.text(), this.country, this.source, this.idPrefix);
+    const alerts = parseAlertRss(await response.text(), this.country, this.source, this.idPrefix, this.include);
     if (alerts.length === 0) {
       throw new Error(`${this.source} RSS returned no usable alerts`);
     }
@@ -180,15 +196,27 @@ export class RssAlertRepository implements IAlertRepository {
   }
 }
 
-export class SafeonwebAlertRepository extends RssAlertRepository {
-  constructor(fetcher: FetchLike = fetch, rssUrl = resolveRssUrl()) {
-    super("BE", "Safeonweb", "safeonweb", fetcher, rssUrl);
+export class EconomieAlertRepository extends RssAlertRepository {
+  constructor(fetcher: FetchLike = fetchWithTimeout, rssUrl = resolveRssUrl("economie", ECONOMIE_FEED_URL)) {
+    super("BE", "FOD Economie", "economie", fetcher, rssUrl, isFraudAlert);
   }
 }
 
-export class FraudehelpdeskAlertRepository extends RssAlertRepository {
-  constructor(fetcher: FetchLike = fetch, rssUrl = FRAUDEHELPDESK_RSS_URL) {
-    super("NL", "Fraudehelpdesk", "fraudehelpdesk", fetcher, rssUrl);
+export class AfmAlertRepository extends RssAlertRepository {
+  constructor(fetcher: FetchLike = fetchWithTimeout, rssUrl = resolveRssUrl("afm", AFM_FEED_URL)) {
+    super("NL", "AFM", "afm", fetcher, rssUrl);
+  }
+}
+
+export class PolitieAlertRepository extends RssAlertRepository {
+  constructor(fetcher: FetchLike = fetchWithTimeout, rssUrl = resolveRssUrl("politie", POLITIE_FEED_URL)) {
+    super("NL", "Politie", "politie", fetcher, rssUrl, isFraudAlert);
+  }
+}
+
+export class BeeSecureAlertRepository extends RssAlertRepository {
+  constructor(fetcher: FetchLike = fetchWithTimeout, rssUrl = resolveRssUrl("bee-secure", BEE_SECURE_FEED_URL)) {
+    super("LU", "BEE SECURE", "bee-secure", fetcher, rssUrl);
   }
 }
 
@@ -223,14 +251,6 @@ function parseGovcertTeasers(html: string): GovcertTeaser[] {
   return teasers.slice(0, MAX_ALERTS);
 }
 
-function parseGovcertSummary(html: string): string | null {
-  const explanation = html.match(/<h2 id=explanation>[\s\S]*?<p>([\s\S]*?)<\/p>/i);
-  if (explanation?.[1]) return normalizeHtmlText(explanation[1]);
-
-  const firstParagraph = html.match(/<div class=module-article__content>[\s\S]*?<p>([\s\S]*?)<\/p>/i);
-  return firstParagraph?.[1] ? normalizeHtmlText(firstParagraph[1]) : null;
-}
-
 function idFromGovcertUrl(sourceUrl: string, index: number): string {
   try {
     const url = new URL(sourceUrl);
@@ -243,7 +263,7 @@ function idFromGovcertUrl(sourceUrl: string, index: number): string {
 
 export class GovcertLuAlertRepository implements IAlertRepository {
   constructor(
-    private readonly fetcher: FetchLike = fetch,
+    private readonly fetcher: FetchLike = fetchWithTimeout,
     private readonly announcementsUrl = GOVCERT_LU_ANNOUNCEMENTS_URL,
   ) {}
 
@@ -263,26 +283,10 @@ export class GovcertLuAlertRepository implements IAlertRepository {
       throw new Error("GOVCERT.LU announcements returned no usable alerts");
     }
 
-    const details = await Promise.all(
-      teasers.map(async (teaser) => {
-        try {
-          const detailResponse = await this.fetcher(teaser.sourceUrl, {
-            headers: {
-              Accept: "text/html",
-            },
-          });
-          if (!detailResponse.ok) return null;
-          return parseGovcertSummary(await detailResponse.text());
-        } catch {
-          return null;
-        }
-      }),
-    );
-
     return teasers.map((teaser, index) => ({
       id: idFromGovcertUrl(teaser.sourceUrl, index),
       title: teaser.title,
-      summary: details[index] ?? "GOVCERT.LU phishing threat announcement.",
+      summary: "GOVCERT.LU phishing threat announcement.",
       tag: teaser.category,
       risk: "high_risk",
       createdAt: teaser.createdAt,
@@ -329,4 +333,24 @@ export class CountryAlertRepository implements IAlertRepository {
       return this.fallbackRepository.getAlerts(country);
     }
   }
+}
+
+export class MergedAlertRepository implements IAlertRepository {
+  constructor(private readonly repositories: IAlertRepository[]) {}
+
+  async getAlerts(country: CountryCode): Promise<AlertItem[]> {
+    const results = await Promise.allSettled(this.repositories.map((repository) => repository.getAlerts(country)));
+    const alerts = results.flatMap((result) => result.status === "fulfilled" ? result.value : []);
+    if (alerts.length === 0) throw new Error("No live alerts available");
+    return [...new Map(alerts.map((alert) => [alert.sourceUrl ?? alert.id, alert])).values()]
+      .sort((a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0)).slice(0, MAX_ALERTS);
+  }
+}
+
+export function createLiveAlertRepository(): IAlertRepository {
+  return new CountryAlertRepository({
+    BE: new EconomieAlertRepository(),
+    NL: new MergedAlertRepository([new AfmAlertRepository(), new PolitieAlertRepository()]),
+    LU: new MergedAlertRepository([new GovcertLuAlertRepository(), new BeeSecureAlertRepository()]),
+  }, new LocalAlertRepository());
 }

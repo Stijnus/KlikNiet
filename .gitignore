@@ -48,3 +48,6 @@ i18n.cache
 # Local tool config that carries credentials (never commit)
 opencode.json
 opencode.local.json
+
+# Supabase local connection metadata
+supabase/.temp/

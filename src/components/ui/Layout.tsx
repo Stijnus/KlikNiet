@@ -1,5 +1,5 @@
 import React from "react";
-import { View, type ViewProps, StyleSheet, type ViewStyle, type FlexStyle } from "react-native";
+import { View, type ViewProps, type FlexStyle } from "react-native";
 import { radii, spacing, type RadiusToken } from "../../theme/tokens";
 
 interface BoxProps extends ViewProps {

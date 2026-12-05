@@ -25,11 +25,10 @@ import {
   initializeCrashReporting,
   markCrashReportingAppLoaded,
   registerCrashReportingNavigationContainer,
-  withCrashReporting,
 } from "../src/services/crash-reporting";
-import { useShareIntent } from "./useShareIntent";
+import { useShareIntent } from "../src/utils/use-share-intent";
 
-initializeCrashReporting();
+void initializeCrashReporting().catch(() => {});
 
 function ShareIntentHandler() {
   useShareIntent();
@@ -92,23 +91,28 @@ function RootLayout() {
   }, []);
 
   useEffect(() => {
-    if ((!fontsLoaded && !fontError) || !onboardingReady) {
-      return;
-    }
+    const redirect = () => {
+      if ((!fontsLoaded && !fontError) || !onboardingReady || !navigationRef.isReady()) {
+        return;
+      }
 
-    markCrashReportingAppLoaded();
+      markCrashReportingAppLoaded();
 
-    const onOnboardingScreen = segments[0] === "onboarding";
+      const onOnboardingScreen = segments[0] === "onboarding";
 
-    if (needsOnboarding && !onOnboardingScreen) {
-      router.replace("/onboarding");
-      return;
-    }
+      if (needsOnboarding && !onOnboardingScreen) {
+        router.replace("/onboarding");
+        return;
+      }
 
-    if (!needsOnboarding && onOnboardingScreen) {
-      router.replace("/");
-    }
-  }, [fontError, fontsLoaded, needsOnboarding, onboardingReady, router, segments]);
+      if (!needsOnboarding && onOnboardingScreen) {
+        router.replace("/");
+      }
+    };
+    const unsubscribe = navigationRef.addListener("ready", redirect);
+    redirect();
+    return unsubscribe;
+  }, [fontError, fontsLoaded, navigationRef, needsOnboarding, onboardingReady, router, segments]);
 
   if ((!fontsLoaded && !fontError) || !onboardingReady) {
     return (
@@ -132,4 +136,4 @@ function RootLayout() {
   );
 }
 
-export default withCrashReporting(RootLayout);
+export default RootLayout;

@@ -8,7 +8,6 @@ import { useConfig } from "./ConfigContext";
 import type {
   MessageSource,
   ScanKind,
-  ScanReason,
   ScanResult,
   ScreenshotAsset,
   ScreenshotSignalKey,
@@ -18,12 +17,9 @@ import {
   initialState,
   createEmptyLinkInput,
   createEmptyPhoneInput,
-  createEmptyScreenshotInput,
   createEmptyMessageInput,
   createEmptyQrInput,
   createEmptyEmailHeaderInput,
-  type AppState,
-  type AppAction,
   type LinkFlowState,
   type PhoneFlowState,
   type ScreenshotFlowState,
@@ -33,29 +29,19 @@ import {
 } from "./app-state-reducer";
 import { exampleLink, exampleMessage, examplePhoneNumber, exampleQrUrl } from "../repositories/examples";
 import { addScanResult } from "../repositories/scan-history";
-import { analyzeLink, prepareLinkInput } from "../services/link-analysis";
+import { prepareLinkInput } from "../services/link-analysis";
 import { analyzeMessage, prepareMessageInput } from "../services/message-analysis";
 import { analyzePhone, preparePhoneInput } from "../services/phone-analysis";
 import {
   analyzeScreenshotChecklist,
-  createInitialScreenshotSignalSelection,
   validateScreenshotInput,
 } from "../services/screenshot-analysis";
 import { analyzeQr, prepareQrInput } from "../services/qr-analysis";
-import { fetchDomainAge, buildDomainAgeReasons, buildDomainAgeEvidence } from "../services/domain-age";
-import {
-  fetchSafeBrowsing,
-  buildSafeBrowsingReasons,
-  buildSafeBrowsingEvidence,
-  fetchVirusTotal,
-  buildVirusTotalReasons,
-  buildVirusTotalEvidence,
-} from "../services/url-reputation";
+import { analyzeLinkWithReputation } from "../services/link-reputation-analysis";
 import { fetchTellows, buildTellowsReasons, buildTellowsEvidence } from "../services/phone-reputation";
 import {
   fetchEmailHeaderAnalysis,
-  buildEmailHeaderReasons,
-  buildEmailHeaderEvidence,
+  buildEmailHeaderResult,
   prepareEmailHeaderInput,
 } from "../services/email-header-analysis";
 import { deriveRiskFromReasons, buildRecommendedActions } from "../services/analysis-helpers";
@@ -169,59 +155,7 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         dispatch({ type: "SET_LINK_VALIDATING" });
         await new Promise<void>((resolve) => setTimeout(resolve, 0));
         try {
-          const localResult = analyzeLink(prepared, config);
-
-          // Fetch domain age and Safe Browsing in parallel — never blocks or throws
-          const [domainAgeResponse, safeBrowsingResponse] = await Promise.all([
-            fetchDomainAge(prepared.hostname, config.featureFlags),
-            fetchSafeBrowsing(prepared.normalized, config.featureFlags),
-          ]);
-
-          const domainAgeReasons = buildDomainAgeReasons(domainAgeResponse);
-          const domainAgeEvidence = buildDomainAgeEvidence(domainAgeResponse);
-          const sbReasons = buildSafeBrowsingReasons(safeBrowsingResponse);
-          const sbEvidence = buildSafeBrowsingEvidence(safeBrowsingResponse);
-
-          // Conditional VirusTotal: only if Safe Browsing clean AND local risk >= caution
-          let vtReasons: ScanReason[] = [];
-          let vtEvidence: import("../domain/scan").EvidenceItem | null = null; // EvidenceItem not in top-level import yet
-          const sbClean = safeBrowsingResponse.threats.length === 0 && !safeBrowsingResponse.error;
-
-          if (sbClean && (localResult.risk === "caution" || localResult.risk === "suspicious" || localResult.risk === "high_risk")) {
-            const vtResponse = await fetchVirusTotal(prepared.normalized, config.featureFlags);
-            vtReasons = buildVirusTotalReasons(vtResponse);
-            vtEvidence = buildVirusTotalEvidence(vtResponse);
-          }
-
-          // Merge reasons and re-derive risk
-          const mergedReasons = [
-            ...localResult.reasons,
-            ...domainAgeReasons,
-            ...sbReasons,
-            ...vtReasons,
-          ];
-          const mergedRisk = deriveRiskFromReasons(mergedReasons, "low");
-          const mergedEvidence = [
-            ...localResult.evidence,
-            ...(domainAgeEvidence ? [domainAgeEvidence] : []),
-            ...(sbEvidence ? [sbEvidence] : []),
-            ...(vtEvidence ? [vtEvidence] : []),
-          ];
-
-          const linkResult: ScanResult = {
-            ...localResult,
-            reasons: mergedReasons,
-            risk: mergedRisk,
-            evidence: mergedEvidence,
-            recommendedActions: buildRecommendedActions(mergedRisk, "link"),
-            headline:
-              mergedRisk === "high_risk" ? t("link.headline.high_risk")
-              : mergedRisk === "suspicious" ? t("link.headline.suspicious")
-              : mergedRisk === "caution" ? t("link.headline.caution")
-              : t("link.headline.low"),
-            summary:
-              mergedRisk === "low" ? t("link.summary.low") : t("link.summary.nonLow"),
-          };
+          const linkResult = await analyzeLinkWithReputation(prepared, config);
 
           dispatch({ type: "SET_LINK_RESULT", result: linkResult });
           void addScanResult(linkResult);
@@ -366,7 +300,12 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         dispatch({ type: "SET_MESSAGE_VALIDATING" });
         await new Promise<void>((resolve) => setTimeout(resolve, 0));
         try {
-          const messageResult = analyzeMessage(prepared, config);
+          const linkResults: ScanResult[] = [];
+          const links = prepared.extractedLinks.filter((link) => !link.validationError);
+          for (let index = 0; index < links.length; index += 3) {
+            linkResults.push(...await Promise.all(links.slice(index, index + 3).map((link) => analyzeLinkWithReputation(link, config))));
+          }
+          const messageResult = analyzeMessage(prepared, config, linkResults);
           dispatch({ type: "SET_MESSAGE_RESULT", result: messageResult });
           void addScanResult(messageResult);
           return true;
@@ -389,7 +328,10 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         dispatch({ type: "SET_QR_VALIDATING" });
         await new Promise<void>((resolve) => setTimeout(resolve, 0));
         try {
-          const qrResult = analyzeQr(prepared, config);
+          const linkResult = prepared.decodedUrl && !prepared.decodedUrl.validationError
+            ? await analyzeLinkWithReputation(prepared.decodedUrl, config)
+            : undefined;
+          const qrResult = analyzeQr(prepared, config, linkResult);
           dispatch({ type: "SET_QR_RESULT", result: qrResult });
           void addScanResult(qrResult);
           return true;
@@ -413,29 +355,12 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         await new Promise<void>((resolve) => setTimeout(resolve, 0));
         try {
           const response = await fetchEmailHeaderAnalysis(state.emailHeader.input.raw, config.featureFlags);
-          const reasons = buildEmailHeaderReasons(response);
-          const evidence = buildEmailHeaderEvidence(response);
-          const risk = deriveRiskFromReasons(reasons, "low");
-          const emailHeaderResult: ScanResult = {
-            kind: "email-header",
-            risk,
-            reasons,
-            evidence,
-            recommendedActions: buildRecommendedActions(risk, "email-header"),
-            headline:
-              risk === "high_risk" ? t("emailHeader.headline.high_risk")
-              : risk === "suspicious" ? t("emailHeader.headline.suspicious")
-              : risk === "caution" ? t("emailHeader.headline.caution")
-              : t("emailHeader.headline.low"),
-            summary:
-              risk === "low" ? t("emailHeader.summary.low") : t("emailHeader.summary.nonLow"),
-            createdAt: new Date().toISOString(),
-          };
+          const emailHeaderResult = buildEmailHeaderResult(response);
           dispatch({ type: "SET_EMAIL_HEADER_RESULT", result: emailHeaderResult });
           void addScanResult(emailHeaderResult);
           return true;
         } catch {
-          dispatch({ type: "SET_EMAIL_HEADER_ERROR", error: t("error.analysis.failed") });
+          dispatch({ type: "SET_EMAIL_HEADER_ERROR", error: t("emailHeader.error.unavailable") });
           return false;
         }
       },

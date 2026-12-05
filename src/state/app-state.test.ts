@@ -393,3 +393,14 @@ test("screenshot asset resets permissionDeniedPermanently", () => {
   state = reducer(state, { type: "SET_SCREENSHOT_ASSET", asset: makeScreenshotAsset(), signalSelections: createInitialScreenshotSignalSelection() });
   assert.equal(state.screenshot.permissionDeniedPermanently, false);
 });
+
+test("email header failure clears a previous low-risk result", () => {
+  let state = reducer(initialState, {
+    type: "SET_EMAIL_HEADER_RESULT",
+    result: makeResult({ kind: "email-header", risk: "low" }),
+  });
+  state = reducer(state, { type: "SET_EMAIL_HEADER_VALIDATING" });
+  state = reducer(state, { type: "SET_EMAIL_HEADER_ERROR", error: "Service unavailable" });
+  assert.equal(state.emailHeader.status, "error");
+  assert.equal(state.emailHeader.result, null);
+});

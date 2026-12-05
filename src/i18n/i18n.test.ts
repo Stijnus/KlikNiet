@@ -73,6 +73,17 @@ test("all 4 locale files load successfully", async () => {
   await setLocale("nl");
 });
 
+test("onboarding privacy headlines limit the on-device promise to history", async () => {
+  for (const locale of ["nl", "en", "fr", "de"] as const) {
+    await setLocale(locale);
+    const headline = t("onboarding.slide.privacy.headline");
+    const historyTerms = { nl: /geschiedenis/i, en: /history/i, fr: /historique/i, de: /Verlauf/i };
+    assert.match(headline, historyTerms[locale], `${locale} must scope the promise to history`);
+    assert.doesNotMatch(headline, /\b(alles|everything|tout)\b/i, `${locale} must not promise all processing stays local`);
+  }
+  await setLocale("nl");
+});
+
 test("all locale files contain the same translation keys", async () => {
   const nl = await import("./locales/nl.json");
   const fr = await import("./locales/fr.json");

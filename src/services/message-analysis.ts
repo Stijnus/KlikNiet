@@ -13,18 +13,25 @@ const URGENCY_KEYWORDS = [
   "dringend", "onmiddellijk", "geblokkeerd", "laatste kans",
   "verlopen", "deadline", "nu meteen", "blokkeer", "vervallen",
   "direct actie", "onverwijld",
+  "urgent", "immediately", "blocked", "last chance", "expires",
+  "immédiatement", "bloqué", "dernière chance", "expire",
+  "sofort", "gesperrt", "letzte chance", "ablauf",
 ];
 
 const CREDENTIAL_KEYWORDS = [
   "paswoord", "wachtwoord", "pincode", "pin code", "rekeningnummer",
   "kaartgegevens", "itsme", "beveiligingscode", "verificatiecode",
-  "sms-code", "toegangscode",
+  "sms-code", "toegangscode", "password", "verification code", "card details",
+  "mot de passe", "code de vérification", "code pin", "coordonnées bancaires",
+  "passwort", "bestätigungscode", "kartendaten",
 ];
 
 const PAYMENT_KEYWORDS = [
   "overschrijven", "overboeking", "betalen", "cadeaukaart",
   "gift card", "boete", "belasting", "terugstorten", "storting",
-  "betaling uitvoeren",
+  "betaling uitvoeren", "pay", "payment", "gift card", "transfer money",
+  "payer", "paiement", "carte cadeau", "virement",
+  "bezahlen", "zahlung", "geschenkkarte", "überweisen",
 ];
 
 const GENERIC_BRAND_KEYWORDS = [
@@ -36,6 +43,8 @@ const GENERIC_BRAND_KEYWORDS = [
 const GOOD_OFFER_KEYWORDS = [
   "gewonnen", "je hebt gewonnen", "prijs ontvangen", "gratis",
   "terugbetaling", "teruggave", "lotterij", "geld terug", "cash prijs",
+  "you won", "lottery", "free prize", "vous avez gagné", "loterie",
+  "prix gratuit", "gewonnen", "lotterie", "kostenloser gewinn",
 ];
 
 function extractUrls(text: string): string[] {
@@ -44,8 +53,19 @@ function extractUrls(text: string): string[] {
 
 function containsAny(text: string, keywords: string[]): boolean {
   const lower = text.toLowerCase();
-  return keywords.some((kw) => lower.includes(kw));
+  return keywords.some((keyword) => {
+    const escaped = keyword.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`(?:^|[^\\p{L}\\p{N}])${escaped}(?:$|[^\\p{L}\\p{N}])`, "u").test(lower);
+  });
 }
+
+// shortcut: phrase rules cannot understand every context; expand against reviewed multilingual examples.
+const REQUEST_KEYWORDS = [
+  "geef", "stuur", "deel", "voer", "vul", "koop", "maak over",
+  "send", "share", "enter", "provide", "buy", "pay now",
+  "envoyez", "partagez", "saisissez", "communiquez", "achetez", "payez",
+  "senden", "teilen", "eingeben", "kaufen", "zahlen sie",
+];
 
 const SOURCE_KEY: Record<MessageSource, TranslationKey> = {
   sms: "message.source.sms",
@@ -63,19 +83,20 @@ export function prepareMessageInput(raw: string, source: MessageSource): Message
     return { raw, source, extractedLinks: [], validationError: t("message.validate.tooShort") };
   }
 
-  const urls = extractUrls(raw);
+  const urls = [...new Set(extractUrls(raw))];
   const extractedLinks: LinkScanInput[] = urls.map((url) => prepareLinkInput(url));
 
   return { raw, source, extractedLinks, validationError: null };
 }
 
-export function analyzeMessage(input: MessageScanInput, config: AppConfig = defaultConfig): ScanResult {
+export function analyzeMessage(input: MessageScanInput, config: AppConfig = defaultConfig, enrichedLinks?: ScanResult[]): ScanResult {
   if (input.validationError) {
     throw new Error(input.validationError);
   }
 
   const reasons: ScanReason[] = [];
   const text = input.raw;
+  const requested = containsAny(text, REQUEST_KEYWORDS) || containsAny(text, URGENCY_KEYWORDS);
 
   if (containsAny(text, URGENCY_KEYWORDS)) {
     reasons.push({
@@ -91,7 +112,7 @@ export function analyzeMessage(input: MessageScanInput, config: AppConfig = defa
       id: "credential_request",
       label: t("message.reason.credentialRequest.label"),
       detail: t("message.reason.credentialRequest.detail"),
-      severity: "high_risk",
+      severity: requested ? "high_risk" : "caution",
     });
   }
 
@@ -100,7 +121,7 @@ export function analyzeMessage(input: MessageScanInput, config: AppConfig = defa
       id: "payment_pressure",
       label: t("message.reason.paymentPressure.label"),
       detail: t("message.reason.paymentPressure.detail"),
-      severity: "high_risk",
+      severity: requested ? "high_risk" : "caution",
     });
   }
 
@@ -125,14 +146,21 @@ export function analyzeMessage(input: MessageScanInput, config: AppConfig = defa
   const validLinks = input.extractedLinks.filter((l) => !l.validationError);
   if (validLinks.length > 0) {
     try {
-      const linkResults = validLinks.map((l) => analyzeLink(l, config));
-      const riskyLinks = linkResults.filter((r) => r.risk === "high_risk" || r.risk === "suspicious");
+      const linkResults = enrichedLinks ?? validLinks.map((l) => analyzeLink(l, config));
+      const unavailableReasons = linkResults.flatMap((result) =>
+        result.reasons.filter((reason) => reason.id.endsWith("-unavailable"))
+      );
+      reasons.push(...unavailableReasons.filter((reason, index, all) =>
+        all.findIndex((other) => other.id === reason.id) === index
+      ));
+      const riskyLinks = linkResults.filter((r) => r.risk !== "low");
       if (riskyLinks.length > 0) {
         reasons.push({
           id: "suspicious_links",
           label: t("message.reason.suspiciousLinks.label"),
           detail: t("message.reason.suspiciousLinks.detail", { count: riskyLinks.length }),
-          severity: riskyLinks.some((r) => r.risk === "high_risk") ? "high_risk" : "suspicious",
+          severity: riskyLinks.some((r) => r.risk === "high_risk") ? "high_risk"
+            : riskyLinks.some((r) => r.risk === "suspicious") ? "suspicious" : "caution",
         });
       }
     } catch {

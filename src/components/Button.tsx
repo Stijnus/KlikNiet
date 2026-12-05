@@ -1,8 +1,7 @@
 import type { PropsWithChildren } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
 
-import { iconSizes, opacity, radii, shadows, spacing, typography } from "../theme/tokens";
+import { iconSizes, opacity, radii, spacing } from "../theme/tokens";
 import { useTheme } from "../theme/ThemeContext";
 import { Icon, type IconName } from "./Icon";
 
@@ -20,8 +19,8 @@ type ButtonProps = PropsWithChildren<{
 }>;
 
 const sizeMap: Record<Exclude<ButtonSize, "default">, { minHeight: number; iconSize: keyof typeof iconSizes; paddingX: number; paddingY: number; labelSize: number; labelLineHeight: number }> = {
-  sm: { minHeight: 40, iconSize: "sm", paddingX: spacing.sm, paddingY: spacing.xxs, labelSize: 13, labelLineHeight: 16 },
-  md: { minHeight: 44, iconSize: "md", paddingX: spacing.md, paddingY: spacing.xs - 2, labelSize: 16, labelLineHeight: 20 },
+  sm: { minHeight: 48, iconSize: "sm", paddingX: spacing.sm, paddingY: spacing.xxs, labelSize: 14, labelLineHeight: 20 },
+  md: { minHeight: 52, iconSize: "md", paddingX: spacing.md, paddingY: spacing.xs - 2, labelSize: 16, labelLineHeight: 20 },
   lg: { minHeight: 52, iconSize: "lg", paddingX: spacing.lg, paddingY: spacing.sm - 2, labelSize: 16, labelLineHeight: 20 },
 };
 
@@ -37,43 +36,42 @@ export function Button({
 }: ButtonProps) {
   const resolvedSize = size === "default" ? "md" : size;
   const sizing = sizeMap[resolvedSize];
-  const { colors, gradients } = useTheme();
+  const { colors } = useTheme();
 
   const textColor: Record<ButtonVariant, string> = {
-    primary: colors.textInverse,
+    primary: colors.onPrimary,
     secondary: colors.primary,
     ghost: colors.text,
     warn: colors.caution,
-    danger: colors.textInverse,
+    danger: colors.onDanger,
   };
 
   const variantBackground: Record<ButtonVariant, object> = {
-    primary: variantStyles.primary,
-    secondary: { backgroundColor: colors.brandMuted },
-    ghost: { backgroundColor: colors.surfaceRaised, ...shadows.soft },
-    warn: { backgroundColor: colors.cautionSoft, ...shadows.soft },
-    danger: { backgroundColor: colors.tertiaryContainer, ...shadows.soft },
+    primary: { backgroundColor: colors.primary },
+    secondary: { backgroundColor: colors.primaryContainer },
+    ghost: { backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: colors.borderSoft },
+    warn: { backgroundColor: colors.cautionSoft, borderWidth: 1, borderColor: colors.borderSoft },
+    danger: { backgroundColor: colors.danger, borderWidth: 1, borderColor: colors.borderSoft },
   };
 
   const containerStyle = iconOnly
     ? {
-        minHeight: 40,
-        width: 40,
-        height: 40,
+        minHeight: 48,
+        width: 48,
+        height: 48,
         borderRadius: radii.pill,
         alignItems: "center" as const,
         justifyContent: "center" as const,
       }
     : {
         minHeight: sizing.minHeight,
-        borderRadius: radii.xl,
+        borderRadius: radii.sm,
         paddingHorizontal: sizing.paddingX,
         paddingVertical: sizing.paddingY,
         justifyContent: "center" as const,
       };
 
   const a11yLabel = accessibilityLabel ?? (typeof children === "string" ? children : undefined);
-  const needsHitSlop = resolvedSize === "sm" && !iconOnly;
 
   return (
     <Pressable
@@ -82,7 +80,6 @@ export function Button({
       accessibilityRole="button"
       accessibilityLabel={a11yLabel}
       accessibilityState={{ disabled }}
-      hitSlop={needsHitSlop ? 4 : undefined}
       style={({ pressed }) => [
         styles.pressable,
         iconOnly && { borderRadius: radii.pill },
@@ -90,7 +87,7 @@ export function Button({
         disabled && styles.disabled,
       ]}
     >
-      {({ pressed }) => {
+      {() => {
         const content = (
           <View style={iconOnly ? styles.iconOnlyContent : styles.content}>
             {icon ? (
@@ -113,41 +110,15 @@ export function Button({
           </View>
         );
 
-        if (variant === "primary") {
-          return (
-            <LinearGradient
-              colors={
-                disabled
-                  ? [colors.surfaceContainerHigh, colors.surfaceContainerHigh]
-                  : pressed
-                    ? gradients.primaryPressed
-                    : gradients.primary
-              }
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={[containerStyle, variantStyles.primary]}
-            >
-              {content}
-            </LinearGradient>
-          );
-        }
-
-        return <View style={[containerStyle, variantBackground[variant]]}>{content}</View>;
+        return <View style={[containerStyle, variantBackground[variant], disabled && { backgroundColor: colors.surfaceContainerHigh }]}>{content}</View>;
       }}
     </Pressable>
   );
 }
 
-const variantStyles = StyleSheet.create({
-  primary: {
-    overflow: "hidden",
-    ...shadows.soft,
-  },
-});
-
 const styles = StyleSheet.create({
   pressable: {
-    borderRadius: radii.xl,
+    borderRadius: radii.sm,
   },
   content: {
     flexDirection: "row",
@@ -168,5 +139,7 @@ const styles = StyleSheet.create({
   label: {
     fontFamily: "Inter_600SemiBold",
     letterSpacing: 0.2,
+    flexShrink: 1,
+    textAlign: "center",
   },
 });

@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View, Pressable } from "react-native";
 
-import { iconContainers, radii, spacing, typography } from "../theme/tokens";
+import { minTouchTarget, opacity, radii, spacing, typography } from "../theme/tokens";
 import { useThemeColors } from "../theme/ThemeContext";
 import { useT } from "../i18n/index";
 import { Icon } from "./Icon";
@@ -12,8 +12,8 @@ type TopBarProps = {
   unreadCount?: number;
 };
 
-const SIDE_SLOT_WIDTH = iconContainers.md;
-const AVATAR_SIZE = iconContainers.sm;
+const SIDE_SLOT_WIDTH = minTouchTarget;
+const AVATAR_SIZE = minTouchTarget;
 const DOT_SIZE = spacing.xs;
 
 export function TopBar({ onBack, onProfile, onNotifications, unreadCount = 0 }: TopBarProps) {
@@ -25,7 +25,7 @@ export function TopBar({ onBack, onProfile, onNotifications, unreadCount = 0 }: 
         {onBack ? (
           <Pressable
             onPress={onBack}
-            style={styles.backButton}
+            style={({ pressed }) => [styles.backButton, pressed && { opacity: opacity.pressed }]}
             accessibilityRole="button"
             accessibilityLabel={t("components.topBar.back")}
             hitSlop={spacing.xs}
@@ -35,17 +35,15 @@ export function TopBar({ onBack, onProfile, onNotifications, unreadCount = 0 }: 
         ) : onProfile ? (
           <Pressable
             onPress={onProfile}
-            style={[styles.avatar, { backgroundColor: colors.surfaceContainerHighest }]}
+            style={({ pressed }) => [styles.avatar, { backgroundColor: colors.surfaceQuiet }, pressed && { opacity: opacity.pressed }]}
             accessibilityRole="button"
             accessibilityLabel={t("components.topBar.settings")}
             hitSlop={spacing.xs}
           >
-            <Icon name="person" size="xs" color={colors.primary} />
+            <Icon name="person" size="lg" color={colors.primary} />
           </Pressable>
         ) : (
-          <View style={[styles.avatar, { backgroundColor: colors.surfaceContainerHighest }]}>
-            <Icon name="person" size="xs" color={colors.primary} />
-          </View>
+          <View style={styles.avatar} />
         )}
       </View>
       <View style={styles.center}>
@@ -54,7 +52,7 @@ export function TopBar({ onBack, onProfile, onNotifications, unreadCount = 0 }: 
       {onNotifications ? (
         <Pressable
           onPress={onNotifications}
-          style={styles.sideRight}
+          style={({ pressed }) => [styles.sideRight, pressed && { opacity: opacity.pressed }]}
           accessibilityRole="button"
           accessibilityLabel={unreadCount > 0 ? t("components.topBar.alerts.unread", { count: unreadCount }) : t("components.topBar.alerts.label")}
           hitSlop={spacing.xs}
@@ -63,15 +61,7 @@ export function TopBar({ onBack, onProfile, onNotifications, unreadCount = 0 }: 
           {unreadCount > 0 ? <View style={[styles.dot, { backgroundColor: colors.primary }]} /> : null}
         </Pressable>
       ) : (
-        <View style={styles.sideRight}>
-          <Icon
-            name="notifications"
-            size="md"
-            color={colors.primary}
-            accessibilityLabel={unreadCount > 0 ? t("components.topBar.alerts.unread", { count: unreadCount }) : t("components.topBar.alerts.label")}
-          />
-          {unreadCount > 0 ? <View style={[styles.dot, { backgroundColor: colors.primary }]} /> : null}
-        </View>
+        <View style={styles.sideRight} />
       )}
     </View>
   );
@@ -82,7 +72,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    minHeight: iconContainers.md,
+    minHeight: minTouchTarget,
   },
   side: {
     width: SIDE_SLOT_WIDTH,
@@ -94,7 +84,8 @@ const styles = StyleSheet.create({
   },
   sideRight: {
     width: SIDE_SLOT_WIDTH,
-    alignItems: "flex-end",
+    minHeight: minTouchTarget,
+    alignItems: "center",
     justifyContent: "center",
     position: "relative",
   },
@@ -118,7 +109,7 @@ const styles = StyleSheet.create({
   dot: {
     position: "absolute",
     top: spacing.xxs,
-    right: 0,
+    right: spacing.xs,
     width: DOT_SIZE,
     height: DOT_SIZE,
     borderRadius: radii.pill,

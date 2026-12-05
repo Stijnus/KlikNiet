@@ -77,6 +77,7 @@ export function prepareLinkInput(raw: string): LinkScanInput {
 
   try {
     const parsed = new URL(candidate);
+    if (!["http:", "https:"].includes(parsed.protocol)) throw new Error("Unsupported protocol");
     const hostname = normalizeHostname(parsed.hostname);
 
     if (!hostname || !hostname.includes(".")) {
@@ -118,7 +119,6 @@ export function analyzeLink(input: LinkScanInput, config: AppConfig = defaultCon
   const parsed = new URL(input.normalized);
   const host = input.hostname;
   const trustedDomain = isTrustedDomain(host, config.trustedDomains);
-  const rawLower = input.raw.toLowerCase();
   const pathAndQuery = `${parsed.pathname}${parsed.search}`.toLowerCase();
   const reasons: ScanReason[] = [];
   const evidence = [
@@ -145,7 +145,7 @@ export function analyzeLink(input: LinkScanInput, config: AppConfig = defaultCon
     });
   }
 
-  if (hasSuspiciousTld(host) || isIpHost(host) || host.startsWith("xn--")) {
+  if (hasSuspiciousTld(host) || isIpHost(host) || host.split(".").some((label) => label.startsWith("xn--"))) {
     reasons.push({
       id: "host-shape",
       label: t("link.reason.hostShape.label"),
@@ -154,7 +154,7 @@ export function analyzeLink(input: LinkScanInput, config: AppConfig = defaultCon
     });
   }
 
-  if (parsed.username || parsed.password || rawLower.includes("@")) {
+  if (parsed.username || parsed.password) {
     reasons.push({
       id: "at-sign",
       label: t("link.reason.atSign.label"),

@@ -1,5 +1,5 @@
 import type { PropsWithChildren, ReactNode } from "react";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { layout, spacing, typography } from "../theme/tokens";
@@ -24,14 +24,15 @@ export function Screen({
   scrollable = true,
 }: ScreenProps) {
   const themeColors = useThemeColors();
+  const insets = useSafeAreaInsets();
   const content = (
     <View style={styles.inner}>
       {topSlot}
       <View style={styles.headerRow}>
         <View style={styles.headerCopy}>
-          {eyebrow ? <Text style={[styles.eyebrow, { color: themeColors.secondary }]}>{eyebrow}</Text> : null}
+          {eyebrow ? <Text style={[styles.eyebrow, { color: themeColors.primary }]}>{eyebrow}</Text> : null}
           <Text style={[styles.title, { color: themeColors.text }]}>{title}</Text>
-          {description ? <Text style={[styles.description, { color: themeColors.textMuted }]}>{description}</Text> : null}
+          {description ? <Text style={[styles.description, { color: themeColors.textSoft }]}>{description}</Text> : null}
         </View>
         {headerRight ? <View style={styles.headerRight}>{headerRight}</View> : null}
       </View>
@@ -44,8 +45,9 @@ export function Screen({
       {scrollable ? (
         <ScrollView
           style={styles.scrollView}
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[styles.scrollContent, { paddingBottom: spacing.xl + insets.bottom }]}
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
         >
           {content}
         </ScrollView>
@@ -64,7 +66,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingBottom: layout.tabBarHeight + spacing.xl,
+    paddingBottom: spacing.xl,
   },
   staticContent: {
     flex: 1,

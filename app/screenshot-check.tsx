@@ -11,7 +11,7 @@ import { Box, Row, Stack } from "../src/components/ui/Layout";
 import { Body, Label, Meta, Title } from "../src/components/ui/Typography";
 import { Surface } from "../src/components/ui/Surface";
 import { useAppState } from "../src/state/app-state";
-import { screenshotSignalDefinitions } from "../src/services/screenshot-analysis";
+import { getScreenshotSignalDefinitions } from "../src/services/screenshot-analysis";
 import { iconContainers, radii, spacing, opacity } from "../src/theme/tokens";
 import { useThemeColors } from "../src/theme/ThemeContext";
 import { useT } from "../src/i18n/index";
@@ -27,6 +27,7 @@ function ScreenshotCheckScreen() {
     analyzeScreenshotFlow,
   } = useAppState();
   const t = useT();
+  const screenshotSignalDefinitions = getScreenshotSignalDefinitions();
 
   const selectedCount = screenshotSignalDefinitions.filter(
     (signal) => screenshotFlow.input.signalSelections[signal.id],
@@ -53,7 +54,7 @@ function ScreenshotCheckScreen() {
       <Surface tone="default" variant="editorial" gap="md">
         <Row gap="sm">
           <Box background={themeColors.primary} radius="xs" width={iconContainers.lg} height={iconContainers.lg} align="center" justify="center">
-            <Icon name="camera" size="xl" color={themeColors.textInverse} />
+            <Icon name="camera" size="xl" color={themeColors.onPrimary} />
           </Box>
           <Stack flex={1} gap={2}>
             <Title>{t("screenshotCheck.pickTitle")}</Title>
@@ -109,7 +110,7 @@ function ScreenshotCheckScreen() {
       <Surface tone="muted" variant="panel" gap="md">
         <Row gap="sm" align="center">
           <Box background={themeColors.primary} radius="xs" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
-            <Icon name="checkmark-done-circle-outline" size="md" color={themeColors.textInverse} />
+            <Icon name="checkmark-done-circle-outline" size="md" color={themeColors.onPrimary} />
           </Box>
           <Title>{t("screenshotCheck.checklistTitle")}</Title>
         </Row>

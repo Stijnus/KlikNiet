@@ -37,16 +37,16 @@ export const Chip: React.FC<ChipProps> = ({
   const background = {
     default: colors.surfaceContainerHigh,
     active: colors.primary,
-    risk: colors.tertiaryContainer,
+    risk: colors.tertiaryFixed,
   }[variant];
 
   const labelColor = {
     default: colors.textSoft,
-    active: colors.textInverse,
+    active: colors.onPrimary,
     risk: colors.onTertiaryFixed,
   }[variant];
 
-  const minHeight = size === "sm" ? 32 : 44;
+  const minHeight = onPress ? 48 : size === "sm" ? 32 : 44;
   const paddingY = size === "sm" ? spacing.xxs : spacing.xs;
   const paddingX = size === "sm" ? spacing.sm : spacing.md;
 

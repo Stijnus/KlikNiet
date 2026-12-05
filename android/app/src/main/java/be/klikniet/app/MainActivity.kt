@@ -2,6 +2,8 @@ package be.klikniet.app
 
 import android.os.Build
 import android.os.Bundle
+import android.content.Intent
+import android.net.Uri
 
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
@@ -16,7 +18,41 @@ class MainActivity : ReactActivity() {
     // coloring the background, status bar, and navigation bar.
     // This is required for expo-splash-screen.
     setTheme(R.style.AppTheme);
+    intent = normalizeShareIntent(intent)
     super.onCreate(null)
+  }
+
+  override fun onNewIntent(intent: Intent) {
+    val launchIntent = normalizeShareIntent(intent)
+    super.onNewIntent(launchIntent)
+    setIntent(launchIntent)
+  }
+
+  private fun normalizeShareIntent(intent: Intent): Intent {
+    if (intent.action != Intent.ACTION_SEND) return intent
+    val type = intent.type ?: return intent
+    val (key, value) = when {
+      type.startsWith("image/") -> {
+        val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+          intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+        } else {
+          @Suppress("DEPRECATION")
+          intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+        }
+        "imageUri" to uri?.toString()
+      }
+      type == "text/plain" || type == "text/uri-list" ->
+        "text" to intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+      else -> return intent
+    }
+    if (value.isNullOrBlank()) return intent
+    return Intent(intent).apply {
+      action = Intent.ACTION_VIEW
+      data = Uri.Builder().scheme("klikniet").authority("share")
+        .appendQueryParameter(key, value)
+        .appendQueryParameter("shareId", System.nanoTime().toString())
+        .build()
+    }
   }
 
   /**

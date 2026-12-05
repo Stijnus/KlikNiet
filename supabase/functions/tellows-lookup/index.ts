@@ -20,11 +20,6 @@ Deno.serve(async (req) => {
     });
   }
 
-  const corsHeaders = {
-    "Access-Control-Allow-Origin": "*",
-    "Content-Type": "application/json",
-  };
-
   const noData = { score: null, callType: null, numComments: null, error: null };
   const unavailable = { score: null, callType: null, numComments: null, error: "tellows_unavailable" };
 
@@ -44,8 +39,9 @@ Deno.serve(async (req) => {
     }
 
     const apiKey = Deno.env.get("TELLOWS_API_KEY");
-    if (!apiKey) {
-      log("error", "tellows missing API key", { requestId });
+    const partner = Deno.env.get("TELLOWS_PARTNER");
+    if (!apiKey || !partner || partner === "test") {
+      log("error", "tellows missing production credentials", { requestId });
       return jsonResponse(unavailable, 200);
     }
 
@@ -58,7 +54,7 @@ Deno.serve(async (req) => {
     let response: Response;
     try {
       response = await fetch(
-        `https://www.tellows.de/api/v1/json/${phoneClean}?partner=test&password=${apiKey}`,
+        `https://www.tellows.de/api/v1/json/${encodeURIComponent(phoneClean)}?partner=${encodeURIComponent(partner)}&password=${encodeURIComponent(apiKey)}`,
         {
           signal: controller.signal,
           headers: { Accept: "application/json" },
@@ -66,7 +62,7 @@ Deno.serve(async (req) => {
       );
     } catch (e) {
       clearTimeout(timeout);
-      log("error", "tellows fetch failed", { requestId, error: String(e) });
+      log("error", "tellows fetch failed", { requestId, error: e instanceof Error ? e.name : "unknown" });
       return jsonResponse(unavailable, 200);
     }
     clearTimeout(timeout);
@@ -99,7 +95,7 @@ Deno.serve(async (req) => {
     log("info", "tellows complete", { requestId, score, numComments });
     return jsonResponse({ score, callType, numComments, error: null }, 200);
   } catch (e) {
-    log("error", "tellows internal error", { requestId, error: String(e) });
+    log("error", "tellows internal error", { requestId, error: e instanceof Error ? e.name : "unknown" });
     return jsonResponse(unavailable, 200);
   }
 });

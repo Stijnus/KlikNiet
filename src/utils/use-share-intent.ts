@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { router } from "expo-router";
 import * as Linking from "expo-linking";
-import { useAppState } from "../src/state/app-state";
+import { useAppState } from "../state/app-state";
 
 function looksLikeUrl(text: string): boolean {
   return /^(https?:\/\/|www\.|[a-z0-9.-]+\.(be|nl|com|org|net|eu|de|fr)([/?#]|$))/i.test(text.trim());
@@ -30,34 +30,47 @@ export function useShareIntent() {
       if (!url || url === lastHandled.current) return;
 
       if (url.startsWith("klikniet://")) {
-        const parsed = Linking.parse(url);
-        const params = (parsed.queryParams ?? {}) as Record<string, string>;
+        let params: URLSearchParams;
+        try {
+          // Decode once: Photos content URIs contain their own escaped path segments.
+          params = new URL(url).searchParams;
+        } catch {
+          return;
+        }
+        const read = (key: string) => {
+          const values = params.getAll(key);
+          return values.length === 1 ? values[0] : null;
+        };
+        const sharedUrl = read("url");
+        const sharedText = read("text");
 
-        if (params.url) {
+        if (sharedUrl) {
           lastHandled.current = url;
-          setLinkInput(params.url);
+          setLinkInput(sharedUrl);
           router.replace("/link-check");
           return;
         }
 
-        if (params.text) {
+        if (sharedText) {
           lastHandled.current = url;
-          if (looksLikeUrl(params.text)) {
-            setLinkInput(params.text);
+          if (looksLikeUrl(sharedText)) {
+            setLinkInput(sharedText);
             router.replace("/link-check");
           } else {
-            setMessageInput(params.text);
+            setMessageInput(sharedText);
             router.replace("/message-check");
           }
           return;
         }
 
-        if (params.uri || params.imageUri) {
+        const imageUri = read("uri") ?? read("imageUri");
+        if (imageUri) {
           lastHandled.current = url;
-          void setScreenshotAssetFromUri(params.uri ?? params.imageUri);
+          void setScreenshotAssetFromUri(imageUri);
           router.replace("/screenshot-check");
           return;
         }
+        return;
       }
 
       handleSharedText(url);
@@ -78,5 +91,5 @@ export function useShareIntent() {
     }
 
     return () => sub.remove();
-  }, []);
+  }, [setLinkInput, setMessageInput, setScreenshotAssetFromUri]);
 }

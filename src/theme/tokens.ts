@@ -20,16 +20,16 @@ export type ThemePreference = "system" | "light" | "dark";
 export type ResolvedThemeName = "light" | "dark";
 
 const lightBaseColors = {
-  background: "#f9f9ff",
-  surface: "#f9f9ff",
+  background: "#f6f8fb",
+  surface: "#f6f8fb",
   surfaceContainer: "#ededf5",
   surfaceContainerHigh: "#e8e7ef",
   surfaceContainerHighest: "#e2e2e9",
-  surfaceContainerLow: "#f3f3fa",
+  surfaceContainerLow: "#edf2f8",
   surfaceContainerLowest: "#ffffff",
   surfaceDim: "#d9d9e1",
   primary: "#004494",
-  primaryContainer: "#d8e2ff",
+  primaryContainer: "#e8f0fb",
   primaryFixedDim: "#adc6ff",
   secondary: "#4648d4",
   secondaryContainer: "#6063ee",
@@ -109,7 +109,7 @@ function buildColors(baseColors: BaseColors, mode: ResolvedThemeName) {
     brandTint: withOpacity(baseColors.primary, dark ? 0.28 : 0.18),
     brandSoftMuted: withOpacity(baseColors.secondaryContainer, dark ? 0.62 : 0.45),
     gold: dark ? "#d4b55e" : "#7a6622",
-    success: dark ? "#8cd790" : "#2e7d32",
+    success: dark ? "#8cd790" : "#256b2a",
     successSoft: dark ? "#1b3a1e" : "#d8f0db",
     caution: dark ? "#F4D87A" : "#7B661A",
     cautionSoft: dark ? "#3C341A" : "#F3E9C5",
@@ -122,13 +122,15 @@ function buildColors(baseColors: BaseColors, mode: ResolvedThemeName) {
     text: baseColors.onBackground,
     textSoft: baseColors.onSurfaceVariant,
     textMuted: baseColors.outline,
-    borderSoft: withOpacity(baseColors.outlineVariant, dark ? 0.34 : 0.2),
+    borderSoft: baseColors.outlineVariant,
     borderSubtle: withOpacity(baseColors.outlineVariant, dark ? 0.26 : 0.16),
     overlay: withOpacity(baseColors.onSurface, dark ? 0.12 : 0.06),
     glass: withOpacity(baseColors.surfaceContainerLowest, dark ? 0.82 : 0.74),
     glassStrong: withOpacity(baseColors.surfaceContainerLowest, dark ? 0.92 : 0.88),
     glassTint: withOpacity(baseColors.secondaryContainer, dark ? 0.62 : 0.45),
     focusRing: withOpacity(baseColors.primary, dark ? 0.54 : 0.4),
+    onPrimary: dark ? "#002752" : "#ffffff",
+    onDanger: dark ? "#690005" : "#ffffff",
     textInverse: dark ? baseColors.onBackground : "#FFFFFF",
     surfaceEmphasis: baseColors.surfaceContainer,
   } as const;
@@ -209,12 +211,12 @@ export const spacing = {
 } as const;
 
 export const radii = {
-  xs: 12,
-  sm: 16,
-  md: 20,
-  lg: 24,
-  xl: 32,
-  xxl: 40,
+  xs: 8,
+  sm: 12,
+  md: 16,
+  lg: 16,
+  xl: 20,
+  xxl: 24,
   pill: 9999,
 } as const;
 
@@ -269,7 +271,7 @@ export const z = {
   toast: 1000,
 } as const;
 
-export const minTouchTarget = 44;
+export const minTouchTarget = 48;
 
 export const shadows = {
   soft: {
@@ -314,8 +316,8 @@ const fontFamily = {
 
 const display: TextStyle = {
   fontFamily: fontFamily.headline,
-  fontSize: 40,
-  lineHeight: 48,
+  fontSize: 30,
+  lineHeight: 38,
   letterSpacing: -0.8,
   color: colors.text,
 };
@@ -363,15 +365,15 @@ export const typography: TypographyScale = {
   },
   meta: {
     fontFamily: fontFamily.sansMedium,
-    fontSize: 11,
-    lineHeight: 16,
+    fontSize: 14,
+    lineHeight: 20,
     letterSpacing: 0.25,
     color: colors.textSoft,
   },
   eyebrow: {
     fontFamily: fontFamily.sansStrong,
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: 14,
+    lineHeight: 20,
     letterSpacing: 1,
     color: colors.textSoft,
     textTransform: "uppercase",
@@ -379,14 +381,14 @@ export const typography: TypographyScale = {
   label: {
     fontFamily: fontFamily.sansStrong,
     fontSize: 14,
-    lineHeight: 16,
+    lineHeight: 20,
     letterSpacing: 0.15,
     color: colors.textSoft,
   },
   caption: {
     fontFamily: fontFamily.sans,
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: 14,
+    lineHeight: 20,
     color: colors.textMuted,
   },
   button: {
@@ -420,3 +422,10 @@ export const layout = {
   maxWidth: 520,
   tabBarHeight: 74,
 } as const;
+
+export function resolveSurfaceSpacing(value?: keyof typeof spacing | number) {
+  if (typeof value === "string" && value in spacing) {
+    return spacing[value];
+  }
+  return value;
+}

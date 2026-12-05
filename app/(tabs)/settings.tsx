@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -20,6 +21,8 @@ import {
   captureException,
   flushCrashReporting,
   getCrashReportingDiagnostics,
+  initializeCrashReporting,
+  setCrashReportingEnabled,
 } from "../../src/services/crash-reporting";
 
 type SettingsRowProps = {
@@ -51,7 +54,7 @@ function SettingsRow({ icon, title, subtitle, onPress, chevron = true }: Setting
               align="center"
               justify="center"
             >
-              <Icon name={icon} size="md" color={colors.textInverse} />
+              <Icon name={icon} size="md" color={colors.onPrimary} />
             </Box>
             <Stack flex={1} gap={2}>
               <Title>{title}</Title>
@@ -86,6 +89,35 @@ export default function SettingsScreen() {
   const t = useT();
   useLocale();
   const detectedLocale = detectLocale();
+  const [diagnosticsEnabled, setDiagnosticsEnabled] = useState(false);
+  const [diagnosticsBusy, setDiagnosticsBusy] = useState(true);
+  const diagnosticsChanging = useRef(false);
+
+  useEffect(() => {
+    let mounted = true;
+    void initializeCrashReporting().finally(() => {
+      if (mounted) {
+        setDiagnosticsEnabled(getCrashReportingDiagnostics().optedIn);
+        setDiagnosticsBusy(false);
+      }
+    }).catch(() => {});
+    return () => { mounted = false; };
+  }, []);
+
+  async function handleDiagnosticsChange(value: string) {
+    if (diagnosticsBusy || diagnosticsChanging.current) return;
+    diagnosticsChanging.current = true;
+    setDiagnosticsBusy(true);
+    try {
+      await setCrashReportingEnabled(value === "on");
+    } catch {
+      Alert.alert(t("settings.diagnostics.errorTitle"), t("settings.diagnostics.errorBody"));
+    } finally {
+      setDiagnosticsEnabled(getCrashReportingDiagnostics().optedIn);
+      diagnosticsChanging.current = false;
+      setDiagnosticsBusy(false);
+    }
+  }
 
   function handleClearHistory() {
     Alert.alert(
@@ -137,7 +169,7 @@ export default function SettingsScreen() {
         <Surface tone="default" variant="editorial" gap="md">
           <Row gap="sm" align="center">
             <Box background={colors.primary} radius="xs" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
-              <Icon name="language-outline" size="md" color={colors.textInverse} />
+              <Icon name="language-outline" size="md" color={colors.onPrimary} />
             </Box>
             <Stack flex={1} gap={2}>
               <Title>{t("settings.language.label")}</Title>
@@ -155,7 +187,7 @@ export default function SettingsScreen() {
         <Surface tone="default" variant="editorial" gap="md">
           <Row gap="sm" align="center">
             <Box background={colors.primary} radius="xs" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
-              <Icon name="moon-outline" size="md" color={colors.textInverse} />
+              <Icon name="moon-outline" size="md" color={colors.onPrimary} />
             </Box>
             <Stack flex={1} gap={2}>
               <Title>{t("settings.theme.label")}</Title>
@@ -175,7 +207,7 @@ export default function SettingsScreen() {
         <Surface tone="default" variant="editorial" gap="md">
           <Row gap="sm" align="center">
             <Box background={colors.primary} radius="xs" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
-              <Icon name="phone-portrait-outline" size="md" color={colors.textInverse} />
+              <Icon name="phone-portrait-outline" size="md" color={colors.onPrimary} />
             </Box>
             <Stack flex={1} gap={2}>
               <Title>{t("settings.haptics.label")}</Title>
@@ -190,8 +222,23 @@ export default function SettingsScreen() {
               { value: "off", label: t("settings.haptics.off") }
             ]}
             value={config.haptics ? "on" : "off"}
-            onChange={() => { void updateConfig({ haptics: !config.haptics }); }}
+            onChange={(value) => { void updateConfig({ haptics: value === "on" }); }}
             accessibilityLabel={t("settings.haptics.label")}
+          />
+        </Surface>
+
+        <Surface tone="default" variant="editorial" gap="md">
+          <Title>{t("settings.diagnostics.title")}</Title>
+          <Body color={colors.textSoft}>{t("settings.diagnostics.description")}</Body>
+          <SegmentedControl
+            options={[
+              { value: "off", label: t("settings.haptics.off") },
+              { value: "on", label: t("settings.haptics.on") },
+            ]}
+            value={diagnosticsEnabled ? "on" : "off"}
+            disabled={diagnosticsBusy}
+            onChange={(value) => { void handleDiagnosticsChange(value); }}
+            accessibilityLabel={t("settings.diagnostics.title")}
           />
         </Surface>
 
@@ -249,7 +296,7 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: layout.screenPadding,
     paddingTop: spacing.sm,
-    paddingBottom: layout.tabBarHeight + spacing.xxxl,
+    paddingBottom: spacing.xl,
     gap: spacing.md,
   },
   logout: {

@@ -20,11 +20,6 @@ Deno.serve(async (req) => {
     });
   }
 
-  const corsHeaders = {
-    "Access-Control-Allow-Origin": "*",
-    "Content-Type": "application/json",
-  };
-
   const rate = checkRateLimit("safe-browsing", 60, 60_000);
   if (!rate.allowed) {
     log("warn", "safe-browsing rate limited", { requestId });
@@ -78,7 +73,12 @@ Deno.serve(async (req) => {
     clearTimeout(timeout);
 
     if (!response.ok) {
-      log("warn", "safe-browsing API non-ok", { requestId, status: response.status });
+      const failure = await response.json().catch(() => null);
+      const reason = failure?.error?.details?.find((detail: { reason?: string }) => detail.reason)?.reason;
+      log("warn", "safe-browsing API non-ok", {
+        requestId, status: response.status,
+        reason: typeof reason === "string" && /^[A-Z_]{1,80}$/.test(reason) ? reason : "UNKNOWN",
+      });
       return jsonResponse({ threats: [], error: "safe_browsing_unavailable" }, 200);
     }
 

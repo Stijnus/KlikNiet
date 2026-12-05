@@ -19,7 +19,8 @@
       "environment": "preview",
       "env": {
         "EXPO_PUBLIC_APP_ENV": "staging",
-        "EXPO_PUBLIC_USE_REMOTE": "true"
+        "EXPO_PUBLIC_USE_REMOTE": "true",
+        "SENTRY_DISABLE_AUTO_UPLOAD": "true"
       }
     },
     "production": {

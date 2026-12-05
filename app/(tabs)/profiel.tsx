@@ -8,7 +8,7 @@ import { Icon } from "../../src/components/Icon";
 import { SegmentedControl } from "../../src/components/SegmentedControl";
 import { TopBar } from "../../src/components/TopBar";
 import { Box, Row, Stack } from "../../src/components/ui/Layout";
-import { Body, Display, Headline, Label, Meta, Title } from "../../src/components/ui/Typography";
+import { Body, Display, Headline, Meta, Title } from "../../src/components/ui/Typography";
 import { Surface } from "../../src/components/ui/Surface";
 import { useThemeColors } from "../../src/theme/ThemeContext";
 import { iconContainers, layout, motion, opacity, radii, spacing, typography } from "../../src/theme/tokens";
@@ -104,7 +104,7 @@ function ChangelogRow({ entry }: { entry: ChangelogEntry }) {
               <Icon
                 name={isCurrent ? "sparkles" : "time-outline"}
                 size="md"
-                color={isCurrent ? colors.textInverse : colors.textSoft}
+                color={isCurrent ? colors.onPrimary : colors.textSoft}
               />
             </Box>
             <Stack flex={1} gap={2}>
@@ -211,15 +211,7 @@ export default function ProfileScreen() {
           </Pressable>
 
           {name ? (
-            <Stack align="center" gap={4}>
-              <Display>{name}</Display>
-              <Box background={colors.surfaceContainerLow} radius="pill" paddingX="md" paddingY="xs">
-                <Row gap="xs" align="center">
-                  <Icon name="checkmark-circle-outline" size="sm" color={colors.secondary} />
-                  <Label color={colors.secondary}>{t("profile.conciergeBadge")}</Label>
-                </Row>
-              </Box>
-            </Stack>
+            <Display>{name}</Display>
           ) : null}
         </Stack>
 
@@ -236,7 +228,7 @@ export default function ProfileScreen() {
                 align="center"
                 justify="center"
               >
-                <Icon name="flag-outline" size="md" color={colors.textInverse} />
+                <Icon name="flag-outline" size="md" color={colors.onPrimary} />
               </Box>
               <Stack flex={1} gap={2}>
                 <Title>{t("settings.country.label")}</Title>
@@ -266,7 +258,7 @@ export default function ProfileScreen() {
                   align="center"
                   justify="center"
                 >
-                  <Icon name="person-outline" size="md" color={colors.textInverse} />
+                  <Icon name="person-outline" size="md" color={colors.onPrimary} />
                 </Box>
                 <Stack flex={1} gap={2}>
                   <Title>{t("profile.fieldName")}</Title>
@@ -293,7 +285,7 @@ export default function ProfileScreen() {
                   align="center"
                   justify="center"
                 >
-                  <Icon name="mail-outline" size="md" color={colors.textInverse} />
+                  <Icon name="mail-outline" size="md" color={colors.onPrimary} />
                 </Box>
                 <Stack flex={1} gap={2}>
                   <Title>{t("profile.fieldEmail")}</Title>
@@ -322,7 +314,7 @@ export default function ProfileScreen() {
                   align="center"
                   justify="center"
                 >
-                  <Icon name="call-outline" size="md" color={colors.textInverse} />
+                  <Icon name="call-outline" size="md" color={colors.onPrimary} />
                 </Box>
                 <Stack flex={1} gap={2}>
                   <Title>{t("profile.fieldPhone")}</Title>
@@ -370,7 +362,7 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: layout.screenPadding,
     paddingTop: spacing.sm,
-    paddingBottom: layout.tabBarHeight + spacing.xxxl,
+    paddingBottom: spacing.xl,
     gap: spacing.md,
   },
   header: {

@@ -119,6 +119,7 @@ export interface AlertItem {
   source: string;
   country: CountryCode;
   sourceUrl?: string;
+  evergreen?: boolean;
 }
 
 export interface EmergencyAction {

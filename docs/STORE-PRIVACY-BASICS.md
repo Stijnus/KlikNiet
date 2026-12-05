@@ -26,7 +26,7 @@
 
 ## Sentry Setup
 
-Sentry is installed in the app. Configure `EXPO_PUBLIC_SENTRY_DSN` in beta builds and verify the in-app Sentry smoke test:
+Sentry is installed in the app. Configure `EXPO_PUBLIC_SENTRY_DSN` in beta builds, enable Technical diagnostics in Settings, and verify the in-app Sentry smoke test. Diagnostics default to off; the DSN alone never grants consent:
 
 ```bash
 npm run typecheck

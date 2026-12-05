@@ -1,9 +1,10 @@
 import React from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
-import { radii, shadows, spacing } from "../../theme/tokens";
+import { radii, spacing, resolveSurfaceSpacing } from "../../theme/tokens";
 import { useTheme } from "../../theme/ThemeContext";
 import { Box } from "./Layout";
+
+export { resolveSurfaceSpacing } from "../../theme/tokens";
 
 export type SurfaceTone =
   | "default"
@@ -31,13 +32,6 @@ interface SurfaceProps {
   children?: React.ReactNode;
 }
 
-export function resolveSurfaceSpacing(value?: keyof typeof spacing | number) {
-  if (typeof value === "string" && value in spacing) {
-    return spacing[value];
-  }
-  return value;
-}
-
 export const Surface: React.FC<SurfaceProps> = ({
   children,
   tone = "default",
@@ -46,8 +40,7 @@ export const Surface: React.FC<SurfaceProps> = ({
   gap,
   style,
 }) => {
-  const { colors, gradients } = useTheme();
-  const gradientTone = (tone === "accent" || tone === "tint") && (variant === "hero" || variant === "editorial");
+  const { colors } = useTheme();
   const contentStyle = gap === undefined ? styles.content : [styles.content, { gap: resolveSurfaceSpacing(gap) }];
   const toneStyle = {
     backgroundColor: {
@@ -55,28 +48,20 @@ export const Surface: React.FC<SurfaceProps> = ({
       quiet: colors.surfaceQuiet,
       emphasis: colors.surfaceEmphasis,
       muted: colors.surfaceMuted,
-      accent: colors.surfaceAccent,
+      accent: colors.primaryContainer,
       caution: colors.cautionSoft,
       critical: colors.surfaceCritical,
-      glass: colors.glass,
-      tint: colors.glassTint,
+      glass: colors.surfaceRaised,
+      tint: colors.primaryContainer,
     }[tone],
   };
 
   return (
     <Box
-      style={[styles.base, variantStyles[variant], toneStyle, style]}
+      style={[styles.base, { borderColor: colors.borderSoft }, variantStyles[variant], toneStyle, style]}
       padding={padding ?? variantPaddings[variant].padding}
       paddingBottom={variantPaddings[variant].paddingBottom}
     >
-      {gradientTone ? (
-        <LinearGradient
-          colors={tone === "tint" ? gradients.hero : gradients.primary}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.gradientFill}
-        />
-      ) : null}
       <View style={contentStyle}>{children}</View>
     </Box>
   );
@@ -96,18 +81,15 @@ const variantStyles = StyleSheet.create({
   },
   hero: {
     borderRadius: radii.xl,
-    ...shadows.card,
   },
   editorial: {
     borderRadius: radii.xl,
-    ...shadows.soft,
   },
   inset: {
     borderRadius: radii.md,
   },
   quiet: {
     borderRadius: radii.lg,
-    ...shadows.soft,
   },
 });
 
@@ -115,9 +97,7 @@ const styles = StyleSheet.create({
   base: {
     width: "100%",
     overflow: "hidden",
-  },
-  gradientFill: {
-    ...StyleSheet.absoluteFillObject,
+    borderWidth: 1,
   },
   content: {
     width: "100%",

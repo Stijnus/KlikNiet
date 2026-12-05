@@ -1,54 +1,23 @@
-# KlikNiet — Privacy & Data Flow Document
+# KlikNiet — Privacy and Data Flow
 
-## Data Stored Locally (on device only)
+## Local storage
 
-| Data | Storage | Retention |
-|------|---------|-----------|
-| Onboarding completion flag | AsyncStorage | Until app uninstall |
-| Scan history (max 50 records) | AsyncStorage | FIFO, oldest pruned |
-| Config cache | AsyncStorage | Overwritten on each fetch |
-| Language preference | AsyncStorage | Until app uninstall |
-| Analytics opt-out preference | AsyncStorage | Until app uninstall |
-| Anonymous install ID (UUID) | AsyncStorage | Until app uninstall |
+AsyncStorage stores the local profile, preferences (including device-local diagnostics consent, off by default), onboarding state and up to 50 scan results. Results can contain URL/phone evidence and message previews. This is not encrypted application storage. Users can clear history in the app.
 
-## Data Transmitted Remotely
+## Network use
 
-| Data | Destination | Purpose |
-|------|-------------|---------|
-| URL (link check) | Supabase edge functions (domain-age, safe-browsing, virus-total) | Threat analysis |
-| URL (link check) | RDAP.org, Google Safe Browsing, VirusTotal | Third-party threat databases |
-| Phone number (phone check) | Supabase edge function (tellows-lookup), Tellows.de | Reputation lookup |
-| Email headers (email check) | Supabase edge function (email-header), ip-api.com | Header analysis, geo-lookup |
-| Anonymized crash reports (no URLs/phones/emails) | Sentry | Crash monitoring |
-| Anonymous analytics events (scan type + risk level only) | Supabase | Usage insights |
-| Phishing reports (user-submitted) | Supabase | Community threat database |
-| Push token (if opted in) | Supabase | Alert notifications |
-| Anonymous install ID | Supabase (analytics) | Session grouping |
+When remote scans are enabled, direct links, links extracted from messages and QR URLs use the same pipeline: Supabase proxies domain lookup to RDAP and URL reputation to Google Safe Browsing, with VirusTotal lookup when Google is unavailable or when a locally suspicious URL has no Google match. VirusTotal URL identifiers are base64 encodings, not anonymizing hashes. Phone checks send the number to Tellows via Supabase. Email checks send raw headers to Supabase. Relay geolocation has been removed; no IP addresses are sent to a geolocation provider. Message text itself is analyzed locally. Screenshot checks are local manual checklists.
 
-## What is NEVER Collected
+Reporting is an explicit user action. It sends the check input and result to the reports table in Supabase. The UI discloses this before submission and confirms success only after the server accepts it. A screenshot report contains a local image URI, not uploaded image bytes.
 
-- URLs checked by users (scrubbed from crash reports, never in analytics)
-- Phone numbers checked (scrubbed from crash reports, never in analytics)
-- Message content, screenshots, email headers (never leave device except when explicitly analyzed)
-- Personal identity (no accounts, no email, no name, no sign-in)
-- Location data
-- Device contacts
+Live alerts use country-specific public feeds or the Supabase proxy. Disabling remote scan enrichment does not disable alert requests.
 
-## Third-Party Services
+Sentry starts only after the device-local diagnostics consent is enabled in Settings and EXPO_PUBLIC_SENTRY_DSN is configured. Missing or unreadable consent defaults to off. Consent is independent of remote configuration and is restored on app launch. Turning it off disables JavaScript collection and closes both JavaScript and native SDKs; this does not delete previously sent data or retract requests already in flight. It collects technical diagnostics, performance telemetry and sampled masked session recordings. Text and images in recordings are masked. Crash-event text is scrubbed for URLs, phone numbers and email addresses; this is not a guarantee that every possible personal datum is removed.
 
-| Service | Data Shared | Privacy Policy |
-|---------|-------------|----------------|
-| Google Safe Browsing | URL hash prefix | https://safebrowsing.google.com/ |
-| VirusTotal | URL (hashed for lookup) | https://virustotal.com/privacy |
-| Tellows | Phone number | https://tellows.de/privacy |
-| RDAP.org | Domain name | Public WHOIS replacement |
-| ip-api.com | IP address from email headers | https://ip-api.com/docs/legal |
-| Sentry | Crash metadata (scrubbed) | https://sentry.io/privacy |
-| Supabase | See "Data Transmitted" above | Self-hosted/configurable |
+## Inactive infrastructure
 
-## User Controls
+The usage-analytics client and Edge Function exist but have no callers in app flows. No installation ID or analytics opt-out preference is created by normal app flows. Push registration is not implemented. These must not be advertised as active features or silently enabled without revisiting disclosures and preferences.
 
-- **Analytics**: Opt-out toggle in Settings → Profiel
-- **Push notifications**: Opt-in at first alert, toggle in Settings
-- **Scan history**: Clear anytime from Settings → Profiel
-- **Crash reporting**: On by default when `EXPO_PUBLIC_SENTRY_DSN` is set; no PII collected
+## Release verification
+
+Verify actual deployment settings, retention policies and device behavior before completing store privacy forms. Source code alone does not establish what a deployed backend retains.

@@ -54,7 +54,9 @@ class EmptySupabaseBuilder {
     return this;
   }
 
-  async order() {
+  order() { return this; }
+
+  async limit() {
     return { data: [], error: null };
   }
 }
@@ -76,7 +78,9 @@ class ErrorSupabaseBuilder {
     return this;
   }
 
-  async order() {
+  order() { return this; }
+
+  async limit() {
     return { data: null, error: { message: "schema cache missing country column" } };
   }
 }
@@ -176,7 +180,7 @@ test("GOVCERT Luxembourg repository maps official announcements to LU alerts", a
   assert.equal(alerts[0].title, "CCSS (Phishing)");
   assert.equal(
     alerts[0].summary,
-    "The objective of this phishing campaign is to obtain personal information and credit card credentials.",
+    "GOVCERT.LU phishing threat announcement.",
   );
   assert.equal(alerts[0].sourceUrl, "https://govcert.lu/articles/phishing-threats/20260123-1/");
 });
@@ -215,9 +219,9 @@ test("remote alert repository falls back to live country alerts before local edi
       <rss version="2.0">
         <channel>
           <item>
-            <title>Safeonweb live warning</title>
+            <title>FOD Economie phishing warning</title>
             <description>Fraudulent message warning from the official feed.</description>
-            <link>https://safeonweb.be/nl/news/live-warning</link>
+            <link>https://news.economie.fgov.be/live-warning/</link>
             <pubDate>Mon, 01 Jan 2024 10:00:00 GMT</pubDate>
           </item>
         </channel>
@@ -228,7 +232,7 @@ test("remote alert repository falls back to live country alerts before local edi
 
     const alerts = await repo.getAlerts("BE");
 
-    assert.equal(alerts[0].source, "Safeonweb");
+    assert.equal(alerts[0].source, "FOD Economie");
     assert.equal(alerts[0].country, "BE");
   } finally {
     globalThis.fetch = originalFetch;
@@ -283,4 +287,19 @@ test("remote alert repository keeps cached alerts when Supabase and live fallbac
   const alerts = await repo.getAlerts("LU");
 
   assert.equal(alerts[0].id, "cached-lu");
+});
+
+test("database articles never prevent live feed refresh", async () => {
+  const feed = new RecordingRepository("official-latest");
+  const client = { from: () => ({ select() { return this; }, eq() { return this; }, order() { return this; },
+    async limit() { return { data: [{ id: "old-editorial", title: "Old", summary: "Old", tag: "News", risk: "caution", source: "Editorial", created_at: "2020-01-01", source_url: null }], error: null }; } }) };
+  const result = await new RemoteAlertRepository(client as any, feed, new MemoryStorage()).getAlerts("BE");
+  assert.deepEqual(feed.calls, ["BE"]);
+  assert.ok(result.some((alert) => alert.id === "official-latest"));
+  assert.ok(result.some((alert) => alert.id === "old-editorial"));
+});
+
+test("offline examples do not pretend to be freshly published news", async () => {
+  const result = await new LocalAlertRepository().getAlerts("BE");
+  assert.ok(result.every((alert) => alert.evergreen && alert.createdAt === ""));
 });

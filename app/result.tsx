@@ -7,7 +7,6 @@ import * as Sharing from "expo-sharing";
 import { ResultShareCard } from "../src/components/ResultShareCard";
 
 import { Button } from "../src/components/Button";
-import { Cell } from "../src/components/Cell";
 import { ErrorBoundary } from "../src/components/ErrorBoundary";
 import { FlowHeader } from "../src/components/FlowHeader";
 import { Icon } from "../src/components/Icon";
@@ -24,13 +23,20 @@ import { useT } from "../src/i18n/index";
 import { Box, Row, Stack } from "../src/components/ui/Layout";
 import { Body, Headline, Meta, Title } from "../src/components/ui/Typography";
 import { Surface } from "../src/components/ui/Surface";
-import { radii, iconContainers, iconSizes } from "../src/theme/tokens";
+import { iconContainers } from "../src/theme/tokens";
 
 function ResultScreen() {
-  const { currentResult, linkFlow, phoneFlow, screenshotFlow, messageFlow, qrFlow, emailHeaderFlow } = useAppState();
+  const { activeKind, currentResult, linkFlow, phoneFlow, screenshotFlow, messageFlow, qrFlow, emailHeaderFlow } = useAppState();
   const config = useConfig();
   const cardRef = useRef<any>(null);
   const [reported, setReported] = useState(false);
+  const [reporting, setReporting] = useState(false);
+  const [reportError, setReportError] = useState(false);
+
+  useEffect(() => {
+    setReported(false);
+    setReportError(false);
+  }, [currentResult]);
   const themeColors = useThemeColors();
   const t = useT();
 
@@ -47,9 +53,9 @@ function ResultScreen() {
 
   useEffect(() => {
     if (!currentResult) {
-      router.replace("/");
+      router.replace(activeKind === "phone" ? "/number-check" : `/${activeKind}-check`);
     }
-  }, [currentResult]);
+  }, [activeKind, currentResult]);
 
   useEffect(() => {
     if (!currentResult || !config.haptics) return;
@@ -60,7 +66,7 @@ function ResultScreen() {
     } else {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     }
-  }, [currentResult]);
+  }, [currentResult, config.haptics]);
 
   if (!currentResult) {
     return null;
@@ -75,7 +81,7 @@ function ResultScreen() {
     case "email-header": rawInput = emailHeaderFlow.input.raw; break;
     case "qr":           rawInput = qrFlow.input.raw; break;
     default: {
-      const _exhaustive: never = currentResult.kind;
+      currentResult.kind satisfies never;
       rawInput = "";
     }
   }
@@ -84,12 +90,14 @@ function ResultScreen() {
   const accent = themeColors[visual.accent];
   const surface = themeColors[visual.surface];
 
-  const handleMeldDit = () => {
-    if (process.env.EXPO_PUBLIC_USE_REMOTE === "true") {
-      void submitReport(currentResult, rawInput);
-    }
-    setReported(true);
-    setTimeout(() => setReported(false), 2000);
+  const handleMeldDit = async () => {
+    if (reporting) return;
+    setReporting(true);
+    setReportError(false);
+    const submitted = await submitReport(currentResult, rawInput);
+    setReported(submitted);
+    setReportError(!submitted);
+    setReporting(false);
   };
 
   const handleShare = async () => {
@@ -112,7 +120,7 @@ function ResultScreen() {
           onPress={() => void handleShare()}
           accessibilityRole="button"
           accessibilityLabel={t("result.shareA11y")}
-          style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+          style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1, minWidth: 48, minHeight: 48, alignItems: "center", justifyContent: "center" })}
         >
           <Icon name="share-outline" size="lg" color={themeColors.primary} />
         </Pressable>
@@ -122,8 +130,8 @@ function ResultScreen() {
         <ServiceBanner />
       ) : null}
 
-      <Surface tone={requiresEmergency ? "critical" : "tint"} variant="hero" gap="md">
-        <Row justify="space-between" align="center">
+      <Surface tone={visual.tone} variant="hero" gap="md" style={{ backgroundColor: surface }}>
+        <Row justify="space-between" align="center" wrap="wrap" gap="sm">
           <Box
             background={surface}
             radius="xs"
@@ -150,17 +158,17 @@ function ResultScreen() {
       <Surface tone="default" variant="panel" gap="md">
         <Row gap="sm" align="center">
           <Box background={themeColors.primary} radius="xs" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
-            <Icon name="search-outline" size="md" color={themeColors.textInverse} />
+            <Icon name="search-outline" size="md" color={themeColors.onPrimary} />
           </Box>
           <Title>{t("result.whyWeThinkSo")}</Title>
         </Row>
         <Stack gap="sm">
           {currentResult.reasons.map((reason) => {
             const isUnavailable = reason.id.endsWith("-unavailable");
-            const isHighRisk = reason.severity === "high_risk";
-            const iconBg = isUnavailable ? themeColors.surfaceContainerHigh : isHighRisk ? themeColors.errorContainer : themeColors.primary;
-            const iconColor = isUnavailable ? themeColors.textSoft : isHighRisk ? themeColors.error : themeColors.textInverse;
-            const iconName = isUnavailable ? "information-circle-outline" : "alert-circle";
+            const reasonVisual = riskVisuals[reason.severity];
+            const iconBg = isUnavailable ? themeColors.surfaceContainerHigh : themeColors[reasonVisual.surface];
+            const iconColor = isUnavailable ? themeColors.textSoft : themeColors[reasonVisual.accent];
+            const iconName = isUnavailable ? "information-circle-outline" : reasonVisual.icon;
             return (
               <Row key={reason.id} gap="sm" align="flex-start">
                 <Box background={iconBg} radius={10} width={iconContainers.sm} height={iconContainers.sm} align="center" justify="center">
@@ -179,7 +187,7 @@ function ResultScreen() {
       <Surface tone="default" variant="panel" gap="md">
         <Row gap="sm" align="center">
           <Box background={themeColors.primary} radius="xs" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
-            <Icon name="list-outline" size="md" color={themeColors.textInverse} />
+            <Icon name="list-outline" size="md" color={themeColors.onPrimary} />
           </Box>
           <Title>{t("result.observedDetails")}</Title>
         </Row>
@@ -202,7 +210,7 @@ function ResultScreen() {
       <Surface tone="default" variant="panel" gap="md">
         <Row gap="sm" align="center">
           <Box background={themeColors.primary} radius="xs" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
-            <Icon name="shield-checkmark-outline" size="md" color={themeColors.textInverse} />
+            <Icon name="shield-checkmark-outline" size="md" color={themeColors.onPrimary} />
           </Box>
           <Title>{t("result.bestActions")}</Title>
         </Row>
@@ -210,8 +218,8 @@ function ResultScreen() {
           {currentResult.recommendedActions.map((action) => {
             const isDanger = action.tone === "danger";
             const iconBg = isDanger ? themeColors.tertiaryFixed : themeColors.primary;
-            const iconColor = isDanger ? themeColors.tertiary : themeColors.textInverse;
-            const iconName = isDanger ? "warning-outline" : "checkmark-circle-outline";
+            const iconColor = isDanger ? themeColors.tertiary : themeColors.onPrimary;
+            const iconName = isDanger ? "warning-outline" : "arrow-forward-outline";
             return (
               <Row key={action.id} gap="sm" align="flex-start">
                 <Box background={iconBg} radius={10} width={iconContainers.sm} height={iconContainers.sm} align="center" justify="center">
@@ -229,24 +237,26 @@ function ResultScreen() {
 
       <Stack gap="xs">
         {requiresEmergency ? (
-          <Button variant={currentResult.risk === "high_risk" ? "danger" : "primary"} onPress={() => router.push("/nood")}>
+          <Button icon="help-buoy-outline" variant={currentResult.risk === "high_risk" ? "danger" : "primary"} onPress={() => router.push("/nood")}>
             {t("result.viewEmergency")}
           </Button>
         ) : (
-          <Button onPress={() => router.replace("/")}>{t("result.btn.home")}</Button>
+          <Button icon="home-outline" onPress={() => router.replace("/")}>{t("result.btn.home")}</Button>
         )}
-        <Button variant="secondary" size="sm" onPress={() => router.replace("/")}>
+        <Button icon="search-outline" variant="secondary" size="sm" onPress={() => router.replace("/")}>
           {t("result.btn.checkAnother")}
         </Button>
         {emergencyActions.length > 0 ? (
-          <Button variant="ghost" size="sm" onPress={() => router.push("/nood")}>
+          <Button icon="help-buoy-outline" variant="ghost" size="sm" onPress={() => router.push("/nood")}>
             {t("result.btn.official")}
           </Button>
         ) : null}
+        <Meta color={themeColors.textSoft} align="center">{t("result.reportDisclosure")}</Meta>
+        {reportError ? <Body accessibilityRole="alert" color={themeColors.error} align="center">{t("result.reportFailed")}</Body> : null}
         {reported ? (
           <Body color={themeColors.textSoft} align="center">{t("result.reported")}</Body>
         ) : (
-          <Button variant="ghost" size="sm" onPress={handleMeldDit}>
+          <Button icon="flag-outline" variant="ghost" size="sm" disabled={reporting} onPress={() => void handleMeldDit()}>
             {t("result.reportThis")}
           </Button>
         )}
@@ -295,6 +305,7 @@ export default function ResultScreenWithBoundary() {
 const styles = StyleSheet.create({
   heroBadge: {
     flexShrink: 0,
+    maxWidth: "100%",
   },
   evidenceItem: {
     minWidth: 0,

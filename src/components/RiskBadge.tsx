@@ -5,6 +5,7 @@ import { radii, spacing, typography } from "../theme/tokens";
 import { useThemeColors } from "../theme/ThemeContext";
 import { getRiskLabel, riskVisuals } from "../theme/risk-visuals";
 import { useT } from "../i18n/index";
+import { Icon } from "./Icon";
 
 type RiskBadgeProps = {
   risk: RiskLevel;
@@ -15,8 +16,8 @@ export function RiskBadge({ risk }: RiskBadgeProps) {
   const colors = useThemeColors();
   const visual = riskVisuals[risk];
 
-  const backgroundColor = visual.isSafe ? colors.primary : colors.tertiaryContainer;
-  const textColor = visual.isSafe ? colors.textInverse : colors.onTertiaryFixed;
+  const backgroundColor = colors[visual.surface];
+  const textColor = colors[visual.accent];
   const label = getRiskLabel(risk);
 
   return (
@@ -25,6 +26,7 @@ export function RiskBadge({ risk }: RiskBadgeProps) {
       accessibilityLabel={t("components.riskBadge.a11y", { label })}
       style={[styles.badge, { backgroundColor }]}
     >
+      <Icon name={visual.icon} size="sm" color={textColor} />
       <Text style={[styles.label, { color: textColor }]}>{label}</Text>
     </View>
   );
@@ -32,6 +34,10 @@ export function RiskBadge({ risk }: RiskBadgeProps) {
 
 const styles = StyleSheet.create({
   badge: {
+    flexDirection: "row",
+    alignItems: "center",
+    maxWidth: "100%",
+    gap: spacing.xxs,
     alignSelf: "flex-start",
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs + 2,
@@ -39,5 +45,6 @@ const styles = StyleSheet.create({
   },
   label: {
     ...typography.label,
+    flexShrink: 1,
   },
 });

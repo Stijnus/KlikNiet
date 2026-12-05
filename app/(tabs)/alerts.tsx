@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
-import { RefreshControl, ScrollView } from "react-native";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useRef, useState } from "react";
+import { AppState, RefreshControl, ScrollView } from "react-native";
 
 import { AlertCard } from "../../src/components/AlertCard";
 import { Button } from "../../src/components/Button";
@@ -19,28 +20,48 @@ import type { AlertItem } from "../../src/domain/scan";
 type FeedStatus = "loading" | "ready" | "error";
 
 export default function AlertsScreen() {
+  const config = useConfig();
+  const selectedCountry = useRef(config.country);
+  selectedCountry.current = config.country;
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [status, setStatus] = useState<FeedStatus>("loading");
   const [refreshing, setRefreshing] = useState(false);
+  const [feedCountry, setFeedCountry] = useState(config.country);
   const colors = useThemeColors();
-  const config = useConfig();
   const t = useT();
   const countryProfile = getCountryProfile(config.country);
 
   const loadAlerts = useCallback(async () => {
     try {
       const items = await alertRepo.getAlerts(config.country);
+      if (selectedCountry.current !== config.country) return;
       setAlerts(items);
+      setFeedCountry(config.country);
       setStatus("ready");
     } catch {
+      if (selectedCountry.current !== config.country) return;
       setAlerts([]);
+      setFeedCountry(config.country);
       setStatus("error");
     }
   }, [config.country]);
 
-  useEffect(() => {
-    void loadAlerts();
-  }, [loadAlerts]);
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    const refresh = async () => {
+      try {
+        const items = await alertRepo.getAlerts(config.country);
+        if (active) { setAlerts(items); setFeedCountry(config.country); setStatus("ready"); }
+      } catch {
+        if (active) { setFeedCountry(config.country); setStatus("error"); }
+      }
+    };
+    void refresh();
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") void refresh();
+    });
+    return () => { active = false; subscription.remove(); };
+  }, [config.country]));
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -52,7 +73,7 @@ export default function AlertsScreen() {
   const isFallback = status === "ready" && alerts.length > 0 && alerts.every((alert) => alert.source === "KlikNiet redactie");
 
   let body: React.ReactNode;
-  if (status === "loading") {
+  if (status === "loading" || feedCountry !== config.country) {
     body = (
       <EmptyState
         icon="sync-outline"

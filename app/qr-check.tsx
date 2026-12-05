@@ -74,7 +74,7 @@ function QrCheckScreen() {
         <Surface tone="default" variant="editorial" gap="md">
           <Row gap="sm">
             <Box background={themeColors.primary} radius="xs" width={iconContainers.lg} height={iconContainers.lg} align="center" justify="center">
-              <Icon name="qr-code-outline" size="xl" color={themeColors.textInverse} />
+              <Icon name="qr-code-outline" size="xl" color={themeColors.onPrimary} />
             </Box>
             <Stack flex={1} gap={2}>
               <Title>{t("qrCheck.card.title")}</Title>
@@ -148,7 +148,7 @@ function QrCheckScreen() {
       <Surface tone="muted" variant="panel" gap="md">
         <Row gap="sm" align="center">
           <Box background={themeColors.primary} radius="xs" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
-            <Icon name="eye-outline" size="md" color={themeColors.textInverse} />
+            <Icon name="eye-outline" size="md" color={themeColors.onPrimary} />
           </Box>
           <Title>{t("qrCheck.eyePanel.title")}</Title>
         </Row>
@@ -160,7 +160,7 @@ function QrCheckScreen() {
           ].map((expl) => (
             <Row key={expl} gap="sm" align="center">
               <Box background={themeColors.primary} radius="xs" width={iconContainers.sm} height={iconContainers.sm} align="center" justify="center">
-                <Icon name="checkmark" size="xs" color={themeColors.textInverse} />
+                <Icon name="checkmark" size="xs" color={themeColors.onPrimary} />
               </Box>
               <Body color={themeColors.textSoft} style={{ flex: 1 }}>{expl}</Body>
             </Row>

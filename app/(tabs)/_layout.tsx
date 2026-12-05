@@ -1,8 +1,9 @@
 import { Tabs } from "expo-router";
-import { Platform, StyleSheet, View } from "react-native";
+import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon } from "../../src/components/Icon";
-import { iconSizes, layout, radii, shadows, spacing, typography } from "../../src/theme/tokens";
+import { iconSizes, layout, minTouchTarget, spacing, typography } from "../../src/theme/tokens";
 import { useThemeColors } from "../../src/theme/ThemeContext";
 import { useT } from "../../src/i18n/index";
 
@@ -11,41 +12,31 @@ const TAB_BAR_HEIGHT = layout.tabBarHeight;
 export default function TabLayout() {
   const colors = useThemeColors();
   const t = useT();
+  const insets = useSafeAreaInsets();
+  const { fontScale } = useWindowDimensions();
 
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarShowLabel: true,
+        tabBarLabelPosition: "below-icon",
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textSoft,
-        tabBarLabelStyle: {
-          ...typography.meta,
-          fontFamily: "Inter_600SemiBold",
-          fontSize: 10,
-          marginTop: 2,
-        },
+        tabBarLabel: ({ color, children }) => (
+          <Text style={[styles.tabLabel, { color }]}>{children}</Text>
+        ),
         tabBarStyle: {
-          position: "absolute",
-          left: spacing.lg,
-          right: spacing.lg,
-          bottom: spacing.lg,
-          height: TAB_BAR_HEIGHT,
-          backgroundColor: colors.glassStrong,
-          borderTopWidth: 0,
-          borderRadius: radii.xxl,
-          ...shadows.soft,
-          ...Platform.select({
-            ios: {
-              shadowColor: "#000",
-              shadowOffset: { width: 0, height: 4 },
-              shadowOpacity: 0.08,
-              shadowRadius: 12,
-            },
-          }),
+          height: TAB_BAR_HEIGHT - 18 + 36 * fontScale + insets.bottom,
+          paddingBottom: insets.bottom,
+          backgroundColor: colors.surfaceRaised,
+          borderTopWidth: 1,
+          borderTopColor: colors.borderSoft,
+          elevation: 0,
+          shadowOpacity: 0,
         },
         tabBarItemStyle: {
-          height: TAB_BAR_HEIGHT,
+          minHeight: minTouchTarget,
           paddingTop: spacing.xs,
           paddingBottom: spacing.xs,
         },
@@ -60,12 +51,11 @@ export default function TabLayout() {
           title: t("tab.home"),
           tabBarAccessibilityLabel: t("tab.homeA11y"),
           tabBarIcon: ({ color, focused }) => (
-            <View style={styles.iconWrap}>
+            <View style={[styles.iconWrap, focused && { backgroundColor: colors.primaryContainer }]}>
               <Icon
                 name={focused ? "home" : "home-outline"}
                 size="lg"
                 color={color}
-                style={!focused ? { opacity: 0.65 } : undefined}
               />
             </View>
           ),
@@ -77,12 +67,11 @@ export default function TabLayout() {
           title: t("tab.alerts"),
           tabBarAccessibilityLabel: t("tab.a11y.alerts"),
           tabBarIcon: ({ color, focused }) => (
-            <View style={styles.iconWrap}>
+            <View style={[styles.iconWrap, focused && { backgroundColor: colors.primaryContainer }]}>
               <Icon
-                name={focused ? "shield-checkmark" : "shield-checkmark-outline"}
+                name={focused ? "notifications" : "notifications-outline"}
                 size="lg"
                 color={color}
-                style={!focused ? { opacity: 0.65 } : undefined}
               />
             </View>
           ),
@@ -94,12 +83,11 @@ export default function TabLayout() {
           title: t("tab.nood"),
           tabBarAccessibilityLabel: t("tab.noodA11y"),
           tabBarIcon: ({ color, focused }) => (
-            <View style={styles.iconWrap}>
+            <View style={[styles.iconWrap, focused && { backgroundColor: colors.primaryContainer }]}>
               <Icon
-                name={focused ? "medical" : "medical-outline"}
+                name={focused ? "help-buoy" : "help-buoy-outline"}
                 size="lg"
                 color={color}
-                style={!focused ? { opacity: 0.65 } : undefined}
               />
             </View>
           ),
@@ -111,12 +99,11 @@ export default function TabLayout() {
           title: t("tab.settings"),
           tabBarAccessibilityLabel: t("tab.a11y.settings"),
           tabBarIcon: ({ color, focused }) => (
-            <View style={styles.iconWrap}>
+            <View style={[styles.iconWrap, focused && { backgroundColor: colors.primaryContainer }]}>
               <Icon
                 name={focused ? "settings" : "settings-outline"}
                 size="lg"
                 color={color}
-                style={!focused ? { opacity: 0.65 } : undefined}
               />
             </View>
           ),
@@ -133,9 +120,21 @@ export default function TabLayout() {
 }
 
 const styles = StyleSheet.create({
+  tabLabel: {
+    ...typography.meta,
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 12,
+    lineHeight: 18,
+    letterSpacing: 0,
+    textAlign: "center",
+    maxWidth: "100%",
+    minHeight: 36,
+    marginTop: 2,
+  },
   iconWrap: {
-    width: iconSizes.xl + spacing.xs,
+    width: iconSizes.xl + spacing.lg,
     height: iconSizes.xl + spacing.xs,
+    borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",
   },

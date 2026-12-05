@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 
-import { iconSizes, radii, shadows, spacing, typography } from "../theme/tokens";
+import { iconSizes, radii, spacing, typography } from "../theme/tokens";
 import { useThemeColors } from "../theme/ThemeContext";
 import { Icon } from "./Icon";
 
@@ -56,11 +56,11 @@ export function InputField({
         style={[
           styles.input,
           {
-            backgroundColor: colors.surfaceContainerHighest,
+            backgroundColor: colors.surfaceRaised,
             color: colors.text,
-            borderColor: "transparent",
+            borderColor: colors.outline,
           },
-          focused && { borderColor: colors.focusRing, ...shadows.glow },
+          focused && { borderColor: colors.primary },
           multiline && styles.multiline,
           error ? { borderColor: colors.danger } : null,
         ]}
@@ -90,14 +90,14 @@ const styles = StyleSheet.create({
   },
   input: {
     minHeight: 48,
-    borderRadius: radii.lg,
+    borderRadius: radii.sm,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderWidth: 2,
     ...typography.body,
   },
   multiline: {
-    minHeight: 100,
+    minHeight: 140,
     textAlignVertical: "top",
   },
   feedback: {

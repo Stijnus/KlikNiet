@@ -9,7 +9,7 @@ import { useAppState } from "../../src/state/app-state";
 import { useConfig } from "../../src/state/ConfigContext";
 import { useThemeColors } from "../../src/theme/ThemeContext";
 import { getRiskLabel } from "../../src/theme/risk-visuals";
-import { Row, Stack } from "../../src/components/ui/Layout";
+import { Box, Row, Stack } from "../../src/components/ui/Layout";
 import { Body, Meta, Title } from "../../src/components/ui/Typography";
 import { Surface } from "../../src/components/ui/Surface";
 import { useT } from "../../src/i18n/index";
@@ -49,7 +49,9 @@ export default function EmergencyScreen() {
           {checklist.map((step, index) => (
             <Surface key={step} tone="default" variant="panel" padding="md">
               <Row gap="md">
-                <Title color={colors.textSoft}>{index + 1}</Title>
+                <Box style={{ minWidth: 32, minHeight: 32 }} padding="xxs" radius="pill" background={colors.primaryContainer} align="center" justify="center">
+                  <Title color={colors.primary}>{index + 1}</Title>
+                </Box>
                 <Body weight="600" style={{ flex: 1 }}>{t(step)}</Body>
               </Row>
             </Surface>
@@ -60,7 +62,12 @@ export default function EmergencyScreen() {
           <Title>{t("emergency.official.title")}</Title>
           <Stack gap="sm">
             {actions.map((action) => (
-              <Button key={action.id} variant={action.variant} onPress={() => void Linking.openURL(action.href)}>
+              <Button
+                key={action.id}
+                variant={action.variant}
+                icon={action.kind === "phone" ? "call-outline" : "open-outline"}
+                onPress={() => void Linking.openURL(action.href)}
+              >
                 {t(action.label as TranslationKey)}
               </Button>
             ))}

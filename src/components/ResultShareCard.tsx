@@ -49,15 +49,16 @@ export function ResultShareCard({ result }: Props) {
             {t("components.shareCard.observedDetails")}
           </Meta>
           {result.evidence.slice(0, 4).map((item) => (
-            <Row key={item.label} justify="space-between" style={styles.evidenceRow}>
+            <Stack key={item.label} gap={2}>
               <Meta color={themeColors.textSoft}>{item.label}</Meta>
               <Meta
                 color={item.highlighted ? themeColors.error : themeColors.text}
                 weight={item.highlighted ? "600" : undefined}
+                style={{ flexShrink: 1 }}
               >
                 {item.value}
               </Meta>
-            </Row>
+            </Stack>
           ))}
         </Stack>
       ) : null}
@@ -108,9 +109,6 @@ const styles = StyleSheet.create({
   sectionTitle: {
     textTransform: "uppercase",
     letterSpacing: 0.5,
-  },
-  evidenceRow: {
-    gap: spacing.sm,
   },
   footer: {
     marginTop: spacing.xs,

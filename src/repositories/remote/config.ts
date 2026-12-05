@@ -13,6 +13,7 @@ import { getSupabaseClient } from "../../lib/supabase";
 const CACHE_KEY = "@klikniet/cache/config";
 const LANGUAGE_KEY = "@klikniet/language";
 const COUNTRY_KEY = "@klikniet/country";
+const PREFERENCES_KEY = "@klikniet/preferences";
 
 function assembleConfig(rows: Array<{ key: string; value: unknown }>, language: AppConfig["language"], country: AppConfig["country"]): AppConfig {
   const map = Object.fromEntries(rows.map((r) => [r.key, r.value]));
@@ -51,13 +52,19 @@ function assembleConfig(rows: Array<{ key: string; value: unknown }>, language: 
 }
 
 export class RemoteConfigRepository implements IConfigRepository {
-  async getConfig(): Promise<AppConfig> {
+  constructor(
+    private readonly storage: Pick<typeof AsyncStorage, "getItem" | "setItem"> = AsyncStorage,
+    private readonly client: ReturnType<typeof getSupabaseClient> | null = null,
+  ) {}
+
+  async getConfig(onLocalConfig?: (config: AppConfig) => void): Promise<AppConfig> {
+    const preferences: Partial<Pick<AppConfig, "theme" | "haptics">> = {};
     let cached: AppConfig | null = null;
     let language: AppConfig["language"] = "auto";
     let country: AppConfig["country"] = defaultConfig.country;
 
     try {
-      const raw = await AsyncStorage.getItem(CACHE_KEY);
+      const raw = await this.storage.getItem(CACHE_KEY);
       if (raw) {
         cached = JSON.parse(raw) as AppConfig;
       }
@@ -66,16 +73,35 @@ export class RemoteConfigRepository implements IConfigRepository {
     }
 
     try {
-      const stored = await AsyncStorage.getItem(LANGUAGE_KEY);
+      const rawPreferences = await this.storage.getItem(PREFERENCES_KEY);
+      if (rawPreferences) {
+        const saved = JSON.parse(rawPreferences);
+        if (["system", "light", "dark"].includes(saved?.theme)) preferences.theme = saved.theme;
+        if (typeof saved?.haptics === "boolean") preferences.haptics = saved.haptics;
+      }
+      const stored = await this.storage.getItem(LANGUAGE_KEY);
       if (stored) language = stored as AppConfig["language"];
-      const storedCountry = await AsyncStorage.getItem(COUNTRY_KEY);
+      const storedCountry = await this.storage.getItem(COUNTRY_KEY);
       if (isCountryCode(storedCountry)) country = storedCountry;
     } catch {
       // use default
     }
 
+    const localConfig = {
+      ...defaultConfig,
+      ...cached,
+      language,
+      country,
+      ...preferences,
+      ...(cached?.country === country ? {} : {
+        trustedDomains: getDefaultTrustedDomains(country),
+        emergencyContacts: getDefaultEmergencyContacts(country),
+      }),
+    };
+    onLocalConfig?.(localConfig);
+
     try {
-      const { data, error } = await getSupabaseClient()
+      const { data, error } = await (this.client ?? getSupabaseClient())
         .from("config")
         .select("key, value");
 
@@ -83,18 +109,18 @@ export class RemoteConfigRepository implements IConfigRepository {
         throw new Error(error?.message ?? "No data");
       }
 
-      const assembled = assembleConfig(data, language, country);
-      await AsyncStorage.setItem(CACHE_KEY, JSON.stringify(assembled));
+      const assembled = { ...assembleConfig(data, language, country), ...preferences };
+      await this.storage.setItem(CACHE_KEY, JSON.stringify(assembled));
       return assembled;
     } catch {
-      if (cached) return { ...cached, language, country };
-      return { ...defaultConfig, language, country, trustedDomains: getDefaultTrustedDomains(country), emergencyContacts: getDefaultEmergencyContacts(country) };
+      return localConfig;
     }
   }
 
   async saveConfig(config: AppConfig): Promise<void> {
-    // language is device-local — persist separately
-    await AsyncStorage.setItem(LANGUAGE_KEY, config.language);
-    await AsyncStorage.setItem(COUNTRY_KEY, config.country);
+    // Device preferences must survive remote configuration refreshes.
+    await this.storage.setItem(PREFERENCES_KEY, JSON.stringify({ theme: config.theme, haptics: config.haptics }));
+    await this.storage.setItem(LANGUAGE_KEY, config.language);
+    await this.storage.setItem(COUNTRY_KEY, config.country);
   }
 }

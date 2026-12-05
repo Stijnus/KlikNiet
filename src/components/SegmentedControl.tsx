@@ -16,6 +16,7 @@ interface SegmentedControlProps<T extends string> {
   value: T;
   onChange: (value: T) => void;
   size?: ChipSize;
+  disabled?: boolean;
   accessibilityLabel?: string;
 }
 
@@ -24,6 +25,7 @@ export function SegmentedControl<T extends string>({
   value,
   onChange,
   size = "md",
+  disabled = false,
   accessibilityLabel,
 }: SegmentedControlProps<T>) {
   return (
@@ -45,8 +47,9 @@ export function SegmentedControl<T extends string>({
             icon={option.icon}
             size={size}
             variant={active ? "active" : "default"}
+            disabled={disabled}
             onPress={() => onChange(option.value)}
-            accessibilityState={{ selected: active }}
+            accessibilityState={{ selected: active, disabled }}
           />
         );
       })}

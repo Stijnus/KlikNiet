@@ -2,7 +2,7 @@ import type { QrScanInput, ScanResult } from "../domain/scan";
 import type { AppConfig } from "../domain/config";
 import { defaultConfig } from "../domain/config";
 import { prepareLinkInput, analyzeLink } from "./link-analysis";
-import { buildRecommendedActions, deriveRiskFromReasons } from "./analysis-helpers";
+import { buildRecommendedActions } from "./analysis-helpers";
 import { t } from "../i18n/index";
 import type { TranslationKey } from "../i18n/types";
 
@@ -44,7 +44,7 @@ const CONTENT_TYPE_KEY: Record<QrScanInput["contentType"], TranslationKey> = {
   url: "qr.contentType.url",
 };
 
-export function analyzeQr(input: QrScanInput, config: AppConfig = defaultConfig): ScanResult {
+export function analyzeQr(input: QrScanInput, config: AppConfig = defaultConfig, enrichedLink?: ScanResult): ScanResult {
   if (input.validationError) {
     throw new Error(input.validationError);
   }
@@ -71,7 +71,7 @@ export function analyzeQr(input: QrScanInput, config: AppConfig = defaultConfig)
       };
     }
 
-    const linkResult = analyzeLink(input.decodedUrl, config);
+    const linkResult = enrichedLink ?? analyzeLink(input.decodedUrl, config);
     return {
       ...linkResult,
       kind: "qr",

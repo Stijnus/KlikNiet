@@ -1,5 +1,6 @@
-import type { ScanReason, EvidenceItem, EmailHeaderScanInput } from "../domain/scan";
+import type { ScanReason, EvidenceItem, EmailHeaderScanInput, ScanResult } from "../domain/scan";
 import type { AppFeatureFlags } from "../domain/config";
+import { buildRecommendedActions, deriveRiskFromReasons } from "./analysis-helpers";
 import { t } from "../i18n/index";
 
 export interface EmailHeaderAnalysis {
@@ -18,19 +19,8 @@ const HIGH_RISK_RELAY_COUNTRIES = ["RU", "CN", "NG", "PK", "KP", "BY", "IR"];
 const BULK_MAILER_PATTERNS = ["phpmailer", "sendgrid", "mailchimp", "bulkmailer", "massmailer", "smtp2go"];
 
 export function buildEmailHeaderReasons(response: EmailHeaderAnalysis): ScanReason[] {
-  if (response.error === "email_header_disabled") {
-    return [];
-  }
-
   if (response.error) {
-    return [
-      {
-        id: "email-header-unavailable",
-        label: t("emailHeader.reason.unavailable.label"),
-        detail: t("emailHeader.reason.unavailable.detail"),
-        severity: "low",
-      },
-    ];
+    throw new Error(t("emailHeader.error.unavailable"));
   }
 
   const reasons: ScanReason[] = [];
@@ -121,6 +111,32 @@ export function buildEmailHeaderReasons(response: EmailHeaderAnalysis): ScanReas
   }
 
   return reasons;
+}
+
+export function buildEmailHeaderResult(response: EmailHeaderAnalysis): ScanResult {
+  if (!response || response.error !== null ||
+      !["pass", "fail", "softfail", "neutral", "none", null].includes(response.spf) ||
+      !["pass", "fail", "none", null].includes(response.dkim) ||
+      !["pass", "fail", "none", null].includes(response.dmarc) ||
+      !Array.isArray(response.receivedCountries) ||
+      !response.receivedCountries.every((country) => typeof country === "string") ||
+      ![response.fromDomain, response.replyToDomain, response.returnPathDomain, response.xMailer]
+        .every((value) => value === null || typeof value === "string") ||
+      [response.spf, response.dkim, response.dmarc].every((value) => value === null || value === "none")) {
+    throw new Error(t("emailHeader.error.unavailable"));
+  }
+  const reasons = buildEmailHeaderReasons(response);
+  const risk = deriveRiskFromReasons(reasons, "low");
+  return {
+    kind: "email-header",
+    risk,
+    reasons,
+    evidence: buildEmailHeaderEvidence(response),
+    recommendedActions: buildRecommendedActions(risk, "email-header"),
+    headline: t(`emailHeader.headline.${risk}`),
+    summary: risk === "low" ? t("emailHeader.summary.low") : t("emailHeader.summary.nonLow"),
+    createdAt: new Date().toISOString(),
+  };
 }
 
 export function buildEmailHeaderEvidence(response: EmailHeaderAnalysis): EvidenceItem[] {

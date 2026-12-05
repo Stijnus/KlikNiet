@@ -43,7 +43,7 @@ export const IconBadge: React.FC<IconBadgeProps> = ({
         justifyContent: "center",
       }}
     >
-      <Icon name={icon} size={iconSize ?? ICON_BY_CONTAINER[size]} color={iconColor ?? colors.textInverse} />
+      <Icon name={icon} size={iconSize ?? ICON_BY_CONTAINER[size]} color={iconColor ?? colors.onPrimary} />
     </View>
   );
 };

@@ -20,11 +20,6 @@ Deno.serve(async (req) => {
     });
   }
 
-  const corsHeaders = {
-    "Access-Control-Allow-Origin": "*",
-    "Content-Type": "application/json",
-  };
-
   const unavailable = {
     spf: null, dkim: null, dmarc: null,
     fromDomain: null, replyToDomain: null, returnPathDomain: null,
@@ -89,45 +84,8 @@ Deno.serve(async (req) => {
     const replyToDomain = extractDomain("Reply-To");
     const returnPathDomain = extractDomain("Return-Path");
 
-    // Extract IPs from last 3 Received: headers
-    const receivedRe = /^Received:(.*)$/gim;
-    const receivedLines: string[] = [];
-    let m: RegExpExecArray | null;
-    while ((m = receivedRe.exec(rawHeaders)) !== null) {
-      receivedLines.push(m[1]);
-    }
-
-    const ipRe = /\b(\d{1,3}(?:\.\d{1,3}){3})\b/;
-    const ips: string[] = [];
-    for (const line of receivedLines.slice(-3)) {
-      const ipMatch = line.match(ipRe);
-      if (ipMatch && !["127.0.0.1", "::1"].includes(ipMatch[1])) {
-        ips.push(ipMatch[1]);
-      }
-    }
-
-    let receivedCountries: string[] = [];
-    if (ips.length > 0) {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 6000);
-      try {
-        const geoResponse = await fetch("http://ip-api.com/batch?fields=countryCode", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(ips.slice(0, 3).map((q) => ({ query: q }))),
-          signal: controller.signal,
-        });
-        clearTimeout(timeout);
-        if (geoResponse.ok) {
-          const geoData = await geoResponse.json();
-          receivedCountries = (geoData as Array<{ countryCode?: string }>)
-            .map((r) => r.countryCode ?? "")
-            .filter((c) => c.length === 2);
-        }
-      } catch {
-        clearTimeout(timeout);
-      }
-    }
+    // Relay geolocation is omitted: it is not needed to inspect authentication headers.
+    const receivedCountries: string[] = [];
 
     const xMailerMatch = rawHeaders.match(/^X-Mailer:(.*)$/im);
     const xMailer = xMailerMatch ? xMailerMatch[1].trim() : null;

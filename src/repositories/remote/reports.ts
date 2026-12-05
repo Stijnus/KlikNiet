@@ -2,7 +2,8 @@ import type { ScanResult } from "../../domain/scan";
 import type { Json } from "../../lib/database.types";
 import { getSupabaseClient } from "../../lib/supabase";
 
-export async function submitReport(result: ScanResult, inputRaw: string): Promise<void> {
+export async function submitReport(result: ScanResult, inputRaw: string): Promise<boolean> {
+  if (process.env.EXPO_PUBLIC_USE_REMOTE !== "true") return false;
   try {
     const reasons: Json = result.reasons.map((reason) => ({
       id: reason.id,
@@ -11,7 +12,7 @@ export async function submitReport(result: ScanResult, inputRaw: string): Promis
       severity: reason.severity,
     }));
 
-    await getSupabaseClient().from("reports").insert({
+    const { error } = await getSupabaseClient().from("reports").insert({
       scan_kind: result.kind,
       risk_level: result.risk,
       headline: result.headline,
@@ -19,7 +20,8 @@ export async function submitReport(result: ScanResult, inputRaw: string): Promis
       reasons,
       input_raw: inputRaw,
     });
+    return !error;
   } catch {
-    // fire-and-forget — never surfaces to the user
+    return false;
   }
 }

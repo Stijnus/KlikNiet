@@ -42,11 +42,6 @@ Deno.serve(async (req) => {
     });
   }
 
-  const corsHeaders = {
-    "Access-Control-Allow-Origin": "*",
-    "Content-Type": "application/json",
-  };
-
   const rate = checkRateLimit("domain-age", 120, 60_000);
   if (!rate.allowed) {
     log("warn", "domain-age rate limited", { requestId });

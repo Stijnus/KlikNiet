@@ -98,6 +98,7 @@ export default function OnboardingScreen() {
         keyExtractor={(item) => item.id}
         horizontal
         pagingEnabled
+        getItemLayout={(_, index) => ({ length: screenWidth, offset: screenWidth * index, index })}
         showsHorizontalScrollIndicator={false}
         onViewableItemsChanged={handleViewableChange}
         viewabilityConfig={{ viewAreaCoveragePercentThreshold: 50 }}
@@ -112,7 +113,7 @@ export default function OnboardingScreen() {
                 align="center"
                 justify="center"
               >
-                <Icon name={item.icon} size="hero" color={themeColors.textInverse} />
+                <Icon name={item.icon} size="hero" color={themeColors.onPrimary} />
               </Box>
               <Stack gap="md" align="center">
                 <Meta color={themeColors.textSoft} align="center">{t(item.eyebrowKey).toUpperCase()}</Meta>
@@ -166,7 +167,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   slide: {
-    flex: 1,
+    flexShrink: 0,
     justifyContent: "center",
   },
   slideInner: {

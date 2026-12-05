@@ -25,11 +25,6 @@ Deno.serve(async (req) => {
     });
   }
 
-  const corsHeaders = {
-    "Access-Control-Allow-Origin": "*",
-    "Content-Type": "application/json",
-  };
-
   const errorResponseBody = {
     maliciousCount: null,
     suspiciousCount: null,

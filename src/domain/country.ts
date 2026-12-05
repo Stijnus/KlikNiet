@@ -42,7 +42,7 @@ const countryProfiles: Record<CountryCode, CountryProfile> = {
   BE: {
     code: "BE",
     labelKey: "country.BE",
-    alertSourceLabel: "Safeonweb",
+    alertSourceLabel: "FOD Economie",
     trustedDomains: [
       "safeonweb.be",
       "belgium.be",
@@ -100,7 +100,7 @@ const countryProfiles: Record<CountryCode, CountryProfile> = {
   NL: {
     code: "NL",
     labelKey: "country.NL",
-    alertSourceLabel: "Fraudehelpdesk",
+    alertSourceLabel: "AFM / Politie",
     trustedDomains: [
       "fraudehelpdesk.nl",
       "veiliginternetten.nl",
@@ -155,7 +155,7 @@ const countryProfiles: Record<CountryCode, CountryProfile> = {
   LU: {
     code: "LU",
     labelKey: "country.LU",
-    alertSourceLabel: "BEE SECURE / CIRCL",
+    alertSourceLabel: "GOVCERT.LU / BEE SECURE",
     trustedDomains: [
       "bee-secure.lu",
       "circl.lu",

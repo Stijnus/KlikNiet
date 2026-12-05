@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type PropsWithChildren } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type PropsWithChildren } from "react";
 import type { AppConfig } from "../domain/config";
 import { defaultConfig } from "../domain/config";
 import {
@@ -19,30 +19,38 @@ const ConfigContext = createContext<ConfigContextValue>({
   updateConfig: async () => {},
 });
 
-function resolveLocale(config: AppConfig): SupportedLocale {
-  if (config.language === "auto") {
+function resolveLocale(language: AppConfig["language"]): SupportedLocale {
+  if (language === "auto") {
     return detectLocale();
   }
-  return config.language;
+  return language;
 }
 
 export function ConfigProvider({ children }: PropsWithChildren) {
   const [config, setConfig] = useState<AppConfig>(defaultConfig);
+  const [hydrated, setHydrated] = useState(false);
+  const userUpdates = useRef<Partial<AppConfig>>({});
 
   useEffect(() => {
-    void setLocale(resolveLocale(defaultConfig));
-    configRepo.getConfig().then((loaded) => {
-      setConfig(loaded);
-      void setLocale(resolveLocale(loaded));
-    }).catch(() => {
-      // defaultConfig already set as initial state
+    let active = true;
+    const apply = (loaded: AppConfig) => {
+      if (!active) return;
+      setConfig({ ...loaded, ...userUpdates.current });
+      setHydrated(true);
+    };
+    configRepo.getConfig(apply).then(apply).catch(() => {
+      if (active) setHydrated(true);
     });
+    return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    void setLocale(resolveLocale(config.language));
+  }, [config.language]);
 
   const updateConfig = useCallback(async (updates: Partial<AppConfig>) => {
     const country = updates.country ?? config.country;
-    const updated = {
-      ...config,
+    const changes = {
       ...updates,
       ...(updates.country
         ? {
@@ -51,14 +59,14 @@ export function ConfigProvider({ children }: PropsWithChildren) {
           }
         : {}),
     };
-    await configRepo.saveConfig(updated);
-    setConfig(updated);
-    void setLocale(resolveLocale(updated));
+    await configRepo.saveConfig({ ...config, ...changes });
+    userUpdates.current = { ...userUpdates.current, ...changes };
+    setConfig((current) => ({ ...current, ...changes }));
   }, [config]);
 
   return (
     <ConfigContext.Provider value={{ config, updateConfig }}>
-      {children}
+      {hydrated ? children : null}
     </ConfigContext.Provider>
   );
 }

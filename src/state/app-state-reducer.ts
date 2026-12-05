@@ -260,9 +260,9 @@ export function reducer(state: AppState, action: AppAction): AppState {
       return { ...state, activeKind: "email-header", emailHeader: { status: getDraftStatus(action.input.raw, action.input.validationError), input: { ...action.input, validationError: null }, error: null, result: null } };
     }
     case "SET_EMAIL_HEADER_ERROR":
-      return { ...state, emailHeader: { ...state.emailHeader, status: action.error ? "error" : state.emailHeader.status, error: action.error } };
+      return { ...state, emailHeader: { ...state.emailHeader, status: action.error ? "error" : state.emailHeader.status, error: action.error, result: action.error ? null : state.emailHeader.result } };
     case "SET_EMAIL_HEADER_VALIDATING":
-      return { ...state, activeKind: "email-header", emailHeader: { ...state.emailHeader, status: "validating", error: null } };
+      return { ...state, activeKind: "email-header", emailHeader: { ...state.emailHeader, status: "validating", error: null, result: null } };
     case "SET_EMAIL_HEADER_RESULT":
       return { ...state, activeKind: "email-header", lastCompletedKind: "email-header", emailHeader: { ...state.emailHeader, status: "result", error: null, result: action.result } };
 

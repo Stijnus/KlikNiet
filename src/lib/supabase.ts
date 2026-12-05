@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from "./fetch-with-timeout";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
 
@@ -15,6 +16,6 @@ export function getSupabaseClient(): SupabaseClient {
     throw new Error("Supabase environment variables are not configured.");
   }
 
-  client = createClient<Database>(supabaseUrl, supabaseAnonKey);
+  client = createClient<Database>(supabaseUrl, supabaseAnonKey, { global: { fetch: fetchWithTimeout } });
   return client;
 }

@@ -55,9 +55,6 @@ export function getScreenshotSignalDefinitions(): ScreenshotSignalDefinition[] {
   ];
 }
 
-// Keep the const array for backward compat (used in createInitialScreenshotSignalSelection)
-export const screenshotSignalDefinitions: ScreenshotSignalDefinition[] = getScreenshotSignalDefinitions();
-
 export function createInitialScreenshotSignalSelection(): ScreenshotSignalSelection {
   return getScreenshotSignalDefinitions().reduce<ScreenshotSignalSelection>((selection, signal) => {
     selection[signal.id] = false;

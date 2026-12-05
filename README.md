@@ -1,6 +1,6 @@
 # KlikNiet
 
-KlikNiet is a Dutch-first Belgian anti-phishing mobile app built with Expo, React Native, TypeScript, and Expo Router. It is a hybrid app: core analysis runs client-side, with optional Supabase-backed remote enrichment for URL reputation, phone reputation, domain age, email header analysis, and Safeonweb RSS alerts.
+KlikNiet is a Dutch-first Belgian anti-phishing mobile app built with Expo, React Native, TypeScript, and Expo Router. It is a hybrid app: core analysis runs client-side, with optional Supabase-backed remote enrichment for URL reputation, phone reputation, domain age and email header analysis, plus country-specific live fraud alerts.
 
 ## What The App Does
 
@@ -12,7 +12,7 @@ KlikNiet is a Dutch-first Belgian anti-phishing mobile app built with Expo, Reac
 - Reviews screenshots through a guided phishing-signal checklist
 - Shows a shared result screen with reasons, evidence, and recommended actions
 - Stores recent scan history locally with AsyncStorage
-- Provides curated local alerts (Benelux scope) with optional Safeonweb RSS feed proxy
+- Loads live warnings from FOD Economie (BE), AFM and Politie (NL), and GOVCERT.LU and BEE SECURE (LU), with labelled offline examples
 - Multi-language support: Dutch (primary), French, English, German
 - Profile management and configurable app settings (country, theme, haptics, feature toggles)
 - Onboarding flow for first-time users
@@ -23,7 +23,7 @@ KlikNiet is a Dutch-first Belgian anti-phishing mobile app built with Expo, Reac
 - Market: Belgian consumers
 - UI languages: Dutch, French, English, German
 - Data model: local-first with optional Supabase backend
-- Privacy model: no accounts, no cloud sync, Sentry crash reporting (opt-in), no tracking
+- Privacy model: no accounts, no cloud sync, Sentry technical diagnostics are off by default and require a device-local opt-in in Settings; no usage-analytics calls are wired into app flows
 - Verified locally: `npm test`, `npm run typecheck`, and `npm run lint` all pass
 
 ## Tech Stack
@@ -39,7 +39,7 @@ KlikNiet is a Dutch-first Belgian anti-phishing mobile app built with Expo, Reac
 - Expo Camera for QR scanning
 - Expo Image Picker for screenshot/photo input
 - expo-localization for language detection
-- fast-xml-parser for Safeonweb RSS
+- fast-xml-parser for RSS and Atom alerts
 - ESLint with typescript-eslint and react-hooks plugin
 
 ## Run The Project
@@ -61,7 +61,7 @@ npm install
 Copy `.env.example` to `.env.local` and configure:
 - `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_ANON_KEY` for remote features
 - `EXPO_PUBLIC_SENTRY_DSN` for crash reporting (optional)
-- `EXPO_PUBLIC_USE_REMOTE=false` to run fully offline
+- `EXPO_PUBLIC_USE_REMOTE=false` to disable remote scan enrichment and reporting (live alerts and opted-in Sentry diagnostics can still use the network)
 
 ### Scripts
 
@@ -109,15 +109,15 @@ Normalizes numbers and evaluates format-based risk signals such as non-Belgian p
 
 ### Message Check
 
-Analyzes pasted message text for urgency language, credential requests, payment pressure, brand impersonation, suspicious offers, and embedded risky links.
+Analyzes pasted message text for urgency language, credential requests, payment pressure, brand impersonation, suspicious offers, and embedded risky links. Phrase rules cover Dutch, French, English and German; they are heuristics, not a calibrated language model. Credential/payment mentions alone are caution signals; explicit requests or urgency raise their severity.
 
 ### Email Header Check
 
-Parses raw email headers to detect phishing signals: SPF/DKIM/DMARC failures, domain mismatches, suspicious routing paths, spoofed sender addresses.
+Requires the online backend to parse raw email headers and detect phishing signals: SPF/DKIM/DMARC failures, domain mismatches, suspicious routing paths, spoofed sender addresses. Unavailable, disabled, malformed or authentication-empty responses show a retry error without saving a risk verdict.
 
 ### QR Check
 
-Scans QR codes through the camera or accepts pasted QR content. URL payloads are delegated into the same link-analysis pipeline; WiFi, vCard, and text payloads are reported as informational content.
+Scans QR codes through the camera or accepts pasted QR content. URL payloads are delegated into the same enriched link-analysis pipeline; WiFi, vCard, and text payloads are reported as informational content.
 
 ### Screenshot Check
 
@@ -157,7 +157,7 @@ This is a guided checklist, not OCR or AI. The user selects which phishing signa
 |-----------|------|
 | `domain/` | Shared types: `RiskLevel`, `ScanResult`, `ScanInput`, `AppConfig`, `UserProfile`, `CountryCode` |
 | `services/` | Pure analysis functions — link, phone, message, QR, screenshot, email header, domain age, URL/phone reputation, analytics, crash reporting |
-| `repositories/` | Local and remote data access with interface abstractions — alerts, config, emergency, scan history, profile, Safeonweb RSS |
+| `repositories/` | Local and remote data access with interface abstractions — alerts, config, emergency, scan history, profile, RSS/Atom news |
 | `repositories/interfaces/` | Repository interfaces enabling local/remote swap |
 | `repositories/local/` | AsyncStorage-backed local implementations |
 | `repositories/remote/` | Supabase-backed remote implementations |
@@ -174,7 +174,7 @@ This is a guided checklist, not OCR or AI. The user selects which phishing signa
 
 ### `supabase/`
 
-- `supabase/functions/`: Deno edge functions proxying third-party APIs (Safe Browsing, VirusTotal, Tellows, Domain Age WHOIS, Email Header parsing, Safeonweb RSS, Analytics)
+- `supabase/functions/`: Deno edge functions proxying third-party APIs (Safe Browsing, VirusTotal, Tellows, Domain Age WHOIS, Email Header parsing, public RSS/Atom feeds, Analytics)
 - `supabase/migrations/`: Database schema and RLS policy migrations
 
 ## Important Authored Files
@@ -215,7 +215,7 @@ Defined in `codex/DESIGN.md` and `codex/master.md`. Key rules:
 - No user accounts, auth, or cloud sync
 - Remote features are optional and require Supabase project setup
 - Screenshot analysis is manual checklist-based, not OCR/AI
-- iOS not yet tested (no native `ios/` folder; Expo Managed Workflow CI planned)
+- Physical iPhone smoke checks completed on 2026-10-21. The generated `ios/` project includes a manual iOS 27 scene lifecycle bridge that must be preserved before a clean prebuild; release/TestFlight validation remains pending. See `docs/BETA-SMOKE-MATRIX.md` for build identity and coverage.
 - Push notifications not yet implemented
 
 ## Repository Notes
