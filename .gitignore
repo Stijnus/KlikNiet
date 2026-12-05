@@ -44,3 +44,7 @@ expo-env.d.ts
 i18n.cache
 
 .env.local
+
+# Local tool config that carries credentials (never commit)
+opencode.json
+opencode.local.json
