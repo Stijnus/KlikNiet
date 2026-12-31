@@ -94,3 +94,15 @@ final class MessageFilterExtension: ILMessageFilterExtension, ILMessageFilterQue
     return score >= 3
   }
 }
+
+@available(iOS 16.0, *)
+extension MessageFilterExtension: ILMessageFilterCapabilitiesQueryHandling {
+  func handle(
+    _ capabilitiesQueryRequest: ILMessageFilterCapabilitiesQueryRequest,
+    context: ILMessageFilterExtensionContext,
+    completion: @escaping (ILMessageFilterCapabilitiesQueryResponse) -> Void
+  ) {
+    let response = ILMessageFilterCapabilitiesQueryResponse()
+    completion(response)
+  }
+}
