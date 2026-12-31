@@ -5,7 +5,7 @@ import { radii, spacing } from "../theme/tokens";
 import { useThemeColors } from "../theme/ThemeContext";
 import { useT } from "../i18n/index";
 import type { TranslationKey } from "../i18n/types";
-import { Icon } from "./Icon";
+import { BrandMark } from "./BrandMark";
 import { RiskBadge } from "./RiskBadge";
 import { Body, Headline, Meta } from "./ui/Typography";
 import { Stack, Row } from "./ui/Layout";
@@ -30,8 +30,7 @@ export function ResultShareCard({ result }: Props) {
     <View style={[styles.card, { backgroundColor: themeColors.surfaceRaised }]} collapsable={false}>
       <Row justify="space-between" align="center" style={styles.header}>
         <Row gap="xs" align="center" style={styles.brandGroup}>
-          <Icon name="shield-checkmark" size="sm" color={themeColors.primary} />
-          <Meta color={themeColors.primary}>KlikNiet</Meta>
+          <BrandMark size={20} />
         </Row>
         <Meta color={themeColors.textSoft} align="right" style={styles.kindLabel}>
           {t(KIND_LABEL_KEYS[result.kind] as TranslationKey)}

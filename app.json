@@ -10,7 +10,7 @@
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#F7F9FB"
+      "backgroundColor": "#EDF3EF"
     },
     "ios": {
       "bundleIdentifier": "be.klikniet.app",

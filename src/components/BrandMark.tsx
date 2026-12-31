@@ -2,7 +2,6 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { useTheme } from "../theme/ThemeContext";
-import { Icon } from "./Icon";
 
 type BrandMarkProps = {
   size?: number;
@@ -10,41 +9,59 @@ type BrandMarkProps = {
   showLabel?: boolean;
 };
 
-export function BrandMark({ size = 26, label = "KlikNiet", showLabel = true }: BrandMarkProps) {
+export function BrandMark({ size = 28, label = "KlikNiet", showLabel = true }: BrandMarkProps) {
   const { colors, isDark } = useTheme();
-  const circleBg = isDark ? colors.mint : colors.pineDark;
-  const checkColor = isDark ? colors.pineDark : colors.white;
+  const tileBg = isDark ? colors.mint : colors.pineDark;
+  const letterColor = isDark ? colors.pineDark : colors.white;
+  const dotColor = isDark ? colors.pineDark : colors.mint;
+  const dotSize = Math.max(4, Math.round(size * 0.19));
+  const dotOffset = Math.max(4, Math.round(size * 0.16));
 
   return (
     <View style={styles.row}>
-      <View style={{ width: size + 4, height: size, justifyContent: "center" }}>
+      <View
+        style={{
+          width: size,
+          height: size,
+          borderRadius: Math.round(size * 0.32),
+          backgroundColor: tileBg,
+          alignItems: "center",
+          justifyContent: "center",
+          position: "relative",
+        }}
+      >
+        <Text
+          style={{
+            fontFamily: "PublicSans_700Bold",
+            fontSize: Math.round(size * 0.58),
+            lineHeight: Math.round(size * 0.68),
+            color: letterColor,
+            marginRight: 1,
+          }}
+        >
+          K
+        </Text>
         <View
           style={{
             position: "absolute",
-            left: 0,
-            width: size * 0.86,
-            height: size * 0.86,
-            borderRadius: size,
-            backgroundColor: colors.coral,
-            opacity: 0.92,
+            top: dotOffset,
+            right: dotOffset,
+            width: dotSize,
+            height: dotSize,
+            borderRadius: 999,
+            backgroundColor: dotColor,
           }}
         />
-        <View
-          style={{
-            marginLeft: 4,
-            width: size,
-            height: size,
-            borderRadius: size,
-            backgroundColor: circleBg,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <Icon name="checkmark" size="xs" color={checkColor} />
-        </View>
       </View>
       {showLabel ? (
-        <Text style={[styles.wordmark, { color: colors.text }]}>{label}</Text>
+        label === "KlikNiet" ? (
+          <Text style={styles.wordmark}>
+            <Text style={[styles.wordmarkKlik, { color: colors.text }]}>Klik</Text>
+            <Text style={[styles.wordmarkNiet, { color: colors.jade }]}>Niet</Text>
+          </Text>
+        ) : (
+          <Text style={[styles.wordmarkCustom, { color: colors.text }]}>{label}</Text>
+        )
       ) : null}
     </View>
   );
@@ -54,9 +71,21 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 7,
+    gap: 8,
   },
   wordmark: {
+    fontSize: 17.5,
+    lineHeight: 22,
+  },
+  wordmarkKlik: {
+    fontFamily: "PublicSans_700Bold",
+    letterSpacing: -0.45,
+  },
+  wordmarkNiet: {
+    fontFamily: "PublicSans_400Regular",
+    letterSpacing: -0.35,
+  },
+  wordmarkCustom: {
     fontFamily: "PublicSans_600SemiBold",
     fontSize: 17,
     lineHeight: 22,
