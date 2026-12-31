@@ -23,6 +23,16 @@
         "SENTRY_DISABLE_AUTO_UPLOAD": "true"
       }
     },
+    "beta": {
+      "distribution": "internal",
+      "channel": "beta",
+      "environment": "preview",
+      "env": {
+        "EXPO_PUBLIC_APP_ENV": "beta",
+        "EXPO_PUBLIC_USE_REMOTE": "true",
+        "SENTRY_DISABLE_AUTO_UPLOAD": "true"
+      }
+    },
     "production": {
       "distribution": "store",
       "channel": "production",

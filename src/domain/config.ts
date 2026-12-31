@@ -4,6 +4,13 @@ import { getDefaultEmergencyContacts, getDefaultTrustedDomains } from "./country
 import type { SupportedLocale } from "../i18n/types";
 import type { ThemePreference } from "../theme/tokens";
 
+export type ReleaseChannel = "stable" | "beta";
+
+export interface BetaNativeBuildUrls {
+  ios: string | null;
+  android: string | null;
+}
+
 export interface AppFeatureFlags {
   enableDomainAge: boolean;
   enableSafeBrowsing: boolean;
@@ -13,6 +20,11 @@ export interface AppFeatureFlags {
   enableLiveAlerts: boolean;
   enablePushAlerts: boolean;
   enableShareIn: boolean;
+  enableUniversalInput: boolean;
+  enableScreenshotOcr: boolean;
+  enableEmailForwarding: boolean;
+  enableWhatsAppBot: boolean;
+  enableNotificationScanner: boolean;
 }
 
 export interface AppConfig {
@@ -21,6 +33,8 @@ export interface AppConfig {
   language: "auto" | SupportedLocale;
   theme: ThemePreference;
   haptics: boolean;
+  releaseChannel: ReleaseChannel;
+  betaNativeBuildUrls: BetaNativeBuildUrls;
   featureFlags: AppFeatureFlags;
   maintenanceMessage: string | null;
   trustedDomains: string[];
@@ -33,6 +47,11 @@ export const defaultConfig: AppConfig = {
   language: "auto",
   theme: "system",
   haptics: true,
+  releaseChannel: "stable",
+  betaNativeBuildUrls: {
+    ios: null,
+    android: null,
+  },
   featureFlags: {
     enableDomainAge: true,
     enableSafeBrowsing: true,
@@ -42,6 +61,11 @@ export const defaultConfig: AppConfig = {
     enableLiveAlerts: true,
     enablePushAlerts: false,
     enableShareIn: true,
+    enableUniversalInput: false,
+    enableScreenshotOcr: false,
+    enableEmailForwarding: false,
+    enableWhatsAppBot: false,
+    enableNotificationScanner: false,
   },
   maintenanceMessage: null,
   trustedDomains: getDefaultTrustedDomains("BE"),

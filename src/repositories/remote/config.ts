@@ -38,6 +38,19 @@ function resolveCountryArray<T>(
   return fallback;
 }
 
+function parseBetaNativeBuildUrls(value: unknown): AppConfig["betaNativeBuildUrls"] {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return defaultConfig.betaNativeBuildUrls;
+  }
+  const obj = value as Record<string, unknown>;
+  const safeUrl = (candidate: unknown): string | null =>
+    typeof candidate === "string" && /^https:\/\//i.test(candidate.trim()) ? candidate.trim() : null;
+  return {
+    ios: safeUrl(obj["ios"]),
+    android: safeUrl(obj["android"]),
+  };
+}
+
 function assembleConfig(rows: Array<{ key: string; value: unknown }>, language: AppConfig["language"], country: AppConfig["country"]): AppConfig {
   const map = Object.fromEntries(rows.map((r) => [r.key, r.value]));
   const theme = map["theme"];
@@ -54,6 +67,8 @@ function assembleConfig(rows: Array<{ key: string; value: unknown }>, language: 
       theme === "system" || theme === "light" || theme === "dark"
         ? theme
         : defaultConfig.theme,
+    releaseChannel: defaultConfig.releaseChannel,
+    betaNativeBuildUrls: parseBetaNativeBuildUrls(map["beta_native_build_urls"]),
     featureFlags:
       featureFlags && typeof featureFlags === "object" && !Array.isArray(featureFlags)
         ? { ...defaultConfig.featureFlags, ...(featureFlags as Partial<AppConfig["featureFlags"]>) }
@@ -85,7 +100,7 @@ export class RemoteConfigRepository implements IConfigRepository {
   ) {}
 
   async getConfig(onLocalConfig?: (config: AppConfig) => void): Promise<AppConfig> {
-    const preferences: Partial<Pick<AppConfig, "theme" | "haptics">> = {};
+    const preferences: Partial<Pick<AppConfig, "theme" | "haptics" | "releaseChannel">> = {};
     let cached: AppConfig | null = null;
     let language: AppConfig["language"] = "auto";
     let country: AppConfig["country"] = defaultConfig.country;
@@ -105,6 +120,9 @@ export class RemoteConfigRepository implements IConfigRepository {
         const saved = JSON.parse(rawPreferences);
         if (["system", "light", "dark"].includes(saved?.theme)) preferences.theme = saved.theme;
         if (typeof saved?.haptics === "boolean") preferences.haptics = saved.haptics;
+        if (saved?.releaseChannel === "stable" || saved?.releaseChannel === "beta") {
+          preferences.releaseChannel = saved.releaseChannel;
+        }
       }
       const stored = await this.storage.getItem(LANGUAGE_KEY);
       if (stored) language = stored as AppConfig["language"];
@@ -146,7 +164,14 @@ export class RemoteConfigRepository implements IConfigRepository {
 
   async saveConfig(config: AppConfig): Promise<void> {
     // Device preferences must survive remote configuration refreshes.
-    await this.storage.setItem(PREFERENCES_KEY, JSON.stringify({ theme: config.theme, haptics: config.haptics }));
+    await this.storage.setItem(
+      PREFERENCES_KEY,
+      JSON.stringify({
+        theme: config.theme,
+        haptics: config.haptics,
+        releaseChannel: config.releaseChannel,
+      }),
+    );
     await this.storage.setItem(LANGUAGE_KEY, config.language);
     await this.storage.setItem(COUNTRY_KEY, config.country);
   }

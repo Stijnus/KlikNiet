@@ -246,3 +246,24 @@ test("remote config flat arrays do not overwrite NL/LU defaults while country-ke
   assert.deepEqual(luConfig.trustedDomains, ["custom-lu.lu"]);
   assert.equal(luConfig.emergencyContacts[0].id, "lu-custom");
 });
+
+test("remote configuration persists releaseChannel and parses betaNativeBuildUrls safely", async () => {
+  const values = new Map<string, string>();
+  const storage = { getItem: async (key: string) => values.get(key) ?? null, setItem: async (key: string, value: string) => { values.set(key, value); } };
+  const client = {
+    from: () => ({
+      select: async () => ({
+        data: [
+          { key: "beta_native_build_urls", value: { ios: "https://testflight.apple.com/join/abc", android: "http://insecure.invalid/app.apk" } },
+        ],
+        error: null,
+      }),
+    }),
+  };
+  const repo = new RemoteConfigRepository(storage, client as any);
+  await repo.saveConfig({ ...defaultConfig, releaseChannel: "beta" });
+  const loaded = await repo.getConfig();
+  assert.equal(loaded.releaseChannel, "beta");
+  assert.equal(loaded.betaNativeBuildUrls.ios, "https://testflight.apple.com/join/abc");
+  assert.equal(loaded.betaNativeBuildUrls.android, null);
+});

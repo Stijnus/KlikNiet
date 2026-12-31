@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { Button } from "../../src/components/Button";
 import { EditorialHeading } from "../../src/components/EditorialHeading";
 import { Icon, type IconName } from "../../src/components/Icon";
 import { TopBar } from "../../src/components/TopBar";
 import { SegmentedControl } from "../../src/components/SegmentedControl";
 import { Box, Row, Stack } from "../../src/components/ui/Layout";
-import { Body, Title } from "../../src/components/ui/Typography";
+import { Body, Meta, Title } from "../../src/components/ui/Typography";
 import { Surface } from "../../src/components/ui/Surface";
 import { useThemeColors } from "../../src/theme/ThemeContext";
 import { iconContainers, layout, opacity, radii, spacing } from "../../src/theme/tokens";
@@ -17,6 +18,7 @@ import { useConfig, useUpdateConfig } from "../../src/state/ConfigContext";
 import { useLocale, detectLocale, useT } from "../../src/i18n/index";
 import type { SupportedLocale, TranslationKey } from "../../src/i18n/types";
 import { clearScanHistory } from "../../src/repositories/scan-history";
+import { getReleaseChannelInfo, switchToReleaseChannel } from "../../src/services/beta-channel";
 import {
   captureException,
   flushCrashReporting,
@@ -100,7 +102,62 @@ export default function SettingsScreen() {
   const detectedLocale = detectLocale();
   const [diagnosticsEnabled, setDiagnosticsEnabled] = useState(false);
   const [diagnosticsBusy, setDiagnosticsBusy] = useState(true);
+  const [channelBusy, setChannelBusy] = useState(false);
   const diagnosticsChanging = useRef(false);
+  const channelInfo = getReleaseChannelInfo(config.releaseChannel);
+  const isBeta = channelInfo.channel === "beta";
+  const nativeBetaUrl =
+    Platform.OS === "ios"
+      ? config.betaNativeBuildUrls.ios
+      : Platform.OS === "android"
+        ? config.betaNativeBuildUrls.android
+        : null;
+
+  function handleChannelSwitch() {
+    if (channelBusy) return;
+    const target = isBeta ? "stable" : "beta";
+    Alert.alert(
+      t(target === "beta" ? "settings.beta.confirmToBeta.title" : "settings.beta.confirmToStable.title"),
+      t(target === "beta" ? "settings.beta.confirmToBeta.body" : "settings.beta.confirmToStable.body"),
+      [
+        { text: t("settings.alert.clearHistory.cancel"), style: "cancel" },
+        {
+          text: t(target === "beta" ? "settings.beta.switchToBeta" : "settings.beta.switchToStable"),
+          onPress: () => {
+            setChannelBusy(true);
+            void switchToReleaseChannel(target)
+              .then(async (result) => {
+                if (!result.ok) {
+                  Alert.alert(t("settings.beta.errorTitle"), t("settings.beta.errorBody"));
+                  return;
+                }
+                if (result.mode === "local_preference") {
+                  await updateConfig({ releaseChannel: target });
+                  Alert.alert(
+                    t(target === "beta" ? "settings.beta.localBetaTitle" : "settings.beta.localStableTitle"),
+                    t(target === "beta" ? "settings.beta.localBetaBody" : "settings.beta.localStableBody"),
+                  );
+                } else if (result.mode === "ota_no_update") {
+                  Alert.alert(
+                    t("settings.beta.noUpdateTitle"),
+                    t("settings.beta.noUpdateBody"),
+                    nativeBetaUrl
+                      ? [
+                          { text: t("common.close"), style: "cancel" },
+                          { text: t("settings.beta.openNativeBeta"), onPress: () => { void Linking.openURL(nativeBetaUrl); } },
+                        ]
+                      : undefined,
+                  );
+                }
+              })
+              .finally(() => {
+                setChannelBusy(false);
+              });
+          },
+        },
+      ],
+    );
+  }
 
   useEffect(() => {
     let mounted = true;
@@ -256,6 +313,50 @@ export default function SettingsScreen() {
             onChange={(value) => { void handleDiagnosticsChange(value); }}
             accessibilityLabel={t("settings.diagnostics.title")}
           />
+        </Surface>
+
+        <Surface tone={isBeta ? "accent" : "default"} variant="editorial" gap="sm">
+          <Row gap="sm" align="center">
+            <Box background={colors.surfaceQuiet} radius="pill" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
+              <Icon name="flask-outline" size="md" color={colors.jade} />
+            </Box>
+            <Stack flex={1} gap={1}>
+              <Title>{t("settings.beta.title")}</Title>
+              <Body color={colors.textSoft}>
+                {t(isBeta ? "settings.beta.statusBeta" : "settings.beta.statusStable")}
+              </Body>
+            </Stack>
+          </Row>
+          <Body color={colors.textSoft}>{t("settings.beta.description")}</Body>
+          {channelInfo.runtimeVersion || channelInfo.updateId ? (
+            <Meta color={colors.textMuted}>
+              {t("settings.beta.runtimeMeta", {
+                runtime: channelInfo.runtimeVersion ?? "1.0.0",
+                update: channelInfo.updateId ? channelInfo.updateId.slice(0, 8) : "embedded",
+              })}
+            </Meta>
+          ) : null}
+          <Button
+            variant={isBeta ? "secondary" : "primary"}
+            size="sm"
+            icon={isBeta ? "arrow-undo-outline" : "flask-outline"}
+            disabled={channelBusy}
+            onPress={handleChannelSwitch}
+          >
+            {channelBusy
+              ? t("settings.beta.switching")
+              : t(isBeta ? "settings.beta.switchToStable" : "settings.beta.switchToBeta")}
+          </Button>
+          {nativeBetaUrl ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              icon="open-outline"
+              onPress={() => { void Linking.openURL(nativeBetaUrl); }}
+            >
+              {t("settings.beta.openNativeBeta")}
+            </Button>
+          ) : null}
         </Surface>
 
         {/* Grouped white hairline navigation sheet */}
