@@ -16,6 +16,8 @@
 		E50100000000000000000002 /* KlikNietOcrModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = E50100000000000000000001 /* KlikNietOcrModule.swift */; };
 		E50100000000000000000004 /* KlikNietOcrModule.m in Sources */ = {isa = PBXBuildFile; fileRef = E50100000000000000000003 /* KlikNietOcrModule.m */; };
 		F11748422D0307B40044C1D9 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11748412D0307B40044C1D9 /* AppDelegate.swift */; };
+		E60100000000000000000002 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E60100000000000000000001 /* ShareViewController.swift */; };
+		E60100000000000000000006 /* KlikNietShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = E60100000000000000000005 /* KlikNietShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -34,7 +36,35 @@
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 		F11748412D0307B40044C1D9 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = KlikNiet/AppDelegate.swift; sourceTree = "<group>"; };
 		F11748442D0722820044C1D9 /* KlikNiet-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "KlikNiet-Bridging-Header.h"; path = "KlikNiet/KlikNiet-Bridging-Header.h"; sourceTree = "<group>"; };
+		E60100000000000000000001 /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
+		E60100000000000000000003 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		E60100000000000000000004 /* KlikNietShareExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = KlikNietShareExtension.entitlements; sourceTree = "<group>"; };
+		E60100000000000000000005 /* KlikNietShareExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = KlikNietShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
+
+/* Begin PBXContainerItemProxy section */
+		E60100000000000000000010 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 83CBB9F71A601CBA00E9B192 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E60100000000000000000020;
+			remoteInfo = KlikNietShareExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		E60100000000000000000012 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				E60100000000000000000006 /* KlikNietShareExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		13B07F8C1A680F5B00A75B9A /* Frameworks */ = {
@@ -42,6 +72,13 @@
 			buildActionMask = 2147483647;
 			files = (
 				587B261AF3575BEB8014171F /* libPods-KlikNiet.a in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E60100000000000000000014 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -98,6 +135,16 @@
 			path = Pods;
 			sourceTree = "<group>";
 		};
+		E60100000000000000000015 /* KlikNietShareExtension */ = {
+			isa = PBXGroup;
+			children = (
+				E60100000000000000000001 /* ShareViewController.swift */,
+				E60100000000000000000003 /* Info.plist */,
+				E60100000000000000000004 /* KlikNietShareExtension.entitlements */,
+			);
+			path = KlikNietShareExtension;
+			sourceTree = "<group>";
+		};
 		832341AE1AAA6A7D00B99B32 /* Libraries */ = {
 			isa = PBXGroup;
 			children = (
@@ -109,6 +156,7 @@
 			isa = PBXGroup;
 			children = (
 				13B07FAE1A68108700A75B9A /* KlikNiet */,
+				E60100000000000000000015 /* KlikNietShareExtension */,
 				832341AE1AAA6A7D00B99B32 /* Libraries */,
 				83CBBA001A601CBA00E9B192 /* Products */,
 				2D16E6871FA4F8E400B85C8A /* Frameworks */,
@@ -124,6 +172,7 @@
 			isa = PBXGroup;
 			children = (
 				13B07F961A680F5B00A75B9A /* KlikNiet.app */,
+				E60100000000000000000005 /* KlikNietShareExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -153,15 +202,34 @@
 				800E24972A6A228C8D4807E9 /* [CP] Copy Pods Resources */,
 				670CCF5AD5EC4A729440435F /* Upload Debug Symbols to Sentry */,
 				B18EA86CC19CA9CD7CBAF047 /* [CP] Embed Pods Frameworks */,
+				E60100000000000000000012 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				E60100000000000000000011 /* PBXTargetDependency */,
 			);
 			name = KlikNiet;
 			productName = KlikNiet;
 			productReference = 13B07F961A680F5B00A75B9A /* KlikNiet.app */;
 			productType = "com.apple.product-type.application";
+		};
+		E60100000000000000000020 /* KlikNietShareExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E60100000000000000000030 /* Build configuration list for PBXNativeTarget "KlikNietShareExtension" */;
+			buildPhases = (
+				E60100000000000000000016 /* Sources */,
+				E60100000000000000000014 /* Frameworks */,
+				E60100000000000000000017 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = KlikNietShareExtension;
+			productName = KlikNietShareExtension;
+			productReference = E60100000000000000000005 /* KlikNietShareExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -190,6 +258,7 @@
 			projectRoot = "";
 			targets = (
 				13B07F861A680F5B00A75B9A /* KlikNiet */,
+				E60100000000000000000020 /* KlikNietShareExtension */,
 			);
 		};
 /* End PBXProject section */
@@ -203,6 +272,13 @@
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
 				3E461D99554A48A4959DE609 /* SplashScreen.storyboard in Resources */,
 				BFB40D2D4DD086F0D03D25C8 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E60100000000000000000017 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -358,7 +434,23 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		E60100000000000000000016 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E60100000000000000000002 /* ShareViewController.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		E60100000000000000000011 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E60100000000000000000020 /* KlikNietShareExtension */;
+			targetProxy = E60100000000000000000010 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		13B07F941A680F5B00A75B9A /* Debug */ = {
@@ -547,6 +639,53 @@
 			};
 			name = Release;
 		};
+		E60100000000000000000031 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = KlikNietShareExtension/KlikNietShareExtension.entitlements;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = B6T4H8L3JU;
+				INFOPLIST_FILE = KlikNietShareExtension/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = be.klikniet.app.ShareExtension;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1";
+			};
+			name = Debug;
+		};
+		E60100000000000000000032 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = KlikNietShareExtension/KlikNietShareExtension.entitlements;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = B6T4H8L3JU;
+				INFOPLIST_FILE = KlikNietShareExtension/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = be.klikniet.app.ShareExtension;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -564,6 +703,15 @@
 			buildConfigurations = (
 				83CBBA201A601CBA00E9B192 /* Debug */,
 				83CBBA211A601CBA00E9B192 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		E60100000000000000000030 /* Build configuration list for PBXNativeTarget "KlikNietShareExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E60100000000000000000031 /* Debug */,
+				E60100000000000000000032 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
