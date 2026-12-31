@@ -9,6 +9,7 @@ class KlikNietNativePackage : ReactPackage {
   override fun createNativeModules(reactContext: ReactApplicationContext): List<NativeModule> =
     listOf(
       KlikNietOcrModule(reactContext),
+      NotificationScannerModule(reactContext),
     )
 
   override fun createViewManagers(reactContext: ReactApplicationContext): List<ViewManager<*, *>> =

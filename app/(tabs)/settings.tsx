@@ -20,6 +20,12 @@ import type { SupportedLocale, TranslationKey } from "../../src/i18n/types";
 import { clearScanHistory } from "../../src/repositories/scan-history";
 import { getReleaseChannelInfo, switchToReleaseChannel } from "../../src/services/beta-channel";
 import {
+  getNotificationScannerStatus,
+  openNotificationScannerSettings,
+  setNotificationScannerOptIn,
+  type NotificationScannerStatus,
+} from "../../src/services/proactive-protection";
+import {
   captureException,
   flushCrashReporting,
   getCrashReportingDiagnostics,
@@ -103,6 +109,11 @@ export default function SettingsScreen() {
   const [diagnosticsEnabled, setDiagnosticsEnabled] = useState(false);
   const [diagnosticsBusy, setDiagnosticsBusy] = useState(true);
   const [channelBusy, setChannelBusy] = useState(false);
+  const [scannerStatus, setScannerStatus] = useState<NotificationScannerStatus>({
+    supported: false,
+    optIn: false,
+    systemPermissionGranted: false,
+  });
   const diagnosticsChanging = useRef(false);
   const channelInfo = getReleaseChannelInfo(config.releaseChannel);
   const isBeta = channelInfo.channel === "beta";
@@ -112,6 +123,36 @@ export default function SettingsScreen() {
       : Platform.OS === "android"
         ? config.betaNativeBuildUrls.android
         : null;
+
+  useEffect(() => {
+    if (!isBeta || Platform.OS !== "android") return;
+    let active = true;
+    void getNotificationScannerStatus().then((status) => {
+      if (active) setScannerStatus(status);
+    });
+    return () => { active = false; };
+  }, [isBeta]);
+
+  async function handleNotificationScannerChange(value: string) {
+    if (value === "on") {
+      Alert.alert(
+        t("settings.proactive.android.consentTitle"),
+        t("settings.proactive.android.consentBody"),
+        [
+          { text: t("settings.alert.clearHistory.cancel"), style: "cancel" },
+          {
+            text: t("settings.haptics.on"),
+            onPress: () => {
+              void setNotificationScannerOptIn(true).then(() => getNotificationScannerStatus()).then(setScannerStatus);
+            },
+          },
+        ],
+      );
+      return;
+    }
+    await setNotificationScannerOptIn(false);
+    setScannerStatus(await getNotificationScannerStatus());
+  }
 
   function handleChannelSwitch() {
     if (channelBusy) return;
@@ -358,6 +399,59 @@ export default function SettingsScreen() {
             </Button>
           ) : null}
         </Surface>
+
+        {isBeta && config.featureFlags.enableNotificationScanner ? (
+          <Surface tone="default" variant="editorial" gap="sm">
+            <Row gap="sm" align="center">
+              <Box background={colors.surfaceQuiet} radius="pill" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
+                <Icon name="shield-checkmark-outline" size="md" color={colors.jade} />
+              </Box>
+              <Stack flex={1} gap={1}>
+                <Title>{t("settings.proactive.title")}</Title>
+                <Body color={colors.textSoft}>
+                  {t(Platform.OS === "android" ? "settings.proactive.android.subtitle" : "settings.proactive.ios.subtitle")}
+                </Body>
+              </Stack>
+            </Row>
+            {Platform.OS === "android" ? (
+              <Stack gap="xs">
+                <Body color={colors.textSoft}>{t("settings.proactive.android.description")}</Body>
+                <SegmentedControl
+                  options={[
+                    { value: "off", label: t("settings.haptics.off") },
+                    { value: "on", label: t("settings.haptics.on") },
+                  ]}
+                  value={scannerStatus.optIn ? "on" : "off"}
+                  disabled={!scannerStatus.supported}
+                  onChange={(value) => { void handleNotificationScannerChange(value); }}
+                  accessibilityLabel={t("settings.proactive.title")}
+                />
+                {scannerStatus.optIn && !scannerStatus.systemPermissionGranted ? (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    icon="notifications-outline"
+                    onPress={() => { void openNotificationScannerSettings(); }}
+                  >
+                    {t("settings.proactive.android.grantPermission")}
+                  </Button>
+                ) : null}
+              </Stack>
+            ) : (
+              <Stack gap="xs">
+                <Body color={colors.textSoft}>{t("settings.proactive.ios.steps")}</Body>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon="settings-outline"
+                  onPress={() => { void Linking.openSettings(); }}
+                >
+                  {t("settings.proactive.ios.openSettings")}
+                </Button>
+              </Stack>
+            )}
+          </Surface>
+        ) : null}
 
         {/* Grouped white hairline navigation sheet */}
         <View
