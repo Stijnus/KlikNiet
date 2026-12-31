@@ -1,0 +1,103 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+import ts from "typescript";
+import * as hardening from "../_shared/hardening";
+import * as emailParser from "../_shared/email-parser";
+import * as heuristics from "../_shared/phishing-heuristics";
+
+function createHandler(env: Record<string, string | undefined>, onFetch?: (url: string, init?: RequestInit) => Response) {
+  let handler!: (request: Request) => Promise<Response>;
+  const source = ts.transpileModule(readFileSync(new URL("./index.ts", import.meta.url), "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  runInNewContext(source, {
+    exports: {},
+    Response,
+    Headers,
+    console,
+    crypto: globalThis.crypto,
+    TextEncoder,
+    Uint8Array,
+    Deno: {
+      serve: (cb: typeof handler) => { handler = cb; },
+      env: { get: (k: string) => env[k] },
+    },
+    require: (name: string) => {
+      if (name.includes("email-parser")) return emailParser;
+      if (name.includes("phishing-heuristics")) return heuristics;
+      return { ...hardening, log: () => {} };
+    },
+    fetch: async (url: string, init?: RequestInit) => onFetch ? onFetch(url, init) : new Response(null, { status: 201 }),
+  });
+  return handler;
+}
+
+test("email-inbound rejects missing or invalid webhook signatures", async () => {
+  const handler = createHandler({ EMAIL_INBOUND_WEBHOOK_SECRET: "super-secret-token-12345" });
+  const res = await handler(new Request("https://example.invalid", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-klikniet-signature": "sha256=" + "0".repeat(64) },
+    body: JSON.stringify({ to: "check@klikniet.be", text: "Hello" }),
+  }));
+  assert.equal(res.status, 401);
+});
+
+test("email-inbound flags spoofed phishing email and stores anonymized result without raw body", async () => {
+  const secret = "super-secret-token-12345";
+  let storedPayload: Record<string, unknown> | null = null;
+  const handler = createHandler(
+    {
+      EMAIL_INBOUND_WEBHOOK_SECRET: secret,
+      SUPABASE_URL: "https://proj.supabase.co",
+      SUPABASE_SERVICE_ROLE_KEY: "service-role",
+    },
+    (url, init) => {
+      if (url.includes("/rest/v1/forwarded_scans")) {
+        storedPayload = JSON.parse(String(init?.body ?? "{}"));
+      }
+      return new Response(null, { status: 201 });
+    },
+  );
+  const body = JSON.stringify({
+    to: "scan+Abcdef1234567890xyz@klikniet.be",
+    from: "Belfius <scam@evil.xyz>",
+    subject: "Dringend: pincode vereist",
+    headers: "From: Belfius <scam@evil.xyz>\nAuthentication-Results: mx.be; spf=fail; dmarc=fail\nReply-To: drop@evil.top",
+    text: "Secret personal body text with https://belfius-login.xyz/verify",
+  });
+  const sig = "sha256=" + createHmac("sha256", secret).update(body).digest("hex");
+  const res = await handler(new Request("https://example.invalid", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-klikniet-signature": sig },
+    body,
+  }));
+  assert.equal(res.status, 200);
+  const json = await res.json();
+  assert.equal(json.risk, "high_risk");
+  assert.equal(json.stored, true);
+  assert.ok(storedPayload);
+  assert.equal(storedPayload!["channel"], "email");
+  assert.equal(typeof storedPayload!["token_hash"], "string");
+  assert.ok(!JSON.stringify(storedPayload).includes("Secret personal body text"));
+});
+
+test("email-inbound returns low risk for clean email", async () => {
+  const secret = "super-secret-token-12345";
+  const handler = createHandler({ EMAIL_INBOUND_WEBHOOK_SECRET: secret });
+  const body = JSON.stringify({
+    to: "check@klikniet.be",
+    headers: "From: Colleague <jan@example.be>\nAuthentication-Results: mx.be; spf=pass; dkim=pass; dmarc=pass",
+    text: "Hoi, gaan we morgen lunchen?",
+  });
+  const res = await handler(new Request("https://example.invalid", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-webhook-secret": secret },
+    body,
+  }));
+  assert.equal(res.status, 200);
+  const json = await res.json();
+  assert.equal(json.risk, "low");
+});

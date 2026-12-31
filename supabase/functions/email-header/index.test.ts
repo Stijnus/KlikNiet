@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import * as hardening from "../_shared/hardening";
+import * as emailParser from "../_shared/email-parser";
 
 test("email headers retain authentication results without sending relay IPs externally", async () => {
   let handler!: (request: Request) => Promise<Response>;
@@ -13,7 +14,7 @@ test("email headers retain authentication results without sending relay IPs exte
   runInNewContext(source, {
     exports: {}, Response, console,
     Deno: { serve: (callback: typeof handler) => { handler = callback; } },
-    require: () => ({ ...hardening, log: () => {} }),
+    require: (name: string) => (name.includes("email-parser") ? emailParser : { ...hardening, log: () => {} }),
     fetch: () => { throw new Error("Email header parsing must not call geolocation providers"); },
   });
   const result = await handler(new Request("https://example.invalid", {
