@@ -1,16 +1,19 @@
 import { useCallback, useState } from "react";
 import { router, useFocusEffect } from "expo-router";
+import * as Clipboard from "expo-clipboard";
 import { AppState, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ViewStyle } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 
 import { AlertCard } from "../../src/components/AlertCard";
+import { BetaBanner } from "../../src/components/BetaBanner";
 import { EmergencyUtilityBar } from "../../src/components/EmergencyUtilityBar";
 import { EmptyState } from "../../src/components/EmptyState";
 import { Icon, type IconName } from "../../src/components/Icon";
 import { TopBar } from "../../src/components/TopBar";
 import { alertRepo } from "../../src/repositories/alerts";
 import { countUnreadAlerts, getAlertsLastSeen } from "../../src/repositories/alert-read-state";
+import { classifyScanInput } from "../../src/services/input-classifier";
 import { useAppState } from "../../src/state/app-state";
 import { useConfig } from "../../src/state/ConfigContext";
 import { layout, opacity, radii, shadows, spacing } from "../../src/theme/tokens";
@@ -68,10 +71,12 @@ export default function HomeScreen() {
   const [lastSeenAt, setLastSeenAt] = useState<string | null>(null);
   const [quickInput, setQuickInput] = useState("");
   const { colors, gradients, isDark } = useTheme();
-  const { setLinkInput } = useAppState();
+  const { setLinkInput, setPhoneNumber, setMessageInput, setMessageSource, setEmailHeaderInput } = useAppState();
   const config = useConfig();
   const t = useT();
   const countryProfile = getCountryProfile(config.country);
+  const universalEnabled = config.featureFlags.enableUniversalInput;
+  const detectedInput = universalEnabled && quickInput.trim() ? classifyScanInput(quickInput) : null;
 
   useFocusEffect(
     useCallback(() => {
@@ -108,12 +113,58 @@ export default function HomeScreen() {
 
   const handleQuickCheck = () => {
     const trimmed = quickInput.trim();
-    if (trimmed) {
-      setLinkInput(trimmed);
-      setQuickInput("");
+    if (!trimmed) {
+      router.push("/link-check");
+      return;
     }
-    router.push("/link-check");
+    setQuickInput("");
+    if (!universalEnabled) {
+      setLinkInput(trimmed);
+      router.push("/link-check");
+      return;
+    }
+    const classified = classifyScanInput(trimmed);
+    switch (classified.kind) {
+      case "link":
+        setLinkInput(classified.value);
+        router.push("/link-check");
+        break;
+      case "phone":
+        setPhoneNumber(classified.value);
+        router.push("/number-check");
+        break;
+      case "email-header":
+      case "eml":
+        setEmailHeaderInput(trimmed);
+        router.push("/email-header-check");
+        break;
+      case "whatsapp-export":
+        setMessageSource("whatsapp");
+        setMessageInput(classified.combinedBody);
+        router.push("/message-check");
+        break;
+      case "message":
+        setMessageSource(classified.suggestedSource);
+        setMessageInput(classified.value);
+        router.push("/message-check");
+        break;
+    }
   };
+
+  const handleQuickPaste = async () => {
+    try {
+      const text = await Clipboard.getStringAsync();
+      if (text.trim()) {
+        setQuickInput(text.trim());
+      }
+    } catch {
+      // ignore clipboard read failure
+    }
+  };
+
+  const detectedLabel = detectedInput
+    ? t(`home.universal.detected.${detectedInput.kind}` as Parameters<typeof t>[0])
+    : null;
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.pineDark }]} edges={["top", "left", "right"]}>
@@ -139,6 +190,8 @@ export default function HomeScreen() {
             onHelp={() => router.navigate("/nood")}
           />
 
+          <BetaBanner />
+
           <View style={styles.heroHeadlineWrap}>
             <Text style={[styles.heroSans, { color: colors.text }]}>{t("home.display.line1")}</Text>
             <Text style={[styles.heroItalic, { color: colors.text }]}>{t("home.display.line2")}</Text>
@@ -161,16 +214,27 @@ export default function HomeScreen() {
             <TextInput
               value={quickInput}
               onChangeText={setQuickInput}
-              placeholder={t("linkCheck.input.placeholder")}
+              placeholder={t(universalEnabled ? "home.universal.placeholder" : "linkCheck.input.placeholder")}
               placeholderTextColor={colors.textMuted}
               autoCapitalize="none"
               autoCorrect={false}
-              keyboardType="url"
+              keyboardType={universalEnabled ? "default" : "url"}
               returnKeyType="go"
               onSubmitEditing={handleQuickCheck}
               accessibilityLabel={t("home.title")}
               style={[styles.searchInput, { color: colors.text }]}
             />
+            {universalEnabled ? (
+              <Pressable
+                onPress={() => { void handleQuickPaste(); }}
+                accessibilityRole="button"
+                accessibilityLabel={t("home.universal.pasteA11y")}
+                hitSlop={spacing.xs}
+                style={({ pressed }) => [styles.pasteIconBtn, pressed && { opacity: opacity.pressed }]}
+              >
+                <Icon name="clipboard-outline" size="sm" color={colors.jade} />
+              </Pressable>
+            ) : null}
             <Pressable
               onPress={handleQuickCheck}
               accessibilityRole="button"
@@ -186,6 +250,12 @@ export default function HomeScreen() {
               </Text>
             </Pressable>
           </View>
+          {detectedLabel ? (
+            <View style={styles.detectedRow}>
+              <Icon name="sparkles-outline" size="xs" color={colors.jade} />
+              <Text style={[styles.detectedText, { color: colors.textSoft }]}>{detectedLabel}</Text>
+            </View>
+          ) : null}
         </LinearGradient>
 
         {/* Main Content Body */}
@@ -394,6 +464,22 @@ const styles = StyleSheet.create({
     minHeight: 38,
     alignItems: "center",
     justifyContent: "center",
+  },
+  pasteIconBtn: {
+    padding: 6,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  detectedRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 6,
+  },
+  detectedText: {
+    fontFamily: "Inter_500Medium",
+    fontSize: 12,
+    lineHeight: 16,
   },
   searchBtnText: {
     fontFamily: "Inter_600SemiBold",

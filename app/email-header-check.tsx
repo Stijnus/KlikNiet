@@ -18,7 +18,7 @@ import { useThemeColors } from "../src/theme/ThemeContext";
 import { useT } from "../src/i18n/index";
 
 function EmailHeaderCheckScreen() {
-  const { emailHeaderFlow, setEmailHeaderInput, analyzeEmailHeaderFlow } = useAppState();
+  const { emailHeaderFlow, setEmailHeaderInput, pasteEmailHeaderFromClipboard, analyzeEmailHeaderFlow } = useAppState();
   const themeColors = useThemeColors();
   const t = useT();
   const isValidating = emailHeaderFlow.status === "validating";
@@ -65,6 +65,9 @@ function EmailHeaderCheckScreen() {
         />
 
         <Stack gap="xs">
+          <Button variant="secondary" size="sm" icon="clipboard-outline" onPress={() => void pasteEmailHeaderFromClipboard()}>
+            {t("emailHeaderCheck.btn.paste")}
+          </Button>
           {emailHeaderFlow.status === "error" ? (
             <Button
               variant="ghost"

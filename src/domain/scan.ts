@@ -94,6 +94,7 @@ export interface MessageScanInput {
   raw: string;
   source: MessageSource;
   extractedLinks: LinkScanInput[];
+  extractedPhones?: string[];
   validationError: string | null;
 }
 

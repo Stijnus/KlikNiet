@@ -1,7 +1,9 @@
 import type { ScanReason, EvidenceItem, EmailHeaderScanInput, ScanResult } from "../domain/scan";
-import type { AppFeatureFlags } from "../domain/config";
+import type { AppConfig, AppFeatureFlags } from "../domain/config";
+import { defaultConfig } from "../domain/config";
 import { getAllBrandKeywords, getAllTrustedDomains } from "../domain/country";
 import { buildRecommendedActions, deriveRiskFromReasons } from "./analysis-helpers";
+import { analyzeMessage, prepareMessageInput } from "./message-analysis";
 import { t } from "../i18n/index";
 
 export interface EmailHeaderAnalysis {
@@ -206,6 +208,55 @@ export function buildEmailHeaderResult(response: EmailHeaderAnalysis): ScanResul
     risk,
     reasons,
     evidence: buildEmailHeaderEvidence(response),
+    recommendedActions: buildRecommendedActions(risk, "email-header"),
+    headline: t(`emailHeader.headline.${risk}`),
+    summary: risk === "low" ? t("emailHeader.summary.low") : t("emailHeader.summary.nonLow"),
+    createdAt: new Date().toISOString(),
+  };
+}
+
+export function analyzeCombinedEml(
+  body: string,
+  headerResponse: EmailHeaderAnalysis | null,
+  config: AppConfig = defaultConfig,
+  enrichedLinks?: ScanResult[],
+): ScanResult {
+  const preparedBody = prepareMessageInput(body, "email");
+  const bodyResult = !preparedBody.validationError
+    ? analyzeMessage(preparedBody, config, enrichedLinks)
+    : null;
+
+  const hasValidHeader = Boolean(headerResponse && !headerResponse.error);
+  const headerReasons = hasValidHeader && headerResponse ? buildEmailHeaderReasons(headerResponse) : [];
+  const headerEvidence = hasValidHeader && headerResponse ? buildEmailHeaderEvidence(headerResponse) : [];
+
+  const mergedReasons: ScanReason[] = [...headerReasons];
+  for (const reason of bodyResult?.reasons ?? []) {
+    if (reason.id === "neutral_message" && mergedReasons.length > 0) continue;
+    if (!mergedReasons.some((existing) => existing.id === reason.id)) {
+      mergedReasons.push(reason);
+    }
+  }
+  if (mergedReasons.length === 0) {
+    mergedReasons.push({
+      id: "email-no-issues",
+      label: t("emailHeader.reason.clean.label"),
+      detail: t("emailHeader.reason.clean.detail"),
+      severity: "low",
+    });
+  }
+
+  const risk = deriveRiskFromReasons(mergedReasons, "low");
+  const evidence: EvidenceItem[] = [
+    ...headerEvidence,
+    ...(bodyResult?.evidence ?? []).filter((item) => item.label !== t("message.evidence.channel")),
+  ];
+
+  return {
+    kind: "email-header",
+    risk,
+    reasons: mergedReasons,
+    evidence,
     recommendedActions: buildRecommendedActions(risk, "email-header"),
     headline: t(`emailHeader.headline.${risk}`),
     summary: risk === "low" ? t("emailHeader.summary.low") : t("emailHeader.summary.nonLow"),

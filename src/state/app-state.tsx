@@ -42,8 +42,10 @@ import { fetchTellows, buildTellowsReasons, buildTellowsEvidence } from "../serv
 import {
   fetchEmailHeaderAnalysis,
   buildEmailHeaderResult,
+  analyzeCombinedEml,
   prepareEmailHeaderInput,
 } from "../services/email-header-analysis";
+import { splitRawEml } from "../services/input-classifier";
 import { deriveRiskFromReasons, buildRecommendedActions } from "../services/analysis-helpers";
 import { getLocale, t } from "../i18n/index";
 
@@ -72,6 +74,7 @@ type AppStateValue = {
   analyzeScreenshotFlow: () => Promise<boolean>;
   setMessageInput: (value: string) => void;
   setMessageSource: (source: MessageSource) => void;
+  pasteMessageFromClipboard: () => Promise<void>;
   loadExampleMessage: () => void;
   analyzeMessageFlow: () => Promise<boolean>;
   setQrInput: (value: string) => void;
@@ -79,6 +82,7 @@ type AppStateValue = {
   analyzeQrFlow: () => Promise<boolean>;
   clearQr: () => void;
   setEmailHeaderInput: (value: string) => void;
+  pasteEmailHeaderFromClipboard: () => Promise<void>;
   analyzeEmailHeaderFlow: () => Promise<boolean>;
   loadHistoryResult: (result: ScanResult) => void;
   setScreenshotAssetFromUri: (uri: string) => Promise<void>;
@@ -287,6 +291,18 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         dispatch({ type: "SET_MESSAGE_RAW", input: prepared });
       },
       setMessageSource: (source) => dispatch({ type: "SET_MESSAGE_SOURCE", source }),
+      pasteMessageFromClipboard: async () => {
+        try {
+          const text = await Clipboard.getStringAsync();
+          if (!text.trim()) {
+            dispatch({ type: "SET_MESSAGE_ERROR", error: t("error.clipboard.empty") });
+            return;
+          }
+          dispatch({ type: "SET_MESSAGE_RAW", input: prepareMessageInput(text, state.message.input.source) });
+        } catch {
+          dispatch({ type: "SET_MESSAGE_ERROR", error: t("error.clipboard.failed") });
+        }
+      },
       loadExampleMessage: () => {
         const source = state.message.input.source;
         dispatch({ type: "SET_MESSAGE_RAW", input: prepareMessageInput(getExampleMessage(config.country, getLocale()), source) });
@@ -345,6 +361,18 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         const prepared = value.trim() ? prepareEmailHeaderInput(value) : createEmptyEmailHeaderInput();
         dispatch({ type: "SET_EMAIL_HEADER_RAW", input: prepared });
       },
+      pasteEmailHeaderFromClipboard: async () => {
+        try {
+          const text = await Clipboard.getStringAsync();
+          if (!text.trim()) {
+            dispatch({ type: "SET_EMAIL_HEADER_ERROR", error: t("error.clipboard.empty") });
+            return;
+          }
+          dispatch({ type: "SET_EMAIL_HEADER_RAW", input: prepareEmailHeaderInput(text) });
+        } catch {
+          dispatch({ type: "SET_EMAIL_HEADER_ERROR", error: t("error.clipboard.failed") });
+        }
+      },
       analyzeEmailHeaderFlow: async () => {
         const prepared = prepareEmailHeaderInput(state.emailHeader.input.raw);
         if (prepared.validationError) {
@@ -354,6 +382,20 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         dispatch({ type: "SET_EMAIL_HEADER_VALIDATING" });
         await new Promise<void>((resolve) => setTimeout(resolve, 0));
         try {
+          const eml = splitRawEml(state.emailHeader.input.raw);
+          if (eml) {
+            const headerResponse = await fetchEmailHeaderAnalysis(eml.headers, config.featureFlags);
+            const preparedBody = prepareMessageInput(eml.body, "email");
+            const linkResults: ScanResult[] = [];
+            const links = preparedBody.extractedLinks.filter((link) => !link.validationError);
+            for (let index = 0; index < links.length; index += 3) {
+              linkResults.push(...await Promise.all(links.slice(index, index + 3).map((link) => analyzeLinkWithReputation(link, config))));
+            }
+            const combinedResult = analyzeCombinedEml(eml.body, headerResponse, config, linkResults);
+            dispatch({ type: "SET_EMAIL_HEADER_RESULT", result: combinedResult });
+            void addScanResult(combinedResult);
+            return true;
+          }
           const response = await fetchEmailHeaderAnalysis(state.emailHeader.input.raw, config.featureFlags);
           const emailHeaderResult = buildEmailHeaderResult(response);
           dispatch({ type: "SET_EMAIL_HEADER_RESULT", result: emailHeaderResult });

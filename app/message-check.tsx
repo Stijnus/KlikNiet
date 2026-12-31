@@ -20,7 +20,7 @@ import { useT } from "../src/i18n/index";
 import type { MessageSource } from "../src/domain/scan";
 
 function MessageCheckScreen() {
-  const { messageFlow, setMessageInput, setMessageSource, loadExampleMessage, analyzeMessageFlow } = useAppState();
+  const { messageFlow, setMessageInput, setMessageSource, pasteMessageFromClipboard, loadExampleMessage, analyzeMessageFlow } = useAppState();
   const themeColors = useThemeColors();
   const t = useT();
   const isValidating = messageFlow.status === "validating";
@@ -85,6 +85,9 @@ function MessageCheckScreen() {
         />
 
         <Stack gap="xs">
+          <Button variant="secondary" size="sm" icon="clipboard-outline" onPress={() => void pasteMessageFromClipboard()}>
+            {t("messageCheck.btn.paste")}
+          </Button>
           <Button variant="ghost" size="sm" onPress={loadExampleMessage}>
             {t("messageCheck.btn.example")}
           </Button>

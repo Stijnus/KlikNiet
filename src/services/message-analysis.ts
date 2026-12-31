@@ -3,6 +3,8 @@ import type { AppConfig } from "../domain/config";
 import { defaultConfig } from "../domain/config";
 import { getCountryProfile } from "../domain/country";
 import { prepareLinkInput, analyzeLink } from "./link-analysis";
+import { analyzePhone, preparePhoneInput } from "./phone-analysis";
+import { extractPhoneNumbers } from "./input-classifier";
 import { buildRecommendedActions, deriveRiskFromReasons } from "./analysis-helpers";
 import { t } from "../i18n/index";
 import type { TranslationKey } from "../i18n/types";
@@ -140,8 +142,9 @@ export function prepareMessageInput(raw: string, source: MessageSource): Message
 
   const urls = [...new Set(extractUrls(raw))];
   const extractedLinks: LinkScanInput[] = urls.map((url) => prepareLinkInput(url));
+  const extractedPhones = extractPhoneNumbers(raw);
 
-  return { raw, source, extractedLinks, validationError: null };
+  return { raw, source, extractedLinks, extractedPhones, validationError: null };
 }
 
 export function analyzeMessage(input: MessageScanInput, config: AppConfig = defaultConfig, enrichedLinks?: ScanResult[]): ScanResult {
@@ -278,6 +281,30 @@ export function analyzeMessage(input: MessageScanInput, config: AppConfig = defa
     }
   }
 
+  const extractedPhones = input.extractedPhones ?? extractPhoneNumbers(text);
+  if (extractedPhones.length > 0) {
+    try {
+      const riskyPhoneReasons: ScanReason[] = [];
+      for (const phone of extractedPhones.slice(0, 3)) {
+        const preparedPhone = preparePhoneInput(phone, config.country);
+        if (preparedPhone.validationError) continue;
+        const phoneResult = analyzePhone(preparedPhone, config.country);
+        for (const reason of phoneResult.reasons) {
+          if (reason.severity === "suspicious" || reason.severity === "high_risk") {
+            riskyPhoneReasons.push(reason);
+          }
+        }
+      }
+      for (const reason of riskyPhoneReasons) {
+        if (!reasons.some((existing) => existing.id === reason.id)) {
+          reasons.push(reason);
+        }
+      }
+    } catch {
+      // phone analysis errors don't block message analysis
+    }
+  }
+
   if (reasons.length === 0) {
     reasons.push({
       id: "neutral_message",
@@ -305,6 +332,9 @@ export function analyzeMessage(input: MessageScanInput, config: AppConfig = defa
     evidence: [
       { label: t("message.evidence.channel"), value: sourceLabel },
       { label: t("message.evidence.linksFound"), value: String(input.extractedLinks.length) },
+      ...(extractedPhones.length > 0
+        ? [{ label: t("message.evidence.phonesFound"), value: extractedPhones.slice(0, 3).join(", ") }]
+        : []),
       { label: t("message.evidence.textPreview"), value: text.slice(0, 80) + (text.length > 80 ? "…" : "") },
     ],
     createdAt: new Date().toISOString(),
