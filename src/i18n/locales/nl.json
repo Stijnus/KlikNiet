@@ -989,5 +989,11 @@
   "timeAgo.now": "zojuist",
   "timeAgo.week": "1 week geleden",
   "timeAgo.weeks": "{{count}} weken geleden",
-  "topBar.unreadLabel": "ongelezen meldingen"
+  "topBar.unreadLabel": "ongelezen meldingen",
+  "whatsappBot.btn.open": "Open in WhatsApp",
+  "whatsappBot.notConfiguredBody": "Stel EXPO_PUBLIC_WHATSAPP_BOT_NUMBER in zodra het KlikNiet WhatsApp Business-nummer actief is.",
+  "whatsappBot.notConfiguredTitle": "WhatsApp-nummer nog niet gekoppeld",
+  "whatsappBot.prefill": "Hallo KlikNiet, ik wil een bericht laten controleren.",
+  "whatsappBot.subtitle": "Sla KlikNiet op in WhatsApp, houd een verdacht bericht ingedrukt en kies Doorsturen voor een direct oordeel.",
+  "whatsappBot.title": "Scan rechtstreeks in WhatsApp"
 }

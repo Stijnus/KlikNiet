@@ -989,5 +989,11 @@
   "timeAgo.now": "just now",
   "timeAgo.week": "1 week ago",
   "timeAgo.weeks": "{{count}} weeks ago",
-  "topBar.unreadLabel": "unread alerts"
+  "topBar.unreadLabel": "unread alerts",
+  "whatsappBot.btn.open": "Open in WhatsApp",
+  "whatsappBot.notConfiguredBody": "Set EXPO_PUBLIC_WHATSAPP_BOT_NUMBER once the KlikNiet WhatsApp Business number is active.",
+  "whatsappBot.notConfiguredTitle": "WhatsApp number not configured",
+  "whatsappBot.prefill": "Hi KlikNiet, I would like to check a message.",
+  "whatsappBot.subtitle": "Save KlikNiet in WhatsApp, press and hold any suspicious message, and tap Forward for an instant verdict.",
+  "whatsappBot.title": "Scan right inside WhatsApp"
 }

@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { BackHandler } from "react-native";
+import { Alert, BackHandler, Linking } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 
 import { Button } from "../src/components/Button";
@@ -14,6 +14,7 @@ import { Body, Label, Meta, Title } from "../src/components/ui/Typography";
 import { Surface } from "../src/components/ui/Surface";
 import { ValidatingSkeleton } from "../src/components/ValidatingSkeleton";
 import { useAppState } from "../src/state/app-state";
+import { useConfig } from "../src/state/ConfigContext";
 import { iconContainers } from "../src/theme/tokens";
 import { useThemeColors } from "../src/theme/ThemeContext";
 import { useT } from "../src/i18n/index";
@@ -21,9 +22,20 @@ import type { MessageSource } from "../src/domain/scan";
 
 function MessageCheckScreen() {
   const { messageFlow, setMessageInput, setMessageSource, pasteMessageFromClipboard, loadExampleMessage, analyzeMessageFlow } = useAppState();
+  const config = useConfig();
   const themeColors = useThemeColors();
   const t = useT();
   const isValidating = messageFlow.status === "validating";
+  const whatsappBotNumber = (process.env.EXPO_PUBLIC_WHATSAPP_BOT_NUMBER ?? "").replace(/[^\d]/g, "");
+
+  function handleOpenWhatsAppBot() {
+    if (!whatsappBotNumber) {
+      Alert.alert(t("whatsappBot.notConfiguredTitle"), t("whatsappBot.notConfiguredBody"));
+      return;
+    }
+    const url = `https://wa.me/${whatsappBotNumber}?text=${encodeURIComponent(t("whatsappBot.prefill"))}`;
+    void Linking.openURL(url).catch(() => {});
+  }
 
   const sourceOptions = [
     { value: "sms" as MessageSource, label: "SMS" },
@@ -116,6 +128,28 @@ function MessageCheckScreen() {
           </Button>
         </Stack>
       </Surface>
+
+      {config.featureFlags.enableWhatsAppBot ? (
+        <Surface tone="accent" variant="panel" gap="sm">
+          <Row gap="sm" align="center">
+            <Box background={themeColors.surfaceRaised} radius="pill" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
+              <Icon name="logo-whatsapp" size="md" color={themeColors.jade} />
+            </Box>
+            <Stack flex={1} gap={1}>
+              <Title>{t("whatsappBot.title")}</Title>
+              <Meta color={themeColors.textSoft}>{t("whatsappBot.subtitle")}</Meta>
+            </Stack>
+          </Row>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon="logo-whatsapp"
+            onPress={handleOpenWhatsAppBot}
+          >
+            {t("whatsappBot.btn.open")}
+          </Button>
+        </Surface>
+      ) : null}
 
       <Surface tone="muted" variant="panel" gap="md">
         <Row gap="sm" align="center">

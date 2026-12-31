@@ -989,5 +989,11 @@
   "timeAgo.now": "gerade eben",
   "timeAgo.week": "vor 1 Woche",
   "timeAgo.weeks": "vor {{count}} Wochen",
-  "topBar.unreadLabel": "ungelesene Meldungen"
+  "topBar.unreadLabel": "ungelesene Meldungen",
+  "whatsappBot.btn.open": "In WhatsApp öffnen",
+  "whatsappBot.notConfiguredBody": "Setze EXPO_PUBLIC_WHATSAPP_BOT_NUMBER, sobald die WhatsApp Business-Nummer aktiv ist.",
+  "whatsappBot.notConfiguredTitle": "WhatsApp-Nummer nicht konfiguriert",
+  "whatsappBot.prefill": "Hallo KlikNiet, ich möchte eine Nachricht prüfen lassen.",
+  "whatsappBot.subtitle": "Speichere KlikNiet in WhatsApp, halte eine verdächtige Nachricht gedrückt und tippe auf Weiterleiten.",
+  "whatsappBot.title": "Direkt in WhatsApp scannen"
 }
