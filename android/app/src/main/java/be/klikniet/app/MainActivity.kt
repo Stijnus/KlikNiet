@@ -28,6 +28,31 @@ class MainActivity : ReactActivity() {
     setIntent(launchIntent)
   }
 
+  private fun readSharedStreamAsText(intent: Intent): String? {
+    val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+    } else {
+      @Suppress("DEPRECATION")
+      intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+    } ?: return null
+
+    return try {
+      val maxBytes = 256 * 1024
+      contentResolver.openInputStream(uri)?.use { stream ->
+        val buffer = ByteArray(maxBytes)
+        var total = 0
+        while (total < maxBytes) {
+          val read = stream.read(buffer, total, maxBytes - total)
+          if (read <= 0) break
+          total += read
+        }
+        if (total == 0) null else String(buffer, 0, total, Charsets.UTF_8)
+      }
+    } catch (_: Exception) {
+      null
+    }
+  }
+
   private fun normalizeShareIntent(intent: Intent): Intent {
     if (intent.action != Intent.ACTION_SEND) return intent
     val type = intent.type ?: return intent
@@ -41,8 +66,11 @@ class MainActivity : ReactActivity() {
         }
         "imageUri" to uri?.toString()
       }
-      type == "text/plain" || type == "text/uri-list" ->
-        "text" to intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+      type == "message/rfc822" || type.startsWith("text/") -> {
+        val inline = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+        val resolved = if (!inline.isNullOrBlank()) inline else readSharedStreamAsText(intent)
+        "text" to resolved
+      }
       else -> return intent
     }
     if (value.isNullOrBlank()) return intent

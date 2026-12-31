@@ -1,28 +1,63 @@
 import { useEffect, useRef } from "react";
 import { router } from "expo-router";
 import * as Linking from "expo-linking";
+import type { MessageSource } from "../domain/scan";
+import { classifyScanInput } from "../services/input-classifier";
 import { useAppState } from "../state/app-state";
 
-function looksLikeUrl(text: string): boolean {
-  return /^(https?:\/\/|www\.|[a-z0-9.-]+\.(be|nl|com|org|net|eu|de|fr)([/?#]|$))/i.test(text.trim());
+const VALID_SOURCES: MessageSource[] = ["sms", "whatsapp", "email", "messenger", "other"];
+
+function parseMessageSource(raw: string | null): MessageSource | null {
+  if (!raw) return null;
+  const normalized = raw.trim().toLowerCase() as MessageSource;
+  return VALID_SOURCES.includes(normalized) ? normalized : null;
 }
 
 export function useShareIntent() {
-  const { setLinkInput, setMessageInput, setScreenshotAssetFromUri } = useAppState();
+  const {
+    setLinkInput,
+    setPhoneNumber,
+    setMessageInput,
+    setMessageSource,
+    setEmailHeaderInput,
+    setScreenshotAssetFromUri,
+  } = useAppState();
   const lastHandled = useRef("");
   const didHandleInitialUrl = useRef(false);
 
   useEffect(() => {
-    function handleSharedText(text: string) {
+    function handleSharedText(text: string, sourceHint: MessageSource | null = null) {
       if (!text.trim() || text === lastHandled.current) return;
       lastHandled.current = text;
+      routeClassifiedText(text, sourceHint);
+    }
 
-      if (looksLikeUrl(text)) {
-        setLinkInput(text);
-        router.replace("/link-check");
-      } else {
-        setMessageInput(text);
-        router.replace("/message-check");
+    function routeClassifiedText(text: string, sourceHint: MessageSource | null = null) {
+      const classified = classifyScanInput(text);
+      switch (classified.kind) {
+        case "link":
+          setLinkInput(classified.value);
+          router.replace("/link-check");
+          break;
+        case "phone":
+          setPhoneNumber(classified.value);
+          router.replace("/number-check");
+          break;
+        case "email-header":
+        case "eml":
+          setEmailHeaderInput(text);
+          router.replace("/email-header-check");
+          break;
+        case "whatsapp-export":
+          setMessageSource(sourceHint ?? "whatsapp");
+          setMessageInput(classified.combinedBody);
+          router.replace("/message-check");
+          break;
+        case "message":
+          setMessageSource(sourceHint ?? classified.suggestedSource);
+          setMessageInput(classified.value);
+          router.replace("/message-check");
+          break;
       }
     }
 
@@ -43,6 +78,7 @@ export function useShareIntent() {
         };
         const sharedUrl = read("url");
         const sharedText = read("text");
+        const sourceHint = parseMessageSource(read("source"));
 
         if (sharedUrl) {
           lastHandled.current = url;
@@ -53,13 +89,7 @@ export function useShareIntent() {
 
         if (sharedText) {
           lastHandled.current = url;
-          if (looksLikeUrl(sharedText)) {
-            setLinkInput(sharedText);
-            router.replace("/link-check");
-          } else {
-            setMessageInput(sharedText);
-            router.replace("/message-check");
-          }
+          routeClassifiedText(sharedText, sourceHint);
           return;
         }
 
@@ -91,5 +121,5 @@ export function useShareIntent() {
     }
 
     return () => sub.remove();
-  }, [setLinkInput, setMessageInput, setScreenshotAssetFromUri]);
+  }, [setLinkInput, setPhoneNumber, setMessageInput, setMessageSource, setEmailHeaderInput, setScreenshotAssetFromUri]);
 }
