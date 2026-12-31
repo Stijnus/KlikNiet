@@ -106,3 +106,24 @@ test("upstream timeout remains active while the response body is read", async ()
   assert.equal(response.headers.get("Access-Control-Allow-Origin"), "*");
   assert.equal(pending, false);
 });
+
+test("govcert HTML source proxies valid announcements and rejects error pages", async () => {
+  const validHtml = `<html><body><a class="teaser" href="https://govcert.lu/a"><h3 class="teaser__headline">Alert</h3></a></body></html>`;
+  const okHandler = loadHandler(async (url, init) => {
+    assert.equal(url, "https://govcert.lu/announcements/");
+    assert.equal((init?.headers as Record<string, string>)?.Accept, "text/html");
+    return new Response(validHtml);
+  });
+  const okRes = await okHandler(new Request("https://example.invalid/?source=govcert"));
+  assert.equal(okRes.status, 200);
+  assert.equal(okRes.headers.get("Content-Type"), "text/html; charset=utf-8");
+  assert.equal(okRes.headers.get("Access-Control-Allow-Origin"), "*");
+  assert.equal(okRes.headers.get("Cache-Control"), "public, max-age=300");
+  assert.equal(await okRes.text(), validHtml);
+
+  for (const badHtml of ["<html><title>Request Rejected</title></html>", "<html><body>Empty</body></html>"]) {
+    const badRes = await loadHandler(async () => new Response(badHtml))(new Request("https://example.invalid/?source=govcert"));
+    assert.equal(badRes.status, 502);
+    assert.equal((await badRes.json()).error, "upstream_invalid_feed");
+  }
+});

@@ -8,14 +8,23 @@ import {
   Inter_600SemiBold,
 } from "@expo-google-fonts/inter";
 import {
+  PublicSans_400Regular,
+  PublicSans_500Medium,
   PublicSans_600SemiBold,
   PublicSans_700Bold,
 } from "@expo-google-fonts/public-sans";
+import {
+  Newsreader_400Regular_Italic,
+  Newsreader_500Medium_Italic,
+  Newsreader_600SemiBold,
+  Newsreader_700Bold,
+} from "@expo-google-fonts/newsreader";
 
 import { AppLoadingSplash } from "../src/components/AppLoadingSplash";
 import { ErrorBoundary } from "../src/components/ErrorBoundary";
 import { AppStateProvider } from "../src/state/app-state";
 import { ConfigProvider } from "../src/state/ConfigContext";
+import { ProfileProvider } from "../src/state/ProfileContext";
 import { ThemeProvider, useTheme } from "../src/theme/ThemeContext";
 import {
   hasSeenOnboarding,
@@ -60,8 +69,14 @@ function RootLayout() {
     Inter_400Regular,
     Inter_500Medium,
     Inter_600SemiBold,
+    PublicSans_400Regular,
+    PublicSans_500Medium,
     PublicSans_600SemiBold,
     PublicSans_700Bold,
+    Newsreader_400Regular_Italic,
+    Newsreader_500Medium_Italic,
+    Newsreader_600SemiBold,
+    Newsreader_700Bold,
   });
 
   const [onboardingReady, setOnboardingReady] = useState(false);
@@ -126,12 +141,14 @@ function RootLayout() {
 
   return (
     <ConfigProvider>
-      <AppStateProvider>
-        <ShareIntentHandler />
-        <ThemeProvider>
-          <ThemedRootStack />
-        </ThemeProvider>
-      </AppStateProvider>
+      <ProfileProvider>
+        <AppStateProvider>
+          <ShareIntentHandler />
+          <ThemeProvider>
+            <ThemedRootStack />
+          </ThemeProvider>
+        </AppStateProvider>
+      </ProfileProvider>
     </ConfigProvider>
   );
 }

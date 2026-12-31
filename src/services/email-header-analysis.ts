@@ -1,5 +1,6 @@
 import type { ScanReason, EvidenceItem, EmailHeaderScanInput, ScanResult } from "../domain/scan";
 import type { AppFeatureFlags } from "../domain/config";
+import { getAllBrandKeywords, getAllTrustedDomains } from "../domain/country";
 import { buildRecommendedActions, deriveRiskFromReasons } from "./analysis-helpers";
 import { t } from "../i18n/index";
 
@@ -8,6 +9,7 @@ export interface EmailHeaderAnalysis {
   dkim: "pass" | "fail" | "none" | null;
   dmarc: "pass" | "fail" | "none" | null;
   fromDomain: string | null;
+  fromDisplayName?: string | null;
   replyToDomain: string | null;
   returnPathDomain: string | null;
   receivedCountries: string[];
@@ -17,6 +19,49 @@ export interface EmailHeaderAnalysis {
 
 const HIGH_RISK_RELAY_COUNTRIES = ["RU", "CN", "NG", "PK", "KP", "BY", "IR"];
 const BULK_MAILER_PATTERNS = ["phpmailer", "sendgrid", "mailchimp", "bulkmailer", "massmailer", "smtp2go"];
+const MULTI_PART_TLDS = ["co.uk", "org.uk", "net.uk", "com.au", "co.za", "co.jp", "com.br"];
+
+function rootDomain(domain: string): string {
+  const normalized = domain.toLowerCase().replace(/\.$/, "");
+  const parts = normalized.split(".");
+  if (parts.length <= 2) return normalized;
+  for (const tld of MULTI_PART_TLDS) {
+    if (normalized.endsWith(`.${tld}`)) {
+      return parts.slice(-(tld.split(".").length + 1)).join(".");
+    }
+  }
+  return parts.slice(-2).join(".");
+}
+
+function domainsAligned(a: string, b: string): boolean {
+  return rootDomain(a) === rootDomain(b);
+}
+
+function isDisplayNameSpoof(displayName: string, fromDomain: string): boolean {
+  const nameLower = displayName.toLowerCase();
+  const domainLower = fromDomain.toLowerCase();
+  const domainTokens = domainLower.split(/[.-]+/).filter(Boolean);
+  const trustedDomains = getAllTrustedDomains();
+
+  if (trustedDomains.some((td) => domainLower === td || domainLower.endsWith(`.${td}`))) {
+    return false;
+  }
+
+  for (const keyword of getAllBrandKeywords()) {
+    const kw = keyword.toLowerCase().trim();
+    if (kw.length < 3 || kw === "bank" || kw === "post") continue;
+    const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const matchedInName = new RegExp(`(?:^|[^\\p{L}\\p{N}])${escaped}(?:$|[^\\p{L}\\p{N}])`, "u").test(nameLower);
+    if (!matchedInName) continue;
+    const kwCompact = kw.replace(/\s+/g, "");
+    const matchesDomain = kw.length <= 4
+      ? domainTokens.includes(kw)
+      : domainLower.includes(kwCompact);
+    if (!matchesDomain) return true;
+  }
+
+  return false;
+}
 
 export function buildEmailHeaderReasons(response: EmailHeaderAnalysis): ScanReason[] {
   if (response.error) {
@@ -34,7 +79,19 @@ export function buildEmailHeaderReasons(response: EmailHeaderAnalysis): ScanReas
     });
   }
 
-  if (response.replyToDomain && response.fromDomain && response.replyToDomain !== response.fromDomain) {
+  if (response.fromDisplayName && response.fromDomain && isDisplayNameSpoof(response.fromDisplayName, response.fromDomain)) {
+    reasons.push({
+      id: "email-displayname-spoof",
+      label: t("emailHeader.reason.displayNameSpoof.label"),
+      detail: t("emailHeader.reason.displayNameSpoof.detail", {
+        displayName: response.fromDisplayName,
+        fromDomain: response.fromDomain,
+      }),
+      severity: "high_risk",
+    });
+  }
+
+  if (response.replyToDomain && response.fromDomain && !domainsAligned(response.replyToDomain, response.fromDomain)) {
     reasons.push({
       id: "email-replyto-mismatch",
       label: t("emailHeader.reason.replyToMismatch.label"),
@@ -64,7 +121,7 @@ export function buildEmailHeaderReasons(response: EmailHeaderAnalysis): ScanReas
     });
   }
 
-  if (response.returnPathDomain && response.fromDomain && response.returnPathDomain !== response.fromDomain) {
+  if (response.returnPathDomain && response.fromDomain && !domainsAligned(response.returnPathDomain, response.fromDomain)) {
     reasons.push({
       id: "email-returnpath-mismatch",
       label: t("emailHeader.reason.returnPathMismatch.label"),
@@ -110,6 +167,18 @@ export function buildEmailHeaderReasons(response: EmailHeaderAnalysis): ScanReas
     }
   }
 
+  const noAuth = [response.spf, response.dkim, response.dmarc].every(
+    (value) => value === null || value === "none",
+  );
+  if (noAuth) {
+    reasons.push({
+      id: "email-no-auth",
+      label: t("emailHeader.reason.noAuth.label"),
+      detail: t("emailHeader.reason.noAuth.detail"),
+      severity: "caution",
+    });
+  }
+
   return reasons;
 }
 
@@ -122,7 +191,12 @@ export function buildEmailHeaderResult(response: EmailHeaderAnalysis): ScanResul
       !response.receivedCountries.every((country) => typeof country === "string") ||
       ![response.fromDomain, response.replyToDomain, response.returnPathDomain, response.xMailer]
         .every((value) => value === null || typeof value === "string") ||
-      [response.spf, response.dkim, response.dmarc].every((value) => value === null || value === "none")) {
+      (response.fromDisplayName !== undefined && response.fromDisplayName !== null && typeof response.fromDisplayName !== "string") ||
+      ([response.spf, response.dkim, response.dmarc].every((value) => value === null) &&
+        !response.fromDomain &&
+        !response.replyToDomain &&
+        !response.returnPathDomain &&
+        !response.xMailer)) {
     throw new Error(t("emailHeader.error.unavailable"));
   }
   const reasons = buildEmailHeaderReasons(response);
@@ -146,7 +220,7 @@ export function buildEmailHeaderEvidence(response: EmailHeaderAnalysis): Evidenc
 
   const unknown = t("emailHeader.evidence.unknown");
 
-  return [
+  const items: EvidenceItem[] = [
     {
       label: t("emailHeader.evidence.spf"),
       value: response.spf ?? unknown,
@@ -164,13 +238,16 @@ export function buildEmailHeaderEvidence(response: EmailHeaderAnalysis): Evidenc
     },
     {
       label: t("emailHeader.evidence.from"),
-      value: response.fromDomain ?? unknown,
+      value: response.fromDisplayName
+        ? `${response.fromDisplayName} <${response.fromDomain ?? unknown}>`
+        : response.fromDomain ?? unknown,
     },
     {
       label: t("emailHeader.evidence.replyTo"),
       value: response.replyToDomain ?? "–",
     },
   ];
+  return items;
 }
 
 export function prepareEmailHeaderInput(raw: string): EmailHeaderScanInput {
@@ -191,7 +268,7 @@ export async function fetchEmailHeaderAnalysis(
 ): Promise<EmailHeaderAnalysis> {
   const unavailable: EmailHeaderAnalysis = {
     spf: null, dkim: null, dmarc: null,
-    fromDomain: null, replyToDomain: null, returnPathDomain: null,
+    fromDomain: null, fromDisplayName: null, replyToDomain: null, returnPathDomain: null,
     receivedCountries: [], xMailer: null,
     error: "email_header_unavailable",
   };

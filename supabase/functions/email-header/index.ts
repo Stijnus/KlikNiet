@@ -4,7 +4,7 @@ import {
   validateStringField,
   jsonResponse,
   errorResponse,
-  checkRateLimit,
+  checkClientRateLimit,
 } from "../_shared/hardening.ts";
 
 Deno.serve(async (req) => {
@@ -15,19 +15,19 @@ Deno.serve(async (req) => {
       headers: {
         "Access-Control-Allow-Origin": "*",
         "Access-Control-Allow-Methods": "POST, OPTIONS",
-        "Access-Control-Allow-Headers": "Content-Type, Authorization, apikey",
+        "Access-Control-Allow-Headers": "Content-Type, Authorization, apikey, x-client-info",
       },
     });
   }
 
   const unavailable = {
     spf: null, dkim: null, dmarc: null,
-    fromDomain: null, replyToDomain: null, returnPathDomain: null,
+    fromDomain: null, fromDisplayName: null, replyToDomain: null, returnPathDomain: null,
     receivedCountries: [], xMailer: null,
     error: "email_header_unavailable",
   };
 
-  const rate = checkRateLimit("email-header", 30, 60_000);
+  const rate = checkClientRateLimit(req, "email-header", 20, 120, 60_000);
   if (!rate.allowed) {
     log("warn", "email-header rate limited", { requestId });
     return errorResponse("rate_limited", 429, `Retry after ${rate.retryAfterSec}s`);
@@ -44,8 +44,10 @@ Deno.serve(async (req) => {
 
     const rawHeaders = validated.value;
 
-    // Parse Authentication-Results
-    const authResultsMatch = rawHeaders.match(/Authentication-Results:[^\n]*(?:\n[ \t][^\n]*)*/i);
+    // Parse top-most Authentication-Results, falling back to ARC-Authentication-Results
+    const authResultsMatch =
+      rawHeaders.match(/^Authentication-Results:[^\n]*(?:\n[ \t][^\n]*)*/im) ??
+      rawHeaders.match(/^ARC-Authentication-Results:[^\n]*(?:\n[ \t][^\n]*)*/im);
     const authBlock = authResultsMatch ? authResultsMatch[0] : "";
 
     function extractAuth(field: string): string | null {
@@ -80,7 +82,17 @@ Deno.serve(async (req) => {
       return email.slice(atIdx + 1).trim().toLowerCase();
     }
 
+    function extractDisplayName(): string | null {
+      const lineMatch = rawHeaders.match(/^From:(.*)$/im);
+      if (!lineMatch) return null;
+      const bracketIdx = lineMatch[1].indexOf("<");
+      if (bracketIdx <= 0) return null;
+      const rawName = lineMatch[1].slice(0, bracketIdx).trim().replace(/^["']+|["']+$/g, "").trim();
+      return rawName.length > 0 ? rawName : null;
+    }
+
     const fromDomain = extractDomain("From");
+    const fromDisplayName = extractDisplayName();
     const replyToDomain = extractDomain("Reply-To");
     const returnPathDomain = extractDomain("Return-Path");
 
@@ -93,7 +105,7 @@ Deno.serve(async (req) => {
     log("info", "email-header complete", { requestId, spf, dkim, dmarc, fromDomain });
     return jsonResponse({
       spf, dkim, dmarc,
-      fromDomain, replyToDomain, returnPathDomain,
+      fromDomain, fromDisplayName, replyToDomain, returnPathDomain,
       receivedCountries, xMailer,
       error: null,
     }, 200);

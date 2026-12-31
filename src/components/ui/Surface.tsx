@@ -47,20 +47,22 @@ export const Surface: React.FC<SurfaceProps> = ({
       default: colors.surfaceRaised,
       quiet: colors.surfaceQuiet,
       emphasis: colors.surfaceEmphasis,
-      muted: colors.surfaceMuted,
+      muted: colors.surfaceQuiet,
       accent: colors.primaryContainer,
       caution: colors.cautionSoft,
       critical: colors.surfaceCritical,
       glass: colors.surfaceRaised,
       tint: colors.primaryContainer,
     }[tone],
+    borderWidth: tone === "default" || tone === "glass" ? 1 : 0,
+    borderColor: colors.borderSoft,
   };
 
   return (
     <Box
-      style={[styles.base, { borderColor: colors.borderSoft }, variantStyles[variant], toneStyle, style]}
+      style={[styles.base, variantStyles[variant], toneStyle, style]}
       padding={padding ?? variantPaddings[variant].padding}
-      paddingBottom={variantPaddings[variant].paddingBottom}
+      paddingBottom={padding ?? variantPaddings[variant].paddingBottom}
     >
       <View style={contentStyle}>{children}</View>
     </Box>
@@ -68,11 +70,11 @@ export const Surface: React.FC<SurfaceProps> = ({
 };
 
 const variantPaddings: Record<SurfaceVariant, { padding: number | keyof typeof spacing; paddingBottom?: number | keyof typeof spacing }> = {
-  panel: { padding: "sm", paddingBottom: "md" },
+  panel: { padding: "md", paddingBottom: "md" },
   hero: { padding: "md", paddingBottom: "lg" },
-  editorial: { padding: "sm", paddingBottom: "md" },
-  inset: { padding: "xs", paddingBottom: "sm" },
-  quiet: { padding: "sm", paddingBottom: "md" },
+  editorial: { padding: "md", paddingBottom: "md" },
+  inset: { padding: "sm", paddingBottom: "sm" },
+  quiet: { padding: "sm", paddingBottom: "sm" },
 };
 
 const variantStyles = StyleSheet.create({
@@ -83,7 +85,7 @@ const variantStyles = StyleSheet.create({
     borderRadius: radii.xl,
   },
   editorial: {
-    borderRadius: radii.xl,
+    borderRadius: radii.lg,
   },
   inset: {
     borderRadius: radii.md,
@@ -97,7 +99,6 @@ const styles = StyleSheet.create({
   base: {
     width: "100%",
     overflow: "hidden",
-    borderWidth: 1,
   },
   content: {
     width: "100%",

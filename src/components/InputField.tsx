@@ -41,7 +41,7 @@ export function InputField({
       <TextInput
         multiline={multiline}
         placeholder={placeholder}
-        placeholderTextColor={colors.textSoft}
+        placeholderTextColor={colors.textMuted}
         value={value}
         onChangeText={onChangeText}
         onFocus={() => setFocused(true)}
@@ -58,11 +58,11 @@ export function InputField({
           {
             backgroundColor: colors.surfaceRaised,
             color: colors.text,
-            borderColor: colors.outline,
+            borderColor: colors.borderSoft,
           },
-          focused && { borderColor: colors.primary },
+          focused && { borderColor: colors.primary, borderWidth: 1.5 },
           multiline && styles.multiline,
-          error ? { borderColor: colors.danger } : null,
+          error ? { borderColor: colors.danger, borderWidth: 1.5 } : null,
         ]}
       />
       {error ? (
@@ -83,17 +83,17 @@ export function InputField({
 
 const styles = StyleSheet.create({
   wrapper: {
-    gap: spacing.sm,
+    gap: spacing.xs,
   },
   label: {
     ...typography.label,
   },
   input: {
-    minHeight: 48,
-    borderRadius: radii.sm,
+    minHeight: 50,
+    borderRadius: radii.md,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    borderWidth: 2,
+    borderWidth: 1,
     ...typography.body,
   },
   multiline: {

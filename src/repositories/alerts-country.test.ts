@@ -7,6 +7,7 @@ import { LocalAlertRepository } from "./local/alerts";
 import { RemoteAlertRepository } from "./remote/alerts";
 import { CountryAlertRepository, GovcertLuAlertRepository } from "./safeonweb-rss";
 import type { IAlertRepository } from "./interfaces/IAlertRepository";
+import { t } from "../i18n/index";
 
 class RecordingRepository implements IAlertRepository {
   calls: CountryCode[] = [];
@@ -180,7 +181,7 @@ test("GOVCERT Luxembourg repository maps official announcements to LU alerts", a
   assert.equal(alerts[0].title, "CCSS (Phishing)");
   assert.equal(
     alerts[0].summary,
-    "GOVCERT.LU phishing threat announcement.",
+    t("alerts.govcert.summary"),
   );
   assert.equal(alerts[0].sourceUrl, "https://govcert.lu/articles/phishing-threats/20260123-1/");
 });

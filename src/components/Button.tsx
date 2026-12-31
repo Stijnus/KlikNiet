@@ -19,9 +19,9 @@ type ButtonProps = PropsWithChildren<{
 }>;
 
 const sizeMap: Record<Exclude<ButtonSize, "default">, { minHeight: number; iconSize: keyof typeof iconSizes; paddingX: number; paddingY: number; labelSize: number; labelLineHeight: number }> = {
-  sm: { minHeight: 48, iconSize: "sm", paddingX: spacing.sm, paddingY: spacing.xxs, labelSize: 14, labelLineHeight: 20 },
-  md: { minHeight: 52, iconSize: "md", paddingX: spacing.md, paddingY: spacing.xs - 2, labelSize: 16, labelLineHeight: 20 },
-  lg: { minHeight: 52, iconSize: "lg", paddingX: spacing.lg, paddingY: spacing.sm - 2, labelSize: 16, labelLineHeight: 20 },
+  sm: { minHeight: 48, iconSize: "sm", paddingX: spacing.md, paddingY: spacing.xxs, labelSize: 14, labelLineHeight: 19 },
+  md: { minHeight: 50, iconSize: "md", paddingX: spacing.lg, paddingY: spacing.xs, labelSize: 15, labelLineHeight: 20 },
+  lg: { minHeight: 54, iconSize: "lg", paddingX: spacing.lg, paddingY: spacing.sm, labelSize: 15.5, labelLineHeight: 20 },
 };
 
 export function Button({
@@ -40,18 +40,18 @@ export function Button({
 
   const textColor: Record<ButtonVariant, string> = {
     primary: colors.onPrimary,
-    secondary: colors.primary,
-    ghost: colors.text,
-    warn: colors.caution,
+    secondary: colors.text,
+    ghost: colors.textSoft,
+    warn: colors.tertiary,
     danger: colors.onDanger,
   };
 
   const variantBackground: Record<ButtonVariant, object> = {
     primary: { backgroundColor: colors.primary },
-    secondary: { backgroundColor: colors.primaryContainer },
-    ghost: { backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: colors.borderSoft },
-    warn: { backgroundColor: colors.cautionSoft, borderWidth: 1, borderColor: colors.borderSoft },
-    danger: { backgroundColor: colors.danger, borderWidth: 1, borderColor: colors.borderSoft },
+    secondary: { backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: colors.borderSoft },
+    ghost: { backgroundColor: "transparent" },
+    warn: { backgroundColor: colors.tertiaryFixed },
+    danger: { backgroundColor: colors.danger },
   };
 
   const containerStyle = iconOnly
@@ -65,7 +65,7 @@ export function Button({
       }
     : {
         minHeight: sizing.minHeight,
-        borderRadius: radii.sm,
+        borderRadius: radii.pill,
         paddingHorizontal: sizing.paddingX,
         paddingVertical: sizing.paddingY,
         justifyContent: "center" as const,
@@ -82,7 +82,6 @@ export function Button({
       accessibilityState={{ disabled }}
       style={({ pressed }) => [
         styles.pressable,
-        iconOnly && { borderRadius: radii.pill },
         pressed && styles.pressed,
         disabled && styles.disabled,
       ]}
@@ -110,7 +109,17 @@ export function Button({
           </View>
         );
 
-        return <View style={[containerStyle, variantBackground[variant], disabled && { backgroundColor: colors.surfaceContainerHigh }]}>{content}</View>;
+        return (
+          <View
+            style={[
+              containerStyle,
+              variantBackground[variant],
+              disabled && { backgroundColor: colors.surfaceContainerHigh, borderColor: colors.borderSoft },
+            ]}
+          >
+            {content}
+          </View>
+        );
       }}
     </Pressable>
   );
@@ -118,13 +127,13 @@ export function Button({
 
 const styles = StyleSheet.create({
   pressable: {
-    borderRadius: radii.sm,
+    borderRadius: radii.pill,
   },
   content: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: spacing.xxs,
+    gap: spacing.xs,
   },
   iconOnlyContent: {
     alignItems: "center",
@@ -134,11 +143,11 @@ const styles = StyleSheet.create({
     opacity: opacity.pressed,
   },
   disabled: {
-    opacity: opacity.disabled,
+    opacity: 0.9,
   },
   label: {
     fontFamily: "Inter_600SemiBold",
-    letterSpacing: 0.2,
+    letterSpacing: 0.1,
     flexShrink: 1,
     textAlign: "center",
   },

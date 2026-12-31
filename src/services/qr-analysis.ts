@@ -1,8 +1,9 @@
-import type { QrScanInput, ScanResult } from "../domain/scan";
+import type { EvidenceItem, QrScanInput, ScanResult } from "../domain/scan";
 import type { AppConfig } from "../domain/config";
 import { defaultConfig } from "../domain/config";
 import { prepareLinkInput, analyzeLink } from "./link-analysis";
-import { buildRecommendedActions } from "./analysis-helpers";
+import { analyzePhone, preparePhoneInput } from "./phone-analysis";
+import { buildRecommendedActions, deriveRiskFromReasons } from "./analysis-helpers";
 import { t } from "../i18n/index";
 import type { TranslationKey } from "../i18n/types";
 
@@ -11,6 +12,18 @@ export function prepareQrInput(raw: string): QrScanInput {
 
   if (!trimmed) {
     return { raw, decodedUrl: null, contentType: "other", validationError: t("error.qr.empty") };
+  }
+
+  if (/^BCD\r?\n00[12]\r?\n/i.test(trimmed)) {
+    return { raw, decodedUrl: null, contentType: "epc", validationError: null };
+  }
+
+  if (/^tel:/i.test(trimmed)) {
+    return { raw, decodedUrl: null, contentType: "phone", validationError: null };
+  }
+
+  if (/^(smsto|sms):/i.test(trimmed)) {
+    return { raw, decodedUrl: null, contentType: "sms", validationError: null };
   }
 
   if (/^WIFI:/i.test(trimmed)) {
@@ -42,7 +55,35 @@ const CONTENT_TYPE_KEY: Record<QrScanInput["contentType"], TranslationKey> = {
   text: "qr.contentType.text",
   other: "qr.contentType.other",
   url: "qr.contentType.url",
+  epc: "qr.contentType.epc",
+  phone: "qr.contentType.phone",
+  sms: "qr.contentType.sms",
 };
+
+function parseEpcPayload(raw: string): EvidenceItem[] {
+  const lines = raw.trim().split(/\r?\n/);
+  const payee = lines[5]?.trim() || "–";
+  const iban = lines[6]?.trim() || "–";
+  const amount = lines[7]?.trim() || "–";
+  const reference = (lines[9] || lines[10] || "").trim() || "–";
+  return [
+    { label: t("qr.evidence.type"), value: t("qr.contentType.epc") },
+    { label: t("qr.evidence.payee"), value: payee, highlighted: true },
+    { label: t("qr.evidence.iban"), value: iban, highlighted: true },
+    { label: t("qr.evidence.amount"), value: amount, highlighted: amount !== "–" },
+    { label: t("qr.evidence.reference"), value: reference },
+  ];
+}
+
+function parseWifiPayload(raw: string): EvidenceItem[] {
+  const ssid = raw.match(/(?:^|[;:])S:([^;]*)/i)?.[1] || "–";
+  const encryption = raw.match(/(?:^|[;:])T:([^;]*)/i)?.[1] || "nopass";
+  return [
+    { label: t("qr.evidence.type"), value: t("qr.contentType.wifi") },
+    { label: t("qr.evidence.wifiSsid"), value: ssid },
+    { label: t("qr.evidence.wifiSecurity"), value: encryption, highlighted: encryption.toLowerCase() === "nopass" || encryption.toLowerCase() === "wep" },
+  ];
+}
 
 export function analyzeQr(input: QrScanInput, config: AppConfig = defaultConfig, enrichedLink?: ScanResult): ScanResult {
   if (input.validationError) {
@@ -76,6 +117,87 @@ export function analyzeQr(input: QrScanInput, config: AppConfig = defaultConfig,
       ...linkResult,
       kind: "qr",
       evidence: [{ label: t("qr.evidence.type"), value: t("qr.contentType.url") }, ...linkResult.evidence],
+    };
+  }
+
+  if (input.contentType === "epc") {
+    const reasons = [
+      {
+        id: "epc_payment_qr",
+        label: t("qr.reason.epcPayment.label"),
+        detail: t("qr.reason.epcPayment.detail"),
+        severity: "caution" as const,
+      },
+    ];
+    return {
+      kind: "qr",
+      risk: "caution",
+      headline: t("qr.headline.epc"),
+      summary: t("qr.summary.epc"),
+      reasons,
+      recommendedActions: buildRecommendedActions("caution", "qr"),
+      evidence: parseEpcPayload(input.raw),
+      createdAt: new Date().toISOString(),
+    };
+  }
+
+  if (input.contentType === "wifi") {
+    const reasons = [
+      {
+        id: "wifi_qr",
+        label: t("qr.reason.wifi.label"),
+        detail: t("qr.reason.wifi.detail"),
+        severity: "caution" as const,
+      },
+    ];
+    return {
+      kind: "qr",
+      risk: "caution",
+      headline: t("qr.headline.wifi"),
+      summary: t("qr.summary.wifi"),
+      reasons,
+      recommendedActions: buildRecommendedActions("caution", "qr"),
+      evidence: parseWifiPayload(input.raw),
+      createdAt: new Date().toISOString(),
+    };
+  }
+
+  if (input.contentType === "phone" || input.contentType === "sms") {
+    const stripped = input.raw.trim().replace(/^(smsto|sms|tel):/i, "");
+    const [numberPart, ...bodyParts] = stripped.split(":");
+    const messageBody = bodyParts.join(":").trim();
+    const preparedPhone = preparePhoneInput(numberPart, config.country);
+    const phoneReasons = preparedPhone.validationError
+      ? [{ id: "qr_target_unreadable", label: t("qr.reason.phoneSms.label"), detail: t("qr.reason.phoneSms.detail"), severity: "caution" as const }]
+      : analyzePhone(preparedPhone, config.country).reasons;
+
+    if (input.contentType === "sms" && !phoneReasons.some((r) => r.severity !== "low")) {
+      phoneReasons.push({
+        id: "qr_sms_trigger",
+        label: t("qr.reason.phoneSms.label"),
+        detail: t("qr.reason.phoneSms.detail"),
+        severity: "caution",
+      });
+    }
+
+    const risk = deriveRiskFromReasons(phoneReasons, input.contentType === "sms" ? "caution" : "low");
+    const evidence: EvidenceItem[] = [
+      { label: t("qr.evidence.type"), value: t(CONTENT_TYPE_KEY[input.contentType]) },
+      { label: t("phone.evidence.normalized"), value: preparedPhone.normalized || numberPart },
+    ];
+    if (messageBody) {
+      evidence.push({ label: t("qr.evidence.smsBody"), value: messageBody.slice(0, 80) });
+    }
+
+    return {
+      kind: "qr",
+      risk,
+      headline: risk === "low" ? t("qr.headline.noLink") : t("qr.headline.phoneSms"),
+      summary: risk === "low" ? t("qr.summary.noLink", { contentType: t(CONTENT_TYPE_KEY[input.contentType]) }) : t("qr.summary.phoneSms"),
+      reasons: phoneReasons,
+      recommendedActions: buildRecommendedActions(risk, "qr"),
+      evidence,
+      createdAt: new Date().toISOString(),
     };
   }
 

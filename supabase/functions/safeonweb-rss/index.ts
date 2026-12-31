@@ -1,16 +1,33 @@
-import { createRequestId, log, errorResponse, checkRateLimit } from "../_shared/hardening.ts";
+import { createRequestId, log, errorResponse, checkClientRateLimit } from "../_shared/hardening.ts";
 
 const FEED_URLS: Record<string, string> = {
   economie: "https://news.economie.fgov.be/nl/press_releases.atom",
+  "economie-fr": "https://news.economie.fgov.be/fr/press_releases.atom",
+  "fsma-nl": "https://www.fsma.be/nl/warnings",
+  "fsma-fr": "https://www.fsma.be/fr/warnings",
+  "fsma-en": "https://www.fsma.be/en/warnings",
+  "gba-nl": "https://www.gegevensbeschermingsautoriteit.be/burger/nieuws",
+  "gba-fr": "https://www.autoriteprotectiondonnees.be/citoyen/actualites",
   afm: "https://www.afm.nl/nl-nl/rss-feed/waarschuwingen-afm",
   politie: "https://rss.politie.nl/rss/algemeen/nb/alle-nieuwsberichten.xml",
   "bee-secure": "https://www.bee-secure.lu/fr/tag/arnaque/feed/",
+  "bee-secure-de": "https://www.bee-secure.lu/de/tag/betrug/feed/",
+  govcert: "https://govcert.lu/announcements/",
+};
+
+const HTML_MARKERS: Record<string, string[]> = {
+  govcert: ["teaser__headline", "announcements"],
+  "fsma-nl": ["views-field-title", "fsma"],
+  "fsma-fr": ["views-field-title", "fsma"],
+  "fsma-en": ["views-field-title", "fsma"],
+  "gba-nl": ["media-title"],
+  "gba-fr": ["media-title"],
 };
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, apikey",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, apikey, x-client-info",
 };
 
 Deno.serve(async (req) => {
@@ -30,12 +47,13 @@ Deno.serve(async (req) => {
     return errorResponse("invalid_source", 400);
   }
 
-  const rate = checkRateLimit("safeonweb-rss", 30, 60_000);
+  const rate = checkClientRateLimit(req, "safeonweb-rss", 30, 180, 60_000);
   if (!rate.allowed) {
     log("warn", "safeonweb-rss rate limited", { requestId });
     return errorResponse("rate_limited", 429, `Retry after ${rate.retryAfterSec}s`);
   }
 
+  const isHtmlSource = Object.hasOwn(HTML_MARKERS, source);
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 8000);
 
@@ -44,7 +62,9 @@ Deno.serve(async (req) => {
     const upstream = await fetch(FEED_URLS[source], {
       signal: controller.signal,
       headers: {
-        Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml",
+        Accept: isHtmlSource
+          ? "text/html"
+          : "application/rss+xml, application/atom+xml, application/xml, text/xml",
         "User-Agent": "KlikNiet/1.0 RSS proxy",
       },
     });
@@ -54,15 +74,34 @@ Deno.serve(async (req) => {
       return errorResponse(`upstream_${upstream.status}`, 502);
     }
 
-    const xml = await upstream.text();
-    const feedType = xml.match(/^\s*(?:<\?xml[\s\S]*?\?>\s*)?(?:<!--[\s\S]*?-->\s*)*<(rss|feed)(?:\s|>)[\s\S]*<\/\1>\s*$/)?.[1];
+    const body = await upstream.text();
+    if (isHtmlSource) {
+      const markers = HTML_MARKERS[source];
+      const looksValidHtml =
+        !/<title>\s*Request Rejected\s*<\/title>/i.test(body) &&
+        markers.some((marker) => body.includes(marker));
+      if (!looksValidHtml) {
+        log("warn", "safeonweb-rss invalid upstream html", { requestId, source });
+        return errorResponse("upstream_invalid_feed", 502);
+      }
+      log("info", "safeonweb-rss success", { requestId, source, bodyLength: body.length });
+      return new Response(body, {
+        headers: {
+          ...CORS_HEADERS,
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "public, max-age=300",
+        },
+      });
+    }
+
+    const feedType = body.match(/^\s*(?:<\?xml[\s\S]*?\?>\s*)?(?:<!--[\s\S]*?-->\s*)*<(rss|feed)(?:\s|>)[\s\S]*<\/\1>\s*$/)?.[1];
     if (!feedType) {
       log("warn", "safeonweb-rss invalid upstream feed", { requestId, source });
       return errorResponse("upstream_invalid_feed", 502);
     }
-    log("info", "safeonweb-rss success", { requestId, source, xmlLength: xml.length });
+    log("info", "safeonweb-rss success", { requestId, source, xmlLength: body.length });
 
-    return new Response(xml, {
+    return new Response(body, {
       headers: {
         ...CORS_HEADERS,
         "Content-Type": `application/${feedType === "feed" ? "atom" : "rss"}+xml; charset=utf-8`,

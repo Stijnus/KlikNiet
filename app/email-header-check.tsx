@@ -43,8 +43,8 @@ function EmailHeaderCheckScreen() {
     >
       <Surface tone="default" variant="editorial" gap="md">
         <Row gap="sm">
-          <Box background={themeColors.primary} radius="xs" width={iconContainers.lg} height={iconContainers.lg} align="center" justify="center">
-            <Icon name="mail-outline" size="xl" color={themeColors.onPrimary} />
+          <Box background={themeColors.surfaceQuiet} radius="pill" width={iconContainers.lg} height={iconContainers.lg} align="center" justify="center">
+            <Icon name="mail-outline" size="xl" color={themeColors.jade} />
           </Box>
           <Stack flex={1} gap={2}>
             <Title>{t("emailHeaderCheck.pasteTitle")}</Title>
@@ -93,8 +93,8 @@ function EmailHeaderCheckScreen() {
 
       <Surface tone="muted" variant="panel" gap="md">
         <Row gap="sm" align="center">
-          <Box background={themeColors.primary} radius="xs" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
-            <Icon name="eye-outline" size="md" color={themeColors.onPrimary} />
+          <Box background={themeColors.surfaceQuiet} radius="pill" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
+            <Icon name="eye-outline" size="md" color={themeColors.jade} />
           </Box>
           <Title>{t("emailHeaderCheck.eyePanel.title")}</Title>
         </Row>
@@ -106,8 +106,8 @@ function EmailHeaderCheckScreen() {
             t("emailHeaderCheck.eyePanel.item4"),
           ].map((item) => (
             <Row key={item} gap="sm" align="center">
-              <Box background={themeColors.primary} radius="xs" width={iconContainers.sm} height={iconContainers.sm} align="center" justify="center">
-                <Icon name="checkmark" size="xs" color={themeColors.onPrimary} />
+              <Box background={themeColors.surfaceQuiet} radius="pill" width={iconContainers.sm} height={iconContainers.sm} align="center" justify="center">
+                <Icon name="checkmark" size="xs" color={themeColors.jade} />
               </Box>
               <Body color={themeColors.textSoft} style={{ flex: 1 }}>{item}</Body>
             </Row>

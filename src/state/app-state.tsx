@@ -27,7 +27,7 @@ import {
   type QrFlowState,
   type EmailHeaderFlowState,
 } from "./app-state-reducer";
-import { exampleLink, exampleMessage, examplePhoneNumber, exampleQrUrl } from "../repositories/examples";
+import { getExampleLink, getExampleMessage, getExamplePhoneNumber, getExampleQrUrl } from "../repositories/examples";
 import { addScanResult } from "../repositories/scan-history";
 import { prepareLinkInput } from "../services/link-analysis";
 import { analyzeMessage, prepareMessageInput } from "../services/message-analysis";
@@ -45,7 +45,7 @@ import {
   prepareEmailHeaderInput,
 } from "../services/email-header-analysis";
 import { deriveRiskFromReasons, buildRecommendedActions } from "../services/analysis-helpers";
-import { t } from "../i18n/index";
+import { getLocale, t } from "../i18n/index";
 
 type AppStateValue = {
   activeKind: ScanKind;
@@ -145,7 +145,7 @@ export function AppStateProvider({ children }: PropsWithChildren) {
           dispatch({ type: "SET_LINK_ERROR", error: t("error.clipboard.failed") });
         }
       },
-      loadExampleLink: () => dispatch({ type: "SET_LINK_RAW", input: prepareLinkInput(exampleLink) }),
+      loadExampleLink: () => dispatch({ type: "SET_LINK_RAW", input: prepareLinkInput(getExampleLink(config.country)) }),
       analyzeLinkFlow: async () => {
         const prepared = prepareLinkInput(state.link.input.raw);
         if (prepared.validationError) {
@@ -169,7 +169,7 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         const prepared = value.trim() ? preparePhoneInput(value, config.country) : createEmptyPhoneInput();
         dispatch({ type: "SET_PHONE_RAW", input: prepared });
       },
-      loadExamplePhoneNumber: () => dispatch({ type: "SET_PHONE_RAW", input: preparePhoneInput(examplePhoneNumber, config.country) }),
+      loadExamplePhoneNumber: () => dispatch({ type: "SET_PHONE_RAW", input: preparePhoneInput(getExamplePhoneNumber(config.country), config.country) }),
       analyzePhoneFlow: async () => {
         const prepared = preparePhoneInput(state.phone.input.raw, config.country);
         if (prepared.validationError) {
@@ -289,7 +289,7 @@ export function AppStateProvider({ children }: PropsWithChildren) {
       setMessageSource: (source) => dispatch({ type: "SET_MESSAGE_SOURCE", source }),
       loadExampleMessage: () => {
         const source = state.message.input.source;
-        dispatch({ type: "SET_MESSAGE_RAW", input: prepareMessageInput(exampleMessage, source) });
+        dispatch({ type: "SET_MESSAGE_RAW", input: prepareMessageInput(getExampleMessage(config.country, getLocale()), source) });
       },
       analyzeMessageFlow: async () => {
         const prepared = prepareMessageInput(state.message.input.raw, state.message.input.source);
@@ -318,7 +318,7 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         const prepared = value.trim() ? prepareQrInput(value) : createEmptyQrInput();
         dispatch({ type: "SET_QR_RAW", input: prepared });
       },
-      loadExampleQrUrl: () => dispatch({ type: "SET_QR_RAW", input: prepareQrInput(exampleQrUrl) }),
+      loadExampleQrUrl: () => dispatch({ type: "SET_QR_RAW", input: prepareQrInput(getExampleQrUrl(config.country)) }),
       analyzeQrFlow: async () => {
         const prepared = prepareQrInput(state.qr.input.raw);
         if (prepared.validationError) {

@@ -235,12 +235,13 @@ test("qr analysis delegates URL QR to link analysis and returns qr kind", () => 
   assert.ok(result.risk === "suspicious" || result.risk === "high_risk");
 });
 
-test("qr analysis returns low risk informational result for wifi QR", () => {
+test("qr analysis returns caution result for wifi QR", () => {
   const input = prepareQrInput("WIFI:S:MyNetwork;T:WPA;P:password123;;");
   assert.equal(input.contentType, "wifi");
   const result = analyzeQr(input);
-  assert.equal(result.risk, "low");
+  assert.equal(result.risk, "caution");
   assert.equal(result.kind, "qr");
+  assert.ok(result.reasons.some((r) => r.id === "wifi_qr"));
 });
 
 test("qr analysis rejects empty content", () => {
@@ -643,7 +644,7 @@ test("buildVirusTotalEvidence shows vendor count", () => {
   const evidence = buildVirusTotalEvidence({ maliciousCount: 3, suspiciousCount: 1, totalVendors: 70, error: null });
   assert.ok(evidence);
   assert.equal(evidence.label, "VirusTotal");
-  assert.equal(evidence.value, "3/70 vendors");
+  assert.equal(evidence.value, "3/70 scanners");
   assert.equal(evidence.highlighted, true);
 });
 
@@ -784,6 +785,119 @@ test("Tellows high_risk merged with local caution yields high_risk overall", () 
   const merged = [...localReasons, ...tellowsReasons];
   const risk = deriveRiskFromReasons(merged, "caution");
   assert.equal(risk, "high_risk");
+});
+
+// --- IPQualityScore reason & evidence builders ---
+
+test("buildTellowsReasons handles IPQS high_risk for fraudScore >= 85, spammer, or recentAbuse", () => {
+  for (const patch of [
+    { fraudScore: 88, isSpammer: false, recentAbuse: false },
+    { fraudScore: 40, isSpammer: true, recentAbuse: false },
+    { fraudScore: 20, isSpammer: false, recentAbuse: true },
+  ]) {
+    const reasons = buildTellowsReasons({
+      provider: "ipqs",
+      score: 9,
+      callType: "Scam call",
+      numComments: null,
+      ...patch,
+      isRisky: false,
+      isVoip: false,
+      error: null,
+    });
+    assert.equal(reasons.length, 1);
+    assert.equal(reasons[0].id, "ipqs-dangerous");
+    assert.equal(reasons[0].severity, "high_risk");
+  }
+});
+
+test("buildTellowsReasons handles IPQS suspicious for fraudScore >= 75 or isRisky", () => {
+  for (const patch of [{ fraudScore: 76, isRisky: false }, { fraudScore: 30, isRisky: true }]) {
+    const reasons = buildTellowsReasons({
+      provider: "ipqs",
+      score: 7,
+      callType: "Nuisance call",
+      numComments: null,
+      ...patch,
+      isSpammer: false,
+      recentAbuse: false,
+      isVoip: false,
+      error: null,
+    });
+    assert.equal(reasons.length, 1);
+    assert.equal(reasons[0].id, "ipqs-suspicious");
+    assert.equal(reasons[0].severity, "suspicious");
+  }
+});
+
+test("buildTellowsReasons handles IPQS VoIP caution and clean low score", () => {
+  const voip = buildTellowsReasons({
+    provider: "ipqs",
+    score: 5,
+    callType: null,
+    numComments: null,
+    fraudScore: 25,
+    isVoip: true,
+    isSpammer: false,
+    recentAbuse: false,
+    isRisky: false,
+    error: null,
+  });
+  assert.equal(voip.length, 1);
+  assert.equal(voip[0].id, "ipqs-voip");
+  assert.equal(voip[0].severity, "caution");
+
+  const clean = buildTellowsReasons({
+    provider: "ipqs",
+    score: 1,
+    callType: null,
+    numComments: null,
+    fraudScore: 10,
+    isVoip: false,
+    isSpammer: false,
+    recentAbuse: false,
+    isRisky: false,
+    error: null,
+  });
+  assert.equal(clean.length, 0);
+});
+
+test("buildTellowsEvidence formats IPQS score, VoIP, carrier, and highlight", () => {
+  const risky = buildTellowsEvidence({
+    provider: "ipqs",
+    score: 9,
+    callType: "Scam call",
+    numComments: null,
+    fraudScore: 92,
+    isVoip: true,
+    isSpammer: true,
+    recentAbuse: true,
+    isRisky: true,
+    carrier: "Twilio",
+    error: null,
+  });
+  assert.ok(risky);
+  assert.equal(risky.label, "IPQualityScore");
+  assert.equal(risky.value, "Risicoscore 92/100 · VoIP · Twilio");
+  assert.equal(risky.highlighted, true);
+
+  const clean = buildTellowsEvidence({
+    provider: "ipqs",
+    score: 1,
+    callType: null,
+    numComments: null,
+    fraudScore: 10,
+    isVoip: false,
+    isSpammer: false,
+    recentAbuse: false,
+    isRisky: false,
+    carrier: "Proximus",
+    error: null,
+  });
+  assert.ok(clean);
+  assert.equal(clean.label, "IPQualityScore");
+  assert.equal(clean.value, "Risicoscore 10/100 · Proximus");
+  assert.equal(clean.highlighted, false);
 });
 
 import {
@@ -1048,4 +1162,185 @@ test("URL checks reject unsupported schemes and inspect hostname labels and cred
 test("repeated message links are checked once", () => {
   const input = prepareMessageInput("See https://example.com and https://example.com", "sms");
   assert.equal(input.extractedLinks.length, 1);
+});
+
+test("benign domains containing short brand keywords do not trigger brand impersonation", () => {
+  for (const url of [
+    "https://booking.com",
+    "https://bing.com",
+    "https://parking.be",
+    "https://training.org",
+    "https://washingtonpost.com",
+    "https://foodbank.org",
+  ]) {
+    const result = analyzeLink(prepareLinkInput(url));
+    assert.ok(
+      !result.reasons.some((r) => r.id === "brand-impersonation"),
+      `${url} should not trigger brand-impersonation`,
+    );
+    assert.equal(result.risk, "low", `${url} should remain low risk`);
+  }
+});
+
+test("token-matched brand impersonation still triggers high risk", () => {
+  const luConfig = { ...defaultConfig, country: "LU" as const, trustedDomains: ["post.lu"] };
+  const cases: Array<[string, AppConfig]> = [
+    ["https://ing-beveiliging.example/login", defaultConfig],
+    ["https://login.ing.evil.com", defaultConfig],
+    ["https://kbc-verify.net", defaultConfig],
+    ["https://mybelfius.com", defaultConfig],
+    ["https://post-delivery.example", luConfig],
+  ];
+  for (const [url, cfg] of cases) {
+    const result = analyzeLink(prepareLinkInput(url), cfg);
+    assert.equal(result.risk, "high_risk", `${url} should be high_risk`);
+    assert.ok(
+      result.reasons.some((r) => r.id === "brand-impersonation"),
+      `${url} should include brand-impersonation`,
+    );
+  }
+});
+
+test("international 2-digit calling codes are parsed accurately for foreign-number detection", () => {
+  const nlFromBe = preparePhoneInput("+31 6 12345678", "BE");
+  assert.equal(nlFromBe.countryCode, "31");
+  assert.equal(nlFromBe.isLocalFormat, false);
+  const nlResult = analyzePhone(nlFromBe, "BE");
+  assert.equal(nlResult.risk, "caution");
+  assert.ok(nlResult.reasons.some((r) => r.id === "foreign-number"));
+
+  const frFromBe = preparePhoneInput("+33 6 12 34 56 78", "BE");
+  assert.equal(frFromBe.countryCode, "33");
+  const frResult = analyzePhone(frFromBe, "BE");
+  assert.equal(frResult.risk, "caution");
+  assert.ok(frResult.reasons.some((r) => r.id === "foreign-number"));
+});
+
+test("Dutch 0800 toll-free numbers are not flagged as premium while 0900 numbers are", () => {
+  const tollFreeShort = analyzePhone(preparePhoneInput("0800 1234", "NL"), "NL");
+  assert.ok(!tollFreeShort.reasons.some((r) => r.id === "premium-local"));
+
+  const tollFreeLong = analyzePhone(preparePhoneInput("0800 1234567", "NL"), "NL");
+  assert.ok(!tollFreeLong.reasons.some((r) => r.id === "premium-local"));
+
+  const premium = analyzePhone(preparePhoneInput("0900 1234", "NL"), "NL");
+  assert.ok(premium.reasons.some((r) => r.id === "premium-local"));
+  assert.equal(premium.risk, "suspicious");
+});
+
+test("unauthenticated email headers with sender metadata still produce a verdict", () => {
+  const unauth: EmailHeaderAnalysis = {
+    spf: null,
+    dkim: null,
+    dmarc: null,
+    fromDomain: "example.com",
+    replyToDomain: null,
+    returnPathDomain: null,
+    receivedCountries: [],
+    xMailer: null,
+    error: null,
+  };
+  const cautionResult = buildEmailHeaderResult(unauth);
+  assert.equal(cautionResult.risk, "caution");
+  assert.ok(cautionResult.reasons.some((r) => r.id === "email-no-auth"));
+
+  const spoofedResult = buildEmailHeaderResult({
+    ...unauth,
+    fromDomain: "belfius.be",
+    replyToDomain: "scam.example",
+  });
+  assert.equal(spoofedResult.risk, "high_risk");
+  assert.ok(spoofedResult.reasons.some((r) => r.id === "email-replyto-mismatch"));
+  assert.ok(spoofedResult.reasons.some((r) => r.id === "email-no-auth"));
+});
+
+test("link analysis flags abused hosting, leetspeak brands, modern shorteners, and multilingual terms", () => {
+  const leet = analyzeLink(prepareLinkInput("https://belf1us-bevestig.pages.dev/login"));
+  assert.equal(leet.risk, "high_risk");
+  assert.ok(leet.reasons.some((r) => r.id === "brand-impersonation"));
+  assert.ok(leet.reasons.some((r) => r.id === "abused-hosting"));
+  assert.ok(leet.reasons.some((r) => r.id === "manipulative-terms"));
+
+  const qrShortener = analyzeLink(prepareLinkInput("https://qrco.de/abc123"));
+  assert.ok(qrShortener.reasons.some((r) => r.id === "shortener"));
+
+  const nlBrand = analyzeLink(prepareLinkInput("https://d1gid-heractiveer.cfd/inloggen"), { ...defaultConfig, country: "NL", trustedDomains: ["digid.nl"] });
+  assert.equal(nlBrand.risk, "high_risk");
+  assert.ok(nlBrand.reasons.some((r) => r.id === "brand-impersonation"));
+  assert.ok(nlBrand.reasons.some((r) => r.id === "host-shape"));
+
+  // Ensure expanded short brands don't false-positive inside benign domains
+  assert.equal(analyzeLink(prepareLinkInput("https://symbol.com")).risk, "low");
+  assert.equal(analyzeLink(prepareLinkInput("https://football.com")).risk, "low");
+});
+
+test("message analysis extracts bare-domain links and catches 2026 Benelux scams", () => {
+  const bare = prepareMessageInput("Controleer dit via belfius-beveiliging.be/login aub", "sms");
+  assert.equal(bare.extractedLinks.length, 1);
+  assert.equal(bare.extractedLinks[0].hostname, "belfius-beveiliging.be");
+
+  const emailOnly = prepareMessageInput("Mail ons op info@example.be voor meer informatie", "email");
+  assert.equal(emailOnly.extractedLinks.length, 0);
+
+  const ghost = analyzeMessage(prepareMessageInput("Hoi mam, nieuw nummer! Gebruik deze koppelcode: 12345678", "whatsapp"));
+  assert.equal(ghost.risk, "high_risk");
+  assert.ok(ghost.reasons.some((r) => r.id === "whatsapp_takeover_or_impersonation"));
+
+  const courier = analyzeMessage(prepareMessageInput("Onze koerier komt vandaag uw bankkaart ophalen voor uw kluisrekening.", "sms"));
+  assert.equal(courier.risk, "high_risk");
+  assert.ok(courier.reasons.some((r) => r.id === "bank_helpdesk_or_courier"));
+
+  const remote = analyzeMessage(prepareMessageInput("Installeer AnyDesk zodat we het probleem op afstand kunnen oplossen.", "sms"));
+  assert.equal(remote.risk, "high_risk");
+  assert.ok(remote.reasons.some((r) => r.id === "remote_access_scam"));
+
+  const fine = analyzeMessage(prepareMessageInput("U heeft nog openstaande boete, betaal 1 cent verificatiebetaling.", "sms"));
+  assert.ok(fine.reasons.some((r) => r.id === "parcel_or_fine_scam"));
+});
+
+test("QR analysis parses EPC SEPA payment, Wi-Fi, and tel/SMS QR payloads", () => {
+  const epc = "BCD\n002\n1\nSCT\nGKCCBEBB\nBelfius Test\nBE68539007547034\nEUR12.50\n\nFactuur 2026";
+  const epcRes = analyzeQr(prepareQrInput(epc));
+  assert.equal(epcRes.risk, "caution");
+  assert.ok(epcRes.evidence.some((e) => e.value === "BE68539007547034"));
+  assert.ok(epcRes.evidence.some((e) => e.value === "EUR12.50"));
+
+  const wifiRes = analyzeQr(prepareQrInput("WIFI:T:WPA;S:FreeAirport;P:12345;;"));
+  assert.equal(wifiRes.risk, "caution");
+  assert.ok(wifiRes.evidence.some((e) => e.value === "FreeAirport"));
+
+  const smsRes = analyzeQr(prepareQrInput("SMSTO:+3290012345:WIN"));
+  assert.ok(smsRes.risk !== "low");
+});
+
+test("email header analysis detects display-name spoofing and allows aligned subdomains", () => {
+  const spoof = buildEmailHeaderResult({
+    spf: "pass",
+    dkim: "pass",
+    dmarc: "pass",
+    fromDomain: "gmail.com",
+    fromDisplayName: "Belfius Klantenservice",
+    replyToDomain: null,
+    returnPathDomain: null,
+    receivedCountries: [],
+    xMailer: null,
+    error: null,
+  });
+  assert.equal(spoof.risk, "high_risk");
+  assert.ok(spoof.reasons.some((r) => r.id === "email-displayname-spoof"));
+
+  const aligned = buildEmailHeaderResult({
+    spf: "pass",
+    dkim: "pass",
+    dmarc: "pass",
+    fromDomain: "belfius.be",
+    fromDisplayName: "Belfius",
+    replyToDomain: null,
+    returnPathDomain: "mail.belfius.be",
+    receivedCountries: [],
+    xMailer: null,
+    error: null,
+  });
+  assert.equal(aligned.risk, "low");
+  assert.ok(!aligned.reasons.some((r) => r.id === "email-returnpath-mismatch"));
 });

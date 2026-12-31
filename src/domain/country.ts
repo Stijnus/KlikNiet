@@ -17,6 +17,7 @@ export interface CountryProfile {
     premiumPattern: RegExp | null;
   };
   emergencyContacts: EmergencyAction[];
+  bankFraudLines: EmergencyAction[];
 }
 
 export function isCountryCode(value: unknown): value is CountryCode {
@@ -42,11 +43,13 @@ const countryProfiles: Record<CountryCode, CountryProfile> = {
   BE: {
     code: "BE",
     labelKey: "country.BE",
-    alertSourceLabel: "FOD Economie",
+    alertSourceLabel: "FSMA / FOD Economie / GBA",
     trustedDomains: [
       "safeonweb.be",
       "belgium.be",
       "myminfin.be",
+      "financien.belgium.be",
+      "fsma.be",
       "belfius.be",
       "kbc.be",
       "ing.be",
@@ -57,6 +60,20 @@ const countryProfiles: Record<CountryCode, CountryProfile> = {
       "bpost.be",
       "itsme-id.com",
       "bancontact.com",
+      "cardstop.be",
+      "payconiq.be",
+      "doccle.be",
+      "csam.be",
+      "myebox.be",
+      "fluvius.be",
+      "engie.be",
+      "luminus.be",
+      "proximus.be",
+      "telenet.be",
+      "orange.be",
+      "cm.be",
+      "solidaris.be",
+      "helan.be",
     ],
     brandKeywords: [
       "safeonweb",
@@ -71,6 +88,28 @@ const countryProfiles: Record<CountryCode, CountryProfile> = {
       "bancontact",
       "bpost",
       "myminfin",
+      "fod financien",
+      "fsma",
+      "doccle",
+      "csam",
+      "ebox",
+      "fluvius",
+      "engie",
+      "luminus",
+      "proximus",
+      "telenet",
+      "vinted",
+      "2dehands",
+      "cardstop",
+      "payconiq",
+      "dhl",
+      "dpd",
+      "mondialrelay",
+      "bol",
+      "christelijke mutualiteit",
+      "cm.be",
+      "solidaris",
+      "helan",
     ],
     phone: {
       countryCode: "32",
@@ -80,12 +119,12 @@ const countryProfiles: Record<CountryCode, CountryProfile> = {
     },
     emergencyContacts: [
       {
-        id: "safeonweb",
-        label: "emergency.contact.safeonweb.label",
-        description: "emergency.contact.safeonweb.description",
-        kind: "web",
-        href: "https://safeonweb.be/nl",
-        variant: "primary",
+        id: "cardstop",
+        label: "emergency.contact.cardstop.label",
+        description: "emergency.contact.cardstop.description",
+        kind: "phone",
+        href: "tel:078170170",
+        variant: "danger",
       },
       {
         id: "police",
@@ -94,6 +133,64 @@ const countryProfiles: Record<CountryCode, CountryProfile> = {
         kind: "phone",
         href: "tel:101",
         variant: "primary",
+      },
+      {
+        id: "safeonweb",
+        label: "emergency.contact.safeonweb.label",
+        description: "emergency.contact.safeonweb.description",
+        kind: "web",
+        href: "https://safeonweb.be/nl",
+        variant: "secondary",
+      },
+      {
+        id: "safeonweb-mail",
+        label: "emergency.contact.safeonwebMail.label",
+        description: "emergency.contact.safeonwebMail.description",
+        kind: "web",
+        href: "mailto:verdacht@safeonweb.be",
+        variant: "secondary",
+      },
+    ],
+    bankFraudLines: [
+      {
+        id: "bank-kbc",
+        label: "emergency.bank.kbc.label",
+        description: "emergency.bank.kbc.description",
+        kind: "phone",
+        href: "tel:016432000",
+        variant: "secondary",
+      },
+      {
+        id: "bank-belfius",
+        label: "emergency.bank.belfius.label",
+        description: "emergency.bank.belfius.description",
+        kind: "phone",
+        href: "tel:022224600",
+        variant: "secondary",
+      },
+      {
+        id: "bank-bnp",
+        label: "emergency.bank.bnp.label",
+        description: "emergency.bank.bnp.description",
+        kind: "phone",
+        href: "tel:024334380",
+        variant: "secondary",
+      },
+      {
+        id: "bank-ing",
+        label: "emergency.bank.ing.label",
+        description: "emergency.bank.ing.description",
+        kind: "phone",
+        href: "tel:024646060",
+        variant: "secondary",
+      },
+      {
+        id: "bank-argenta",
+        label: "emergency.bank.argenta.label",
+        description: "emergency.bank.argenta.description",
+        kind: "phone",
+        href: "tel:032855333",
+        variant: "secondary",
       },
     ],
   },
@@ -106,19 +203,36 @@ const countryProfiles: Record<CountryCode, CountryProfile> = {
       "veiliginternetten.nl",
       "politie.nl",
       "rijksoverheid.nl",
+      "mijn.overheid.nl",
       "digid.nl",
       "belastingdienst.nl",
+      "cjib.nl",
       "postnl.nl",
       "marktplaats.nl",
       "rabobank.nl",
       "abnamro.nl",
       "ing.nl",
       "snsbank.nl",
+      "tikkie.me",
+      "ideal.nl",
+      "kpn.com",
+      "ziggo.nl",
+      "odido.nl",
+      "bunq.com",
+      "knab.nl",
+      "triodos.nl",
+      "asnbank.nl",
+      "regiobank.nl",
+      "dhl.com",
+      "dpd.nl",
+      "bol.com",
     ],
     brandKeywords: [
       "fraudehelpdesk",
       "digid",
       "belastingdienst",
+      "mijnoverheid",
+      "cjib",
       "postnl",
       "marktplaats",
       "rabobank",
@@ -126,14 +240,36 @@ const countryProfiles: Record<CountryCode, CountryProfile> = {
       "ing",
       "sns",
       "politie",
+      "tikkie",
+      "ideal",
+      "kpn",
+      "ziggo",
+      "odido",
+      "vinted",
+      "dhl",
+      "dpd",
+      "bol",
+      "bunq",
+      "knab",
+      "triodos",
+      "asnbank",
+      "regiobank",
     ],
     phone: {
       countryCode: "31",
       mobilePrefixes: ["6"],
       landlinePattern: /^[1-9]\d{8}$/,
-      premiumPattern: /^(90|800|900)/,
+      premiumPattern: /^90/,
     },
     emergencyContacts: [
+      {
+        id: "fraudehelpdesk-phone",
+        label: "emergency.contact.fraudehelpdeskPhone.label",
+        description: "emergency.contact.fraudehelpdeskPhone.description",
+        kind: "phone",
+        href: "tel:0887867372",
+        variant: "danger",
+      },
       {
         id: "fraudehelpdesk",
         label: "emergency.contact.fraudehelpdesk.label",
@@ -148,9 +284,10 @@ const countryProfiles: Record<CountryCode, CountryProfile> = {
         description: "emergency.contact.policeNl.description",
         kind: "web",
         href: "https://www.politie.nl/aangifte-of-melding-doen",
-        variant: "primary",
+        variant: "secondary",
       },
     ],
+    bankFraudLines: [],
   },
   LU: {
     code: "LU",
@@ -167,6 +304,14 @@ const countryProfiles: Record<CountryCode, CountryProfile> = {
       "spuerkeess.lu",
       "bgl.lu",
       "bil.com",
+      "payconiq.com",
+      "cns.public.lu",
+      "ccss.public.lu",
+      "adem.public.lu",
+      "enovos.lu",
+      "tango.lu",
+      "orange.lu",
+      "raiffeisen.lu",
     ],
     brandKeywords: [
       "bee secure",
@@ -179,6 +324,13 @@ const countryProfiles: Record<CountryCode, CountryProfile> = {
       "spuerkeess",
       "bgl",
       "bil",
+      "payconiq",
+      "cns",
+      "ccss",
+      "adem",
+      "enovos",
+      "tango",
+      "raiffeisen",
     ],
     phone: {
       countryCode: "352",
@@ -187,6 +339,14 @@ const countryProfiles: Record<CountryCode, CountryProfile> = {
       premiumPattern: null,
     },
     emergencyContacts: [
+      {
+        id: "cardstop-lu",
+        label: "emergency.contact.cardstopLu.label",
+        description: "emergency.contact.cardstopLu.description",
+        kind: "phone",
+        href: "tel:+352491010",
+        variant: "danger",
+      },
       {
         id: "bee-secure",
         label: "emergency.contact.beeSecure.label",
@@ -212,6 +372,7 @@ const countryProfiles: Record<CountryCode, CountryProfile> = {
         variant: "secondary",
       },
     ],
+    bankFraudLines: [],
   },
 };
 
@@ -225,4 +386,24 @@ export function getDefaultTrustedDomains(country: CountryCode): string[] {
 
 export function getDefaultEmergencyContacts(country: CountryCode): EmergencyAction[] {
   return getCountryProfile(country).emergencyContacts;
+}
+
+export function getAllBrandKeywords(): string[] {
+  const keywords = new Set<string>(["bank", "visa", "mastercard", "paypal"]);
+  for (const code of countryCodes) {
+    for (const kw of countryProfiles[code].brandKeywords) {
+      keywords.add(kw);
+    }
+  }
+  return [...keywords];
+}
+
+export function getAllTrustedDomains(): string[] {
+  const domains = new Set<string>(["paypal.com"]);
+  for (const code of countryCodes) {
+    for (const d of countryProfiles[code].trustedDomains) {
+      domains.add(d);
+    }
+  }
+  return [...domains];
 }

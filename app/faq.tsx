@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Animated, Pressable, StyleSheet } from "react-native";
+import { Animated, Platform, Pressable, StyleSheet } from "react-native";
 
 import { ErrorBoundary } from "../src/components/ErrorBoundary";
 import { FlowHeader } from "../src/components/FlowHeader";
@@ -13,6 +13,7 @@ import { useThemeColors } from "../src/theme/ThemeContext";
 import { useT } from "../src/i18n/index";
 import type { TranslationKey } from "../src/i18n/types";
 import { useConfig } from "../src/state/ConfigContext";
+import { useReducedMotion } from "../src/utils/reduced-motion";
 
 type FaqItem = {
   id: string;
@@ -38,6 +39,7 @@ function FaqRow({ item }: { item: FaqItem }) {
   const themeColors = useThemeColors();
   const t = useT();
   const config = useConfig();
+  const reducedMotion = useReducedMotion();
   const reportTarget = t(`country.reportTarget.${config.country}` as TranslationKey);
 
   const toggle = () => {
@@ -45,8 +47,8 @@ function FaqRow({ item }: { item: FaqItem }) {
     setOpen(!open);
     Animated.timing(rotation, {
       toValue,
-      duration: motion.base,
-      useNativeDriver: false,
+      duration: reducedMotion ? 0 : motion.base,
+      useNativeDriver: Platform.OS !== "web",
     }).start();
   };
 

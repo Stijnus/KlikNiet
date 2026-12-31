@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { Button } from "../../src/components/Button";
+import { EditorialHeading } from "../../src/components/EditorialHeading";
 import { Icon, type IconName } from "../../src/components/Icon";
 import { TopBar } from "../../src/components/TopBar";
 import { SegmentedControl } from "../../src/components/SegmentedControl";
@@ -11,7 +11,7 @@ import { Box, Row, Stack } from "../../src/components/ui/Layout";
 import { Body, Title } from "../../src/components/ui/Typography";
 import { Surface } from "../../src/components/ui/Surface";
 import { useThemeColors } from "../../src/theme/ThemeContext";
-import { iconContainers, layout, opacity, spacing } from "../../src/theme/tokens";
+import { iconContainers, layout, opacity, radii, spacing } from "../../src/theme/tokens";
 import type { ThemePreference } from "../../src/theme/tokens";
 import { useConfig, useUpdateConfig } from "../../src/state/ConfigContext";
 import { useLocale, detectLocale, useT } from "../../src/i18n/index";
@@ -31,40 +31,49 @@ type SettingsRowProps = {
   subtitle: string;
   onPress: () => void;
   chevron?: boolean;
+  showDivider?: boolean;
+  destructive?: boolean;
 };
 
-function SettingsRow({ icon, title, subtitle, onPress, chevron = true }: SettingsRowProps) {
+function SettingsRow({
+  icon,
+  title,
+  subtitle,
+  onPress,
+  chevron = true,
+  showDivider = false,
+  destructive = false,
+}: SettingsRowProps) {
   const colors = useThemeColors();
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={title}
-      accessibilityHint={subtitle}
-      style={({ pressed }) => pressed && { opacity: opacity.pressed }}
-    >
-      <Surface tone="default" variant="panel" padding="md">
-        <Row gap="sm" justify="space-between" align="center">
-          <Row gap="sm" flex={1} align="center">
-            <Box
-              background={colors.primary}
-              radius="xs"
-              width={iconContainers.md}
-              height={iconContainers.md}
-              align="center"
-              justify="center"
-            >
-              <Icon name={icon} size="md" color={colors.onPrimary} />
-            </Box>
-            <Stack flex={1} gap={2}>
-              <Title>{title}</Title>
-              <Body color={colors.textSoft}>{subtitle}</Body>
-            </Stack>
-          </Row>
-          {chevron ? <Icon name="chevron-forward" size="md" color={colors.textSoft} /> : null}
-        </Row>
-      </Surface>
-    </Pressable>
+    <View>
+      {showDivider ? <View style={[styles.hairline, { backgroundColor: colors.hairline }]} /> : null}
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={title}
+        accessibilityHint={subtitle}
+        style={({ pressed }) => [styles.rowPress, pressed && { opacity: opacity.pressed }]}
+      >
+        <Box
+          background={destructive ? colors.errorContainer : colors.surfaceQuiet}
+          radius="pill"
+          width={iconContainers.md}
+          height={iconContainers.md}
+          align="center"
+          justify="center"
+        >
+          <Icon name={icon} size="md" color={destructive ? colors.danger : colors.jade} />
+        </Box>
+        <Stack flex={1} gap={1}>
+          <Text style={[styles.rowTitle, { color: destructive ? colors.danger : colors.text }]}>
+            {title}
+          </Text>
+          <Text style={[styles.rowSub, { color: colors.textSoft }]}>{subtitle}</Text>
+        </Stack>
+        {chevron ? <Icon name="chevron-forward" size="sm" color={colors.textMuted} /> : null}
+      </Pressable>
+    </View>
   );
 }
 
@@ -95,13 +104,17 @@ export default function SettingsScreen() {
 
   useEffect(() => {
     let mounted = true;
-    void initializeCrashReporting().finally(() => {
-      if (mounted) {
-        setDiagnosticsEnabled(getCrashReportingDiagnostics().optedIn);
-        setDiagnosticsBusy(false);
-      }
-    }).catch(() => {});
-    return () => { mounted = false; };
+    void initializeCrashReporting()
+      .finally(() => {
+        if (mounted) {
+          setDiagnosticsEnabled(getCrashReportingDiagnostics().optedIn);
+          setDiagnosticsBusy(false);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   async function handleDiagnosticsChange(value: string) {
@@ -126,7 +139,7 @@ export default function SettingsScreen() {
       [
         { text: t("settings.alert.clearHistory.cancel"), style: "cancel" },
         { text: t("settings.alert.clearHistory.confirm"), style: "destructive", onPress: () => { void clearScanHistory(); } },
-      ]
+      ],
     );
   }
 
@@ -141,7 +154,7 @@ export default function SettingsScreen() {
     if (!eventId) {
       Alert.alert(
         t("settings.alert.sentry.inactive"),
-        t("settings.alert.sentry.inactiveBody", { projectId: diagnostics.projectId, environment: diagnostics.environment })
+        t("settings.alert.sentry.inactiveBody", { projectId: diagnostics.projectId, environment: diagnostics.environment }),
       );
       return;
     }
@@ -152,7 +165,7 @@ export default function SettingsScreen() {
         eventId,
         testId,
         flushStatus: flushed ? t("settings.alert.sentry.flushOk") : t("settings.alert.sentry.flushNotConfirmed"),
-      })
+      }),
     );
   }
 
@@ -161,17 +174,20 @@ export default function SettingsScreen() {
     value: opt.value,
     label: opt.value === "auto" ? autoLabel : t(opt.labelKey),
   }));
+
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top", "left", "right"]}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <TopBar />
+        <TopBar onProfile={() => router.navigate("/profiel")} />
 
-        <Surface tone="default" variant="editorial" gap="md">
+        <EditorialHeading>{t("tab.settings")}</EditorialHeading>
+
+        <Surface tone="default" variant="editorial" gap="sm">
           <Row gap="sm" align="center">
-            <Box background={colors.primary} radius="xs" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
-              <Icon name="language-outline" size="md" color={colors.onPrimary} />
+            <Box background={colors.surfaceQuiet} radius="pill" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
+              <Icon name="language-outline" size="md" color={colors.jade} />
             </Box>
-            <Stack flex={1} gap={2}>
+            <Stack flex={1} gap={1}>
               <Title>{t("settings.language.label")}</Title>
               <Body color={colors.textSoft}>{t("settings.language.subtitle")}</Body>
             </Stack>
@@ -184,12 +200,12 @@ export default function SettingsScreen() {
           />
         </Surface>
 
-        <Surface tone="default" variant="editorial" gap="md">
+        <Surface tone="default" variant="editorial" gap="sm">
           <Row gap="sm" align="center">
-            <Box background={colors.primary} radius="xs" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
-              <Icon name="moon-outline" size="md" color={colors.onPrimary} />
+            <Box background={colors.surfaceQuiet} radius="pill" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
+              <Icon name="moon-outline" size="md" color={colors.jade} />
             </Box>
-            <Stack flex={1} gap={2}>
+            <Stack flex={1} gap={1}>
               <Title>{t("settings.theme.label")}</Title>
               <Body color={colors.textSoft}>
                 {config.theme === "system" ? t("settings.theme.subtitleSystem") : t("settings.theme.subtitleFixed")}
@@ -204,12 +220,12 @@ export default function SettingsScreen() {
           />
         </Surface>
 
-        <Surface tone="default" variant="editorial" gap="md">
+        <Surface tone="default" variant="editorial" gap="sm">
           <Row gap="sm" align="center">
-            <Box background={colors.primary} radius="xs" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
-              <Icon name="phone-portrait-outline" size="md" color={colors.onPrimary} />
+            <Box background={colors.surfaceQuiet} radius="pill" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
+              <Icon name="phone-portrait-outline" size="md" color={colors.jade} />
             </Box>
-            <Stack flex={1} gap={2}>
+            <Stack flex={1} gap={1}>
               <Title>{t("settings.haptics.label")}</Title>
               <Body color={colors.textSoft}>
                 {config.haptics ? t("settings.haptics.subtitleOn") : t("settings.haptics.subtitleOff")}
@@ -219,7 +235,7 @@ export default function SettingsScreen() {
           <SegmentedControl
             options={[
               { value: "on", label: t("settings.haptics.on") },
-              { value: "off", label: t("settings.haptics.off") }
+              { value: "off", label: t("settings.haptics.off") },
             ]}
             value={config.haptics ? "on" : "off"}
             onChange={(value) => { void updateConfig({ haptics: value === "on" }); }}
@@ -227,7 +243,7 @@ export default function SettingsScreen() {
           />
         </Surface>
 
-        <Surface tone="default" variant="editorial" gap="md">
+        <Surface tone="default" variant="editorial" gap="sm">
           <Title>{t("settings.diagnostics.title")}</Title>
           <Body color={colors.textSoft}>{t("settings.diagnostics.description")}</Body>
           <SegmentedControl
@@ -242,24 +258,39 @@ export default function SettingsScreen() {
           />
         </Surface>
 
-        <Stack gap="sm">
+        {/* Grouped white hairline navigation sheet */}
+        <View
+          style={[
+            styles.sheet,
+            { backgroundColor: colors.surfaceRaised, borderColor: colors.borderSoft },
+          ]}
+        >
+          <SettingsRow
+            icon="person-outline"
+            title={t("profile.account")}
+            subtitle={t("emergency.personalCard.title")}
+            onPress={() => router.navigate("/profiel")}
+          />
           <SettingsRow
             icon="time-outline"
             title={t("settings.row.history")}
             subtitle={t("settings.row.historySubtitle")}
             onPress={() => router.push("/history")}
+            showDivider
           />
           <SettingsRow
             icon="help-circle-outline"
             title={t("settings.row.faq")}
             subtitle={t("settings.row.faqSubtitle")}
             onPress={() => router.push("/faq")}
+            showDivider
           />
           <SettingsRow
             icon="shield-outline"
             title={t("profile.privacy")}
             subtitle={t("profile.privacySubtitle")}
             onPress={() => router.push("/privacy")}
+            showDivider
           />
           <SettingsRow
             icon="trash-outline"
@@ -267,6 +298,8 @@ export default function SettingsScreen() {
             subtitle={t("settings.row.clearHistorySubtitle")}
             onPress={handleClearHistory}
             chevron={false}
+            showDivider
+            destructive
           />
           {process.env.EXPO_PUBLIC_APP_ENV !== "production" ? (
             <SettingsRow
@@ -275,14 +308,9 @@ export default function SettingsScreen() {
               subtitle={t("settings.row.sentryTestSubtitle")}
               onPress={() => { void handleSentrySmokeTest(); }}
               chevron={false}
+              showDivider
             />
           ) : null}
-        </Stack>
-
-        <View style={styles.logout}>
-          <Button variant="ghost" icon="log-out-outline" onPress={() => {}}>
-            {t("settings.row.logout")}
-          </Button>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -297,10 +325,33 @@ const styles = StyleSheet.create({
     paddingHorizontal: layout.screenPadding,
     paddingTop: spacing.sm,
     paddingBottom: spacing.xl,
-    gap: spacing.md,
+    gap: spacing.sm + 2,
   },
-  logout: {
+  sheet: {
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    overflow: "hidden",
+  },
+  hairline: {
+    height: 1,
+    marginLeft: 62,
+  },
+  rowPress: {
+    flexDirection: "row",
     alignItems: "center",
-    paddingTop: spacing.lg,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    gap: 12,
+    minHeight: 58,
+  },
+  rowTitle: {
+    fontFamily: "PublicSans_600SemiBold",
+    fontSize: 15,
+    lineHeight: 20,
+  },
+  rowSub: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 12.5,
+    lineHeight: 17,
   },
 });

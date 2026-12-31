@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Animated, Image, Pressable, ScrollView, StyleSheet, TextInput } from "react-native";
+import { Animated, Image, Linking, Platform, Pressable, ScrollView, StyleSheet, TextInput } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
 import Constants from "expo-constants";
 
+import { Button } from "../../src/components/Button";
+import { Chip } from "../../src/components/Chip";
 import { Icon } from "../../src/components/Icon";
 import { SegmentedControl } from "../../src/components/SegmentedControl";
 import { TopBar } from "../../src/components/TopBar";
@@ -13,48 +15,51 @@ import { Surface } from "../../src/components/ui/Surface";
 import { useThemeColors } from "../../src/theme/ThemeContext";
 import { iconContainers, layout, motion, opacity, radii, spacing, typography } from "../../src/theme/tokens";
 import { useT } from "../../src/i18n/index";
+import type { TranslationKey } from "../../src/i18n/types";
 import { countryCodes, getCountryProfile } from "../../src/domain/country";
+import { getBankFraudLines } from "../../src/repositories/emergency";
 import { useConfig, useUpdateConfig } from "../../src/state/ConfigContext";
 import { useProfile, useUpdateProfile } from "../../src/state/ProfileContext";
 import { getInitials } from "../../src/utils/profile-helpers";
+import { useReducedMotion } from "../../src/utils/reduced-motion";
 
 type ChangelogEntry = {
   version: string;
-  date: string;
-  changes: string[];
+  dateKey: TranslationKey;
+  changeKeys: TranslationKey[];
 };
 
 const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.0.0",
-    date: "Mei 2026",
-    changes: [
-      "Officiële eerste release",
-      "Link-, QR-, bericht-, screenshot- en e-mailheader checks",
-      "Lokale scangeschiedenis (max. 50 scans)",
-      "Donker thema en taalinstelling (NL, FR, EN, DE)",
-      "Profiel met naam, e-mail en profielfoto",
-      "Noodstappen en officiële Belgische hulplinks",
+    dateKey: "profile.changelog.v100.date",
+    changeKeys: [
+      "profile.changelog.v100.c1",
+      "profile.changelog.v100.c2",
+      "profile.changelog.v100.c3",
+      "profile.changelog.v100.c4",
+      "profile.changelog.v100.c5",
+      "profile.changelog.v100.c6",
     ],
   },
   {
     version: "0.9.0",
-    date: "April 2026",
-    changes: [
-      "E-mailheader analyse toegevoegd (SPF, DKIM, DMARC)",
-      "FAQ sectie met veelgestelde vragen",
-      "Verbeterde risicoberekening met domeinleeftijd",
-      "Haptische feedback bij risicowaarschuwingen",
+    dateKey: "profile.changelog.v090.date",
+    changeKeys: [
+      "profile.changelog.v090.c1",
+      "profile.changelog.v090.c2",
+      "profile.changelog.v090.c3",
+      "profile.changelog.v090.c4",
     ],
   },
   {
     version: "0.8.0",
-    date: "Maart 2026",
-    changes: [
-      "Eerste bèta met link- en nummerchecks",
-      "QR-code analyse toegevoegd",
-      "Berichtanalyse voor SMS en WhatsApp",
-      "Schermafbeelding checklist",
+    dateKey: "profile.changelog.v080.date",
+    changeKeys: [
+      "profile.changelog.v080.c1",
+      "profile.changelog.v080.c2",
+      "profile.changelog.v080.c3",
+      "profile.changelog.v080.c4",
     ],
   },
 ];
@@ -66,13 +71,14 @@ function ChangelogRow({ entry }: { entry: ChangelogEntry }) {
   const [open, setOpen] = useState(false);
   const rotation = useRef(new Animated.Value(0)).current;
   const colors = useThemeColors();
+  const reducedMotion = useReducedMotion();
   const isCurrent = entry.version === APP_VERSION;
 
   const toggle = () => {
     Animated.timing(rotation, {
       toValue: open ? 0 : 1,
-      duration: motion.base,
-      useNativeDriver: true,
+      duration: reducedMotion ? 0 : motion.base,
+      useNativeDriver: Platform.OS !== "web",
     }).start();
     setOpen(!open);
   };
@@ -86,7 +92,7 @@ function ChangelogRow({ entry }: { entry: ChangelogEntry }) {
     <Pressable
       onPress={toggle}
       accessibilityRole="button"
-      accessibilityLabel={`Versie ${entry.version}`}
+      accessibilityLabel={t("profile.changelog.versionA11y", { version: entry.version })}
       accessibilityState={{ expanded: open }}
       style={({ pressed }) => pressed && { opacity: opacity.pressed }}
     >
@@ -94,8 +100,8 @@ function ChangelogRow({ entry }: { entry: ChangelogEntry }) {
         <Row gap="sm" justify="space-between" align="center">
           <Row gap="sm" flex={1} align="center">
             <Box
-              background={isCurrent ? colors.primary : colors.surfaceContainerHighest}
-              radius="xs"
+              background={isCurrent ? colors.mint : colors.surfaceQuiet}
+              radius="pill"
               width={iconContainers.md}
               height={iconContainers.md}
               align="center"
@@ -104,7 +110,7 @@ function ChangelogRow({ entry }: { entry: ChangelogEntry }) {
               <Icon
                 name={isCurrent ? "sparkles" : "time-outline"}
                 size="md"
-                color={isCurrent ? colors.onPrimary : colors.textSoft}
+                color={isCurrent ? colors.onMint : colors.textSoft}
               />
             </Box>
             <Stack flex={1} gap={2}>
@@ -116,7 +122,7 @@ function ChangelogRow({ entry }: { entry: ChangelogEntry }) {
                   </Box>
                 ) : null}
               </Row>
-              <Body color={colors.textSoft}>{entry.date}</Body>
+              <Body color={colors.textSoft}>{t(entry.dateKey)}</Body>
             </Stack>
           </Row>
           <Animated.View style={{ transform: [{ rotate }] }}>
@@ -125,10 +131,10 @@ function ChangelogRow({ entry }: { entry: ChangelogEntry }) {
         </Row>
         {open ? (
           <Stack gap="xs" style={styles.changeList}>
-            {entry.changes.map((change, i) => (
-              <Row key={i} gap="sm" align="flex-start">
+            {entry.changeKeys.map((key) => (
+              <Row key={key} gap="sm" align="flex-start">
                 <Icon name="checkmark-outline" size="sm" color={colors.textMuted} />
-                <Body color={colors.textSoft} style={styles.changeText}>{change}</Body>
+                <Body color={colors.textSoft} style={styles.changeText}>{t(key)}</Body>
               </Row>
             ))}
           </Stack>
@@ -149,22 +155,60 @@ export default function ProfileScreen() {
   const [name, setName] = useState(profile.name);
   const [email, setEmail] = useState(profile.email);
   const [phone, setPhone] = useState(profile.phone);
+  const [bankName, setBankName] = useState(profile.bankName);
+  const [bankPhone, setBankPhone] = useState(profile.bankPhone);
+  const [trustedContactName, setTrustedContactName] = useState(profile.trustedContactName);
+  const [trustedContactPhone, setTrustedContactPhone] = useState(profile.trustedContactPhone);
+  const [familyCodeword, setFamilyCodeword] = useState(profile.familyCodeword);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
+  const [avatarDeniedPermanently, setAvatarDeniedPermanently] = useState(false);
 
   useEffect(() => {
     setName(profile.name);
     setEmail(profile.email);
     setPhone(profile.phone);
-  }, [profile.name, profile.email, profile.phone]);
+    setBankName(profile.bankName);
+    setBankPhone(profile.bankPhone);
+    setTrustedContactName(profile.trustedContactName);
+    setTrustedContactPhone(profile.trustedContactPhone);
+    setFamilyCodeword(profile.familyCodeword);
+  }, [
+    profile.name,
+    profile.email,
+    profile.phone,
+    profile.bankName,
+    profile.bankPhone,
+    profile.trustedContactName,
+    profile.trustedContactPhone,
+    profile.familyCodeword,
+  ]);
 
   async function pickAvatar() {
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: "images",
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.8,
-    });
-    if (!result.canceled && result.assets[0]) {
-      void updateProfile({ avatarUri: result.assets[0].uri });
+    setAvatarError(null);
+    setAvatarDeniedPermanently(false);
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        setAvatarError(
+          permission.canAskAgain ? t("error.library.permission") : t("error.library.denied"),
+        );
+        if (!permission.canAskAgain) {
+          setAvatarDeniedPermanently(true);
+        }
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+      if (!result.canceled && result.assets[0]) {
+        await updateProfile({ avatarUri: result.assets[0].uri });
+      }
+    } catch {
+      setAvatarError(t("error.library.permission"));
     }
   }
 
@@ -173,6 +217,17 @@ export default function ProfileScreen() {
     value: country,
     label: t(getCountryProfile(country).labelKey),
   }));
+  const bankPresets = getBankFraudLines(config.country).map((bank) => {
+    const label = t(bank.label as TranslationKey);
+    const separatorIdx = label.indexOf(":");
+    const parsedName = separatorIdx >= 0 ? label.slice(0, separatorIdx).trim() : label;
+    const parsedPhone = separatorIdx >= 0 ? label.slice(separatorIdx + 1).trim() : bank.href.replace(/^tel:/i, "");
+    return {
+      id: bank.id,
+      name: parsedName,
+      phone: parsedPhone,
+    };
+  });
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top", "left", "right"]}>
@@ -210,6 +265,19 @@ export default function ProfileScreen() {
             </Stack>
           </Pressable>
 
+          {avatarError ? <Meta color={colors.danger} align="center">{avatarError}</Meta> : null}
+          {avatarDeniedPermanently ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              icon="settings-outline"
+              onPress={() => void Linking.openSettings()}
+              accessibilityLabel={t("screenshotCheck.openSettingsA11y")}
+            >
+              {t("screenshotCheck.openSettings")}
+            </Button>
+          ) : null}
+
           {name ? (
             <Display>{name}</Display>
           ) : null}
@@ -221,14 +289,14 @@ export default function ProfileScreen() {
           <Surface tone="default" variant="panel" padding="md" gap="md">
             <Row gap="sm" align="center">
               <Box
-                background={colors.primary}
-                radius="xs"
+                background={colors.surfaceQuiet}
+                radius="pill"
                 width={iconContainers.md}
                 height={iconContainers.md}
                 align="center"
                 justify="center"
               >
-                <Icon name="flag-outline" size="md" color={colors.onPrimary} />
+                <Icon name="flag-outline" size="md" color={colors.jade} />
               </Box>
               <Stack flex={1} gap={2}>
                 <Title>{t("settings.country.label")}</Title>
@@ -251,14 +319,14 @@ export default function ProfileScreen() {
             <Surface tone="default" variant="panel" padding="md">
               <Row gap="sm" align="center">
                 <Box
-                  background={colors.primary}
-                  radius="xs"
+                  background={colors.surfaceQuiet}
+                  radius="pill"
                   width={iconContainers.md}
                   height={iconContainers.md}
                   align="center"
                   justify="center"
                 >
-                  <Icon name="person-outline" size="md" color={colors.onPrimary} />
+                  <Icon name="person-outline" size="md" color={colors.jade} />
                 </Box>
                 <Stack flex={1} gap={2}>
                   <Title>{t("profile.fieldName")}</Title>
@@ -278,14 +346,14 @@ export default function ProfileScreen() {
             <Surface tone="default" variant="panel" padding="md">
               <Row gap="sm" align="center">
                 <Box
-                  background={colors.primary}
-                  radius="xs"
+                  background={colors.surfaceQuiet}
+                  radius="pill"
                   width={iconContainers.md}
                   height={iconContainers.md}
                   align="center"
                   justify="center"
                 >
-                  <Icon name="mail-outline" size="md" color={colors.onPrimary} />
+                  <Icon name="mail-outline" size="md" color={colors.jade} />
                 </Box>
                 <Stack flex={1} gap={2}>
                   <Title>{t("profile.fieldEmail")}</Title>
@@ -307,14 +375,14 @@ export default function ProfileScreen() {
             <Surface tone="default" variant="panel" padding="md">
               <Row gap="sm" align="center">
                 <Box
-                  background={colors.primary}
-                  radius="xs"
+                  background={colors.surfaceQuiet}
+                  radius="pill"
                   width={iconContainers.md}
                   height={iconContainers.md}
                   align="center"
                   justify="center"
                 >
-                  <Icon name="call-outline" size="md" color={colors.onPrimary} />
+                  <Icon name="call-outline" size="md" color={colors.jade} />
                 </Box>
                 <Stack flex={1} gap={2}>
                   <Title>{t("profile.fieldPhone")}</Title>
@@ -325,6 +393,169 @@ export default function ProfileScreen() {
                     placeholder={t("profile.fieldPhonePlaceholder")}
                     placeholderTextColor={colors.textMuted}
                     keyboardType="phone-pad"
+                    style={[typography.body, styles.input, { color: colors.text }]}
+                  />
+                </Stack>
+              </Row>
+            </Surface>
+          </Stack>
+        </Stack>
+
+        {/* Personal offline emergency card */}
+        <Stack gap="sm">
+          <Headline>{t("profile.emergencyCard.title")}</Headline>
+          <Meta color={colors.textSoft}>{t("profile.emergencyCard.privacyNote")}</Meta>
+          <Stack gap="sm">
+            {bankPresets.length > 0 ? (
+              <Surface tone="muted" variant="panel" padding="md" gap="sm">
+                <Meta color={colors.textSoft}>{t("profile.emergencyCard.quickFill")}</Meta>
+                <Row gap="xs" wrap="wrap">
+                  {bankPresets.map((preset) => (
+                    <Chip
+                      key={preset.id}
+                      size="sm"
+                      label={preset.name}
+                      variant={bankName === preset.name && bankPhone === preset.phone ? "active" : "default"}
+                      onPress={() => {
+                        setBankName(preset.name);
+                        setBankPhone(preset.phone);
+                        void updateProfile({ bankName: preset.name, bankPhone: preset.phone });
+                      }}
+                    />
+                  ))}
+                </Row>
+              </Surface>
+            ) : null}
+
+            <Surface tone="default" variant="panel" padding="md">
+              <Row gap="sm" align="center">
+                <Box
+                  background={colors.surfaceQuiet}
+                  radius="pill"
+                  width={iconContainers.md}
+                  height={iconContainers.md}
+                  align="center"
+                  justify="center"
+                >
+                  <Icon name="shield-outline" size="md" color={colors.jade} />
+                </Box>
+                <Stack flex={1} gap={2}>
+                  <Title>{t("profile.emergencyCard.bankName")}</Title>
+                  <TextInput
+                    value={bankName}
+                    onChangeText={setBankName}
+                    onBlur={() => { void updateProfile({ bankName }); }}
+                    placeholder={t("profile.emergencyCard.bankNamePlaceholder")}
+                    placeholderTextColor={colors.textMuted}
+                    style={[typography.body, styles.input, { color: colors.text }]}
+                  />
+                </Stack>
+              </Row>
+            </Surface>
+
+            <Surface tone="default" variant="panel" padding="md">
+              <Row gap="sm" align="center">
+                <Box
+                  background={colors.surfaceQuiet}
+                  radius="pill"
+                  width={iconContainers.md}
+                  height={iconContainers.md}
+                  align="center"
+                  justify="center"
+                >
+                  <Icon name="call-outline" size="md" color={colors.jade} />
+                </Box>
+                <Stack flex={1} gap={2}>
+                  <Title>{t("profile.emergencyCard.bankPhone")}</Title>
+                  <TextInput
+                    value={bankPhone}
+                    onChangeText={setBankPhone}
+                    onBlur={() => { void updateProfile({ bankPhone }); }}
+                    placeholder={t("profile.emergencyCard.bankPhonePlaceholder")}
+                    placeholderTextColor={colors.textMuted}
+                    keyboardType="phone-pad"
+                    style={[typography.body, styles.input, { color: colors.text }]}
+                  />
+                </Stack>
+              </Row>
+            </Surface>
+
+            <Surface tone="default" variant="panel" padding="md">
+              <Row gap="sm" align="center">
+                <Box
+                  background={colors.surfaceQuiet}
+                  radius="pill"
+                  width={iconContainers.md}
+                  height={iconContainers.md}
+                  align="center"
+                  justify="center"
+                >
+                  <Icon name="people-outline" size="md" color={colors.jade} />
+                </Box>
+                <Stack flex={1} gap={2}>
+                  <Title>{t("profile.emergencyCard.trustedName")}</Title>
+                  <TextInput
+                    value={trustedContactName}
+                    onChangeText={setTrustedContactName}
+                    onBlur={() => { void updateProfile({ trustedContactName }); }}
+                    placeholder={t("profile.emergencyCard.trustedNamePlaceholder")}
+                    placeholderTextColor={colors.textMuted}
+                    autoCapitalize="words"
+                    style={[typography.body, styles.input, { color: colors.text }]}
+                  />
+                </Stack>
+              </Row>
+            </Surface>
+
+            <Surface tone="default" variant="panel" padding="md">
+              <Row gap="sm" align="center">
+                <Box
+                  background={colors.surfaceQuiet}
+                  radius="pill"
+                  width={iconContainers.md}
+                  height={iconContainers.md}
+                  align="center"
+                  justify="center"
+                >
+                  <Icon name="call-outline" size="md" color={colors.jade} />
+                </Box>
+                <Stack flex={1} gap={2}>
+                  <Title>{t("profile.emergencyCard.trustedPhone")}</Title>
+                  <TextInput
+                    value={trustedContactPhone}
+                    onChangeText={setTrustedContactPhone}
+                    onBlur={() => { void updateProfile({ trustedContactPhone }); }}
+                    placeholder={t("profile.emergencyCard.trustedPhonePlaceholder")}
+                    placeholderTextColor={colors.textMuted}
+                    keyboardType="phone-pad"
+                    style={[typography.body, styles.input, { color: colors.text }]}
+                  />
+                </Stack>
+              </Row>
+            </Surface>
+
+            <Surface tone="default" variant="panel" padding="md">
+              <Row gap="sm" align="center">
+                <Box
+                  background={colors.surfaceQuiet}
+                  radius="pill"
+                  width={iconContainers.md}
+                  height={iconContainers.md}
+                  align="center"
+                  justify="center"
+                >
+                  <Icon name="lock-closed-outline" size="md" color={colors.jade} />
+                </Box>
+                <Stack flex={1} gap={2}>
+                  <Title>{t("profile.emergencyCard.codeword")}</Title>
+                  <TextInput
+                    value={familyCodeword}
+                    onChangeText={setFamilyCodeword}
+                    onBlur={() => { void updateProfile({ familyCodeword }); }}
+                    placeholder={t("profile.emergencyCard.codewordPlaceholder")}
+                    placeholderTextColor={colors.textMuted}
+                    autoCapitalize="none"
+                    autoCorrect={false}
                     style={[typography.body, styles.input, { color: colors.text }]}
                   />
                 </Stack>

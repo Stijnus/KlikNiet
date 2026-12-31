@@ -1,14 +1,27 @@
 import { fetchWithTimeout } from "../lib/fetch-with-timeout";
 import { XMLParser } from "fast-xml-parser";
-import type { AlertItem } from "../domain/scan";
+import type { AlertCategory, AlertItem } from "../domain/scan";
 import type { CountryCode } from "../domain/country";
+import { getLocale, t } from "../i18n/index";
+import type { SupportedLocale } from "../i18n/types";
 import type { IAlertRepository } from "./interfaces/IAlertRepository";
 import { LocalAlertRepository } from "./local/alerts";
 
-const ECONOMIE_FEED_URL = "https://news.economie.fgov.be/nl/press_releases.atom";
+const ECONOMIE_NL_FEED_URL = "https://news.economie.fgov.be/nl/press_releases.atom";
+const ECONOMIE_FR_FEED_URL = "https://news.economie.fgov.be/fr/press_releases.atom";
+const FSMA_URLS: Record<"nl" | "fr" | "en", string> = {
+  nl: "https://www.fsma.be/nl/warnings",
+  fr: "https://www.fsma.be/fr/warnings",
+  en: "https://www.fsma.be/en/warnings",
+};
+const GBA_URLS: Record<"nl" | "fr", string> = {
+  nl: "https://www.gegevensbeschermingsautoriteit.be/burger/nieuws",
+  fr: "https://www.autoriteprotectiondonnees.be/citoyen/actualites",
+};
 const AFM_FEED_URL = "https://www.afm.nl/nl-nl/rss-feed/waarschuwingen-afm";
 const POLITIE_FEED_URL = "https://rss.politie.nl/rss/algemeen/nb/alle-nieuwsberichten.xml";
-const BEE_SECURE_FEED_URL = "https://www.bee-secure.lu/fr/tag/arnaque/feed/";
+const BEE_SECURE_FR_FEED_URL = "https://www.bee-secure.lu/fr/tag/arnaque/feed/";
+const BEE_SECURE_DE_FEED_URL = "https://www.bee-secure.lu/de/tag/betrug/feed/";
 const GOVCERT_LU_ANNOUNCEMENTS_URL = "https://govcert.lu/announcements/";
 const MAX_ALERTS = 12;
 
@@ -26,25 +39,43 @@ function stripHtml(value: string): string {
   return value.replace(/<[^>]*>/g, " ");
 }
 
-function normalizeText(value: string): string {
-  return stripHtml(value).replace(/\s+/g, " ").trim();
+function stripFeedBoilerplate(value: string): string {
+  return value
+    .replace(/\s*The post\b[\s\S]*?\bappeared first on BEE SECURE\s*\.?\s*$/i, "")
+    .trim();
 }
 
 function decodeHtmlEntities(value: string): string {
   return value
-    .replace(/&ndash;/g, "-")
+    .replace(/&nbsp;|&#160;/g, " ")
+    .replace(/&hellip;|&#8230;/g, "…")
+    .replace(/&ndash;|&#8211;/g, "-")
+    .replace(/&mdash;|&#8212;/g, "—")
     .replace(/&lsquo;|&#8216;/g, "'")
     .replace(/&rsquo;|&#8217;/g, "'")
     .replace(/&ldquo;|&#8220;/g, '"')
     .replace(/&rdquo;|&#8221;/g, '"')
+    .replace(/&#(\d+);/g, (_, code) => {
+      const n = Number.parseInt(code, 10);
+      return Number.isFinite(n) && n >= 0 && n <= 0x10ffff ? String.fromCodePoint(n) : _;
+    })
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => {
+      const n = Number.parseInt(hex, 16);
+      return Number.isFinite(n) && n >= 0 && n <= 0x10ffff ? String.fromCodePoint(n) : _;
+    })
     .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"');
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'");
+}
+
+function normalizeText(value: string): string {
+  return stripFeedBoilerplate(stripHtml(decodeHtmlEntities(value)).replace(/\s+/g, " ").trim());
 }
 
 function normalizeHtmlText(value: string): string {
-  return normalizeText(decodeHtmlEntities(value));
+  return normalizeText(value);
 }
 
 function slugify(value: string): string {
@@ -81,18 +112,56 @@ function createdAtFromIsoDate(value: string): string {
   return Number.isNaN(date.getTime()) ? "" : date.toISOString();
 }
 
+function createdAtFromDmy(value: string): string {
+  const match = value.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (!match) return "";
+  const [, day, month, year] = match;
+  return createdAtFromIsoDate(`${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`);
+}
+
+const MONTH_MAP_4: Record<string, string> = {
+  juin: "06", juil: "07", maar: "03",
+};
+
+const MONTH_MAP_3: Record<string, string> = {
+  jan: "01", feb: "02", fév: "02", fev: "02", mrt: "03", maa: "03", mar: "03", apr: "04", avr: "04",
+  mei: "05", mai: "05", jun: "06", jul: "07", aug: "08", aoû: "08", aou: "08",
+  sep: "09", okt: "10", oct: "10", nov: "11", dec: "12", déc: "12",
+};
+
+function createdAtFromShortDate(dayStr: string, monthStr: string, yearStr: string): string {
+  const normalized = monthStr.toLowerCase().replace(/\./g, "").trim();
+  const month = MONTH_MAP_4[normalized.slice(0, 4)] ?? MONTH_MAP_3[normalized.slice(0, 3)];
+  if (!month) return "";
+  return createdAtFromIsoDate(`${yearStr}-${month}-${dayStr.padStart(2, "0")}`);
+}
+
 function inferRisk(title: string, summary: string): AlertItem["risk"] {
   const text = `${title} ${summary}`.toLowerCase();
 
-  if (/(phishing|fraude|frauduleus|valse|vals|scam|oplichting|malafide)/i.test(text)) {
+  if (/(phishing|fraude|frauduleu|valse|vals|scam|oplichting|malafide|arnaque|hameçonnage|escroquerie|datalek|fuite de donn)/i.test(text)) {
     return "high_risk";
   }
 
-  if (/(waarschuwing|verdacht|misbruik|gevaar|let op)/i.test(text)) {
+  if (/(waarschuwing|verdacht|misbruik|gevaar|let op|alerte|attention|inbreuk|violation|belegging)/i.test(text)) {
     return "suspicious";
   }
 
   return "caution";
+}
+
+export function inferCategory(title: string, summary: string, source: string): AlertCategory {
+  const text = `${title} ${summary} ${source}`.toLowerCase();
+  if (/(datalek|gegevenslek|data breach|fuite de donn|datenleck|inbreuk op persoonsgegevens|gegevensbescherming|\bgba\b|\bapd\b)/i.test(text)) {
+    return "data_breach";
+  }
+  if (/(pakket|pakje|postnl|bpost|\bdhl\b|\bdpd\b|colis|livraison|paket|levering|douane)/i.test(text)) {
+    return "delivery";
+  }
+  if (/(bank|\bfsma\b|\bafm\b|belegging|crypto|krediet|\bkbc\b|belfius|\bing\b|argenta|fortis|rabobank|\babn\b|bancontact|card stop|tikkie|payconiq|spuerkeess|luxtrust|placement|crédit|investissement)/i.test(text)) {
+    return "banking";
+  }
+  return "phishing";
 }
 
 function feedText(value: unknown): string | null {
@@ -102,7 +171,11 @@ function feedText(value: unknown): string | null {
 
 // shortcut: general feeds expose only recent entries; use dedicated fraud feeds when available.
 function isFraudAlert(alert: AlertItem): boolean {
-  return /(phishing|fraud|oplicht|bankhelpdesk|nepagent|nepbank|smishing|vishing|\bscam|malafide|valse webshops)/i.test(`${alert.title} ${alert.summary}`);
+  return /(phishing|fraud|oplicht|bankhelpdesk|nepagent|nepbank|smishing|vishing|\bscam|malafide|valse webshops|arnaque|hameçonnage|escroquerie|faux|fahnd|betrug)/i.test(`${alert.title} ${alert.summary}`);
+}
+
+function isGbaRelevant(alert: AlertItem): boolean {
+  return /(datalek|inbreuk|phishing|fraude|fuite|violation|scam|oplicht|waarschuwing|alerte|breach|cyber|hack|beveiliging|sécurité)/i.test(`${alert.title} ${alert.summary}`);
 }
 
 export function parseAlertRss(
@@ -153,6 +226,7 @@ export function parseAlertRss(
         summary,
         tag: category || source,
         risk: inferRisk(title, summary),
+        category: inferCategory(title, summary, source),
         createdAt: createdAtFrom(pubDate),
         source,
         sourceUrl: typeof link === "string" ? link : undefined,
@@ -164,6 +238,67 @@ export function parseAlertRss(
 
 export function parseSafeonwebRss(xml: string): AlertItem[] {
   return parseAlertRss(xml, "BE", "Safeonweb", "safeonweb");
+}
+
+export function parseFsmaWarningsHtml(html: string, limit = 12): AlertItem[] {
+  const alerts: AlertItem[] = [];
+  const rowPattern = /<tr[^>]*>[\s\S]*?views-field-field-ct-date-time[\s\S]*?<div[^>]*>([\s\S]*?)<\/div>[\s\S]*?views-field-title[\s\S]*?<a\s+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>[\s\S]*?<\/tr>/gi;
+
+  for (const match of html.matchAll(rowPattern)) {
+    const rawDate = normalizeHtmlText(match[1]);
+    const rawHref = match[2].trim();
+    const title = normalizeHtmlText(match[3]);
+    if (!title || !rawHref) continue;
+    const sourceUrl = rawHref.startsWith("http") ? rawHref : `https://www.fsma.be${rawHref.startsWith("/") ? "" : "/"}${rawHref}`;
+    const summary = t("alerts.fsma.summary");
+
+    alerts.push({
+      id: idFrom("fsma", sourceUrl, title, alerts.length),
+      title,
+      summary,
+      tag: "FSMA",
+      risk: inferRisk(title, summary),
+      category: inferCategory(title, summary, "FSMA"),
+      createdAt: createdAtFromDmy(rawDate),
+      source: "FSMA",
+      sourceUrl,
+      country: "BE",
+    });
+    if (alerts.length >= limit) break;
+  }
+
+  return alerts;
+}
+
+export function parseGbaNewsHtml(html: string, baseOrigin = "https://www.gegevensbeschermingsautoriteit.be", limit = 12): AlertItem[] {
+  const alerts: AlertItem[] = [];
+  const mediaPattern = /<div class="media">[\s\S]*?<div class="text text-lg">\s*(\d{1,2})\s+([a-zA-Zéûäöü.]+)\s*<br\s*\/?>\s*(\d{4})\s*<\/div>[\s\S]*?<h3 class="media-title[^"]*">\s*<a href="([^"]+)"[^>]*>([\s\S]*?)<\/a>[\s\S]*?<p class="media-description">([\s\S]*?)<\/div>\s*<\/div>/gi;
+
+  for (const match of html.matchAll(mediaPattern)) {
+    const [, day, month, year, rawHref, rawTitle, rawDesc] = match;
+    const title = normalizeHtmlText(rawTitle);
+    const summary = normalizeHtmlText(rawDesc).slice(0, 260);
+    if (!title || !rawHref) continue;
+    const sourceUrl = rawHref.startsWith("http") ? rawHref : `${baseOrigin}${rawHref.startsWith("/") ? "" : "/"}${rawHref}`;
+    const candidate: AlertItem = {
+      id: idFrom("gba", sourceUrl, title, alerts.length),
+      title,
+      summary: summary || title,
+      tag: "Datalek",
+      risk: inferRisk(title, summary),
+      category: "data_breach",
+      createdAt: createdAtFromShortDate(day, month, year),
+      source: "GBA",
+      sourceUrl,
+      country: "BE",
+    };
+    if (isGbaRelevant(candidate)) {
+      alerts.push(candidate);
+      if (alerts.length >= limit) break;
+    }
+  }
+
+  return alerts;
 }
 
 export class RssAlertRepository implements IAlertRepository {
@@ -196,9 +331,74 @@ export class RssAlertRepository implements IAlertRepository {
   }
 }
 
-export class EconomieAlertRepository extends RssAlertRepository {
-  constructor(fetcher: FetchLike = fetchWithTimeout, rssUrl = resolveRssUrl("economie", ECONOMIE_FEED_URL)) {
-    super("BE", "FOD Economie", "economie", fetcher, rssUrl, isFraudAlert);
+export class EconomieAlertRepository implements IAlertRepository {
+  constructor(
+    private readonly fetcher: FetchLike = fetchWithTimeout,
+    private readonly rssUrlOverride?: string,
+  ) {}
+
+  async getAlerts(_country: CountryCode = "BE", locale: SupportedLocale = getLocale()): Promise<AlertItem[]> {
+    const url = this.rssUrlOverride ?? (locale === "fr"
+      ? resolveRssUrl("economie-fr", ECONOMIE_FR_FEED_URL)
+      : resolveRssUrl("economie", ECONOMIE_NL_FEED_URL));
+    const response = await this.fetcher(url, {
+      headers: {
+        Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml",
+      },
+    });
+    if (!response.ok) {
+      throw new Error(`FOD Economie feed failed with ${response.status}`);
+    }
+    const alerts = parseAlertRss(await response.text(), "BE", "FOD Economie", "economie", isFraudAlert);
+    if (alerts.length === 0) {
+      throw new Error("FOD Economie RSS returned no usable alerts");
+    }
+    return alerts;
+  }
+}
+
+export class FsmaAlertRepository implements IAlertRepository {
+  constructor(
+    private readonly fetcher: FetchLike = fetchWithTimeout,
+    private readonly urlOverride?: string,
+  ) {}
+
+  async getAlerts(_country: CountryCode = "BE", locale: SupportedLocale = getLocale()): Promise<AlertItem[]> {
+    const lang: "nl" | "fr" | "en" = locale === "fr" ? "fr" : locale === "en" ? "en" : "nl";
+    const url = this.urlOverride ?? resolveRssUrl(`fsma-${lang}`, FSMA_URLS[lang]);
+    const response = await this.fetcher(url, { headers: { Accept: "text/html" } });
+    if (!response.ok) {
+      throw new Error(`FSMA warnings failed with ${response.status}`);
+    }
+    const alerts = parseFsmaWarningsHtml(await response.text());
+    if (alerts.length === 0) {
+      throw new Error("FSMA warnings returned no usable alerts");
+    }
+    return alerts;
+  }
+}
+
+export class GbaAlertRepository implements IAlertRepository {
+  constructor(
+    private readonly fetcher: FetchLike = fetchWithTimeout,
+    private readonly urlOverride?: string,
+  ) {}
+
+  async getAlerts(_country: CountryCode = "BE", locale: SupportedLocale = getLocale()): Promise<AlertItem[]> {
+    const lang: "nl" | "fr" = locale === "fr" ? "fr" : "nl";
+    const origin = lang === "fr"
+      ? "https://www.autoriteprotectiondonnees.be"
+      : "https://www.gegevensbeschermingsautoriteit.be";
+    const url = this.urlOverride ?? resolveRssUrl(`gba-${lang}`, GBA_URLS[lang]);
+    const response = await this.fetcher(url, { headers: { Accept: "text/html" } });
+    if (!response.ok) {
+      throw new Error(`GBA news failed with ${response.status}`);
+    }
+    const alerts = parseGbaNewsHtml(await response.text(), origin);
+    if (alerts.length === 0) {
+      throw new Error("GBA news returned no usable alerts");
+    }
+    return alerts;
   }
 }
 
@@ -214,9 +414,29 @@ export class PolitieAlertRepository extends RssAlertRepository {
   }
 }
 
-export class BeeSecureAlertRepository extends RssAlertRepository {
-  constructor(fetcher: FetchLike = fetchWithTimeout, rssUrl = resolveRssUrl("bee-secure", BEE_SECURE_FEED_URL)) {
-    super("LU", "BEE SECURE", "bee-secure", fetcher, rssUrl);
+export class BeeSecureAlertRepository implements IAlertRepository {
+  constructor(
+    private readonly fetcher: FetchLike = fetchWithTimeout,
+    private readonly rssUrlOverride?: string,
+  ) {}
+
+  async getAlerts(_country: CountryCode = "LU", locale: SupportedLocale = getLocale()): Promise<AlertItem[]> {
+    const url = this.rssUrlOverride ?? (locale === "de"
+      ? resolveRssUrl("bee-secure-de", BEE_SECURE_DE_FEED_URL)
+      : resolveRssUrl("bee-secure", BEE_SECURE_FR_FEED_URL));
+    const response = await this.fetcher(url, {
+      headers: {
+        Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml",
+      },
+    });
+    if (!response.ok) {
+      throw new Error(`BEE SECURE feed failed with ${response.status}`);
+    }
+    const alerts = parseAlertRss(await response.text(), "LU", "BEE SECURE", "bee-secure");
+    if (alerts.length === 0) {
+      throw new Error("BEE SECURE RSS returned no usable alerts");
+    }
+    return alerts;
   }
 }
 
@@ -264,7 +484,7 @@ function idFromGovcertUrl(sourceUrl: string, index: number): string {
 export class GovcertLuAlertRepository implements IAlertRepository {
   constructor(
     private readonly fetcher: FetchLike = fetchWithTimeout,
-    private readonly announcementsUrl = GOVCERT_LU_ANNOUNCEMENTS_URL,
+    private readonly announcementsUrl = resolveRssUrl("govcert", GOVCERT_LU_ANNOUNCEMENTS_URL),
   ) {}
 
   async getAlerts(): Promise<AlertItem[]> {
@@ -286,9 +506,10 @@ export class GovcertLuAlertRepository implements IAlertRepository {
     return teasers.map((teaser, index) => ({
       id: idFromGovcertUrl(teaser.sourceUrl, index),
       title: teaser.title,
-      summary: "GOVCERT.LU phishing threat announcement.",
+      summary: t("alerts.govcert.summary"),
       tag: teaser.category,
       risk: "high_risk",
+      category: inferCategory(teaser.title, "", "GOVCERT.LU"),
       createdAt: teaser.createdAt,
       source: "GOVCERT.LU",
       sourceUrl: teaser.sourceUrl,
@@ -303,15 +524,15 @@ export class AlertRepositoryWithFallback implements IAlertRepository {
     private readonly fallbackRepository: IAlertRepository
   ) {}
 
-  async getAlerts(country: CountryCode = "BE"): Promise<AlertItem[]> {
+  async getAlerts(country: CountryCode = "BE", locale?: SupportedLocale): Promise<AlertItem[]> {
     try {
-      const alerts = await this.liveRepository.getAlerts(country);
+      const alerts = await this.liveRepository.getAlerts(country, locale);
       if (alerts.length === 0) {
-        return this.fallbackRepository.getAlerts(country);
+        return this.fallbackRepository.getAlerts(country, locale);
       }
       return alerts;
     } catch {
-      return this.fallbackRepository.getAlerts(country);
+      return this.fallbackRepository.getAlerts(country, locale);
     }
   }
 }
@@ -322,15 +543,15 @@ export class CountryAlertRepository implements IAlertRepository {
     private readonly fallbackRepository: IAlertRepository,
   ) {}
 
-  async getAlerts(country: CountryCode = "BE"): Promise<AlertItem[]> {
+  async getAlerts(country: CountryCode = "BE", locale?: SupportedLocale): Promise<AlertItem[]> {
     try {
-      const alerts = await this.liveRepositories[country].getAlerts(country);
+      const alerts = await this.liveRepositories[country].getAlerts(country, locale);
       if (alerts.length === 0) {
-        return this.fallbackRepository.getAlerts(country);
+        return this.fallbackRepository.getAlerts(country, locale);
       }
       return alerts;
     } catch {
-      return this.fallbackRepository.getAlerts(country);
+      return this.fallbackRepository.getAlerts(country, locale);
     }
   }
 }
@@ -338,8 +559,8 @@ export class CountryAlertRepository implements IAlertRepository {
 export class MergedAlertRepository implements IAlertRepository {
   constructor(private readonly repositories: IAlertRepository[]) {}
 
-  async getAlerts(country: CountryCode): Promise<AlertItem[]> {
-    const results = await Promise.allSettled(this.repositories.map((repository) => repository.getAlerts(country)));
+  async getAlerts(country: CountryCode, locale?: SupportedLocale): Promise<AlertItem[]> {
+    const results = await Promise.allSettled(this.repositories.map((repository) => repository.getAlerts(country, locale)));
     const alerts = results.flatMap((result) => result.status === "fulfilled" ? result.value : []);
     if (alerts.length === 0) throw new Error("No live alerts available");
     return [...new Map(alerts.map((alert) => [alert.sourceUrl ?? alert.id, alert])).values()]
@@ -349,7 +570,7 @@ export class MergedAlertRepository implements IAlertRepository {
 
 export function createLiveAlertRepository(): IAlertRepository {
   return new CountryAlertRepository({
-    BE: new EconomieAlertRepository(),
+    BE: new MergedAlertRepository([new FsmaAlertRepository(), new EconomieAlertRepository(), new GbaAlertRepository()]),
     NL: new MergedAlertRepository([new AfmAlertRepository(), new PolitieAlertRepository()]),
     LU: new MergedAlertRepository([new GovcertLuAlertRepository(), new BeeSecureAlertRepository()]),
   }, new LocalAlertRepository());

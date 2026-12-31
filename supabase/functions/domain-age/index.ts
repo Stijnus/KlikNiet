@@ -4,7 +4,7 @@ import {
   validateStringField,
   jsonResponse,
   errorResponse,
-  checkRateLimit,
+  checkClientRateLimit,
 } from "../_shared/hardening.ts";
 
 const MULTI_PART_TLDS = [
@@ -14,6 +14,8 @@ const MULTI_PART_TLDS = [
   "com.br", "com.mx", "com.ar", "com.co",
   "com.tr", "com.sg", "com.hk", "com.my",
 ];
+
+const NO_PUBLIC_RDAP_TLDS = [".be", ".lu"];
 
 function extractRegistrableDomain(hostname: string): string | null {
   const host = hostname.toLowerCase().replace(/\.$/, "");
@@ -29,6 +31,13 @@ function extractRegistrableDomain(hostname: string): string | null {
   return parts.slice(-2).join(".");
 }
 
+function getRdapUrl(domain: string): string {
+  if (domain.endsWith(".nl")) {
+    return `https://rdap.sidn.nl/domain/${domain}`;
+  }
+  return `https://rdap.org/domain/${domain}`;
+}
+
 Deno.serve(async (req) => {
   const requestId = createRequestId();
 
@@ -37,12 +46,12 @@ Deno.serve(async (req) => {
       headers: {
         "Access-Control-Allow-Origin": "*",
         "Access-Control-Allow-Methods": "POST, OPTIONS",
-        "Access-Control-Allow-Headers": "Content-Type, Authorization, apikey",
+        "Access-Control-Allow-Headers": "Content-Type, Authorization, apikey, x-client-info",
       },
     });
   }
 
-  const rate = checkRateLimit("domain-age", 120, 60_000);
+  const rate = checkClientRateLimit(req, "domain-age", 60, 300, 60_000);
   if (!rate.allowed) {
     log("warn", "domain-age rate limited", { requestId });
     return errorResponse("rate_limited", 429, `Retry after ${rate.retryAfterSec}s`);
@@ -70,7 +79,7 @@ Deno.serve(async (req) => {
 
     let rdapResponse: Response;
     try {
-      rdapResponse = await fetch(`https://rdap.org/domain/${domain}`, {
+      rdapResponse = await fetch(getRdapUrl(domain), {
         signal: controller.signal,
         headers: { Accept: "application/rdap+json" },
       });
@@ -83,6 +92,9 @@ Deno.serve(async (req) => {
 
     if (!rdapResponse.ok) {
       log("warn", "domain-age RDAP non-ok", { requestId, domain, status: rdapResponse.status });
+      if (rdapResponse.status === 404 && NO_PUBLIC_RDAP_TLDS.some((tld) => domain.endsWith(tld))) {
+        return jsonResponse({ registeredDays: null, registrationDate: null, error: null }, 200);
+      }
       return jsonResponse({ registeredDays: null, registrationDate: null, error: "domain_not_found" }, 200);
     }
 

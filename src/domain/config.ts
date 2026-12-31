@@ -41,7 +41,7 @@ export const defaultConfig: AppConfig = {
     enableEmailHeader: true,
     enableLiveAlerts: true,
     enablePushAlerts: false,
-    enableShareIn: false,
+    enableShareIn: true,
   },
   maintenanceMessage: null,
   trustedDomains: getDefaultTrustedDomains("BE"),

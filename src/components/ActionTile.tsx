@@ -41,13 +41,13 @@ export const ActionTile: React.FC<ActionTileProps> = ({
 
   const background = {
     default: colors.surfaceRaised,
-    quiet: colors.surfaceContainerLow,
-    caution: colors.suspiciousTint,
+    quiet: colors.surfaceQuiet,
+    caution: colors.tertiaryFixed,
   }[resolvedTone];
 
   const accent = resolvedTone === "caution" ? colors.tertiary : colors.primary;
-  const titleColor = resolvedTone === "caution" ? colors.tertiary : colors.text;
-  const descriptionColor = resolvedTone === "caution" ? colors.suspiciousMuted : colors.textSoft;
+  const titleColor = resolvedTone === "caution" ? colors.onTertiaryFixed : colors.text;
+  const descriptionColor = resolvedTone === "caution" ? colors.tertiary : colors.textSoft;
 
   return (
     <Pressable
@@ -56,8 +56,8 @@ export const ActionTile: React.FC<ActionTileProps> = ({
       accessibilityLabel={accessibilityLabel}
       style={({ pressed }) => [
         {
-          minHeight: 100,
-          borderRadius: radii.md,
+          minHeight: 88,
+          borderRadius: radii.lg,
           backgroundColor: background,
           borderWidth: 1,
           borderColor: colors.borderSoft,
@@ -69,19 +69,19 @@ export const ActionTile: React.FC<ActionTileProps> = ({
         pressed && { opacity: opacity.pressed },
       ]}
     >
-      <Stack gap="sm" align={compact ? "center" : "flex-start"}>
+      <Stack gap="xs" align={compact ? "center" : "flex-start"}>
         <Row justify="space-between" style={{ width: "100%" }}>
           <Box
-            width={40}
-            height={40}
-            radius="sm"
-            background={resolvedTone === "caution" ? colors.suspiciousSoft : colors.primaryContainer}
+            width={38}
+            height={38}
+            radius="pill"
+            background={resolvedTone === "caution" ? colors.white : colors.surfaceQuiet}
             align="center"
             justify="center"
           >
-            <Icon name={icon} size="xl" color={accent} />
+            <Icon name={icon} size="lg" color={accent} />
           </Box>
-          {!compact ? <Icon name="chevron-forward" size="sm" color={colors.textSoft} /> : null}
+          {!compact ? <Icon name="chevron-forward" size="sm" color={colors.textMuted} /> : null}
         </Row>
         <Title color={titleColor} align={compact ? "center" : "left"}>
           {title}

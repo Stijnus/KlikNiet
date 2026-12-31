@@ -4,11 +4,16 @@ import {
   validateStringField,
   jsonResponse,
   errorResponse,
-  checkRateLimit,
+  checkClientRateLimit,
 } from "../_shared/hardening.ts";
 
 function urlToBase64Id(url: string): string {
-  const encoded = btoa(url);
+  const bytes = new TextEncoder().encode(url);
+  let binary = "";
+  for (const byte of bytes) {
+    binary += String.fromCharCode(byte);
+  }
+  const encoded = btoa(binary);
   return encoded.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
@@ -20,7 +25,7 @@ Deno.serve(async (req) => {
       headers: {
         "Access-Control-Allow-Origin": "*",
         "Access-Control-Allow-Methods": "POST, OPTIONS",
-        "Access-Control-Allow-Headers": "Content-Type, Authorization, apikey",
+        "Access-Control-Allow-Headers": "Content-Type, Authorization, apikey, x-client-info",
       },
     });
   }
@@ -32,7 +37,7 @@ Deno.serve(async (req) => {
     error: "virustotal_unavailable",
   };
 
-  const rate = checkRateLimit("virus-total", 10, 60_000);
+  const rate = checkClientRateLimit(req, "virus-total", 10, 60, 60_000);
   if (!rate.allowed) {
     log("warn", "virus-total rate limited", { requestId });
     return errorResponse("rate_limited", 429, `Retry after ${rate.retryAfterSec}s`);

@@ -7,7 +7,8 @@ import { buildRecommendedActions, deriveRiskFromReasons } from "./analysis-helpe
 import { t } from "../i18n/index";
 import type { TranslationKey } from "../i18n/types";
 
-const URL_REGEX = /https?:\/\/[^\s]+|www\.[^\s]+/gi;
+const FULL_URL_REGEX = /https?:\/\/[^\s]+|www\.[^\s]+/gi;
+const BARE_DOMAIN_REGEX = /(?:^|[\s(])([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*\.(?:be|nl|lu|com|net|org|eu|info|xyz|top|click|cfd|sbs|shop|online|site|icu|vip|buzz|cc|de|fr|io|dev|app)(?:\/[^\s)]*)?)/gi;
 
 const URGENCY_KEYWORDS = [
   "dringend", "onmiddellijk", "geblokkeerd", "laatste kans",
@@ -29,26 +30,88 @@ const CREDENTIAL_KEYWORDS = [
 const PAYMENT_KEYWORDS = [
   "overschrijven", "overboeking", "betalen", "cadeaukaart",
   "gift card", "boete", "belasting", "terugstorten", "storting",
-  "betaling uitvoeren", "pay", "payment", "gift card", "transfer money",
+  "betaling uitvoeren", "pay", "payment", "transfer money",
   "payer", "paiement", "carte cadeau", "virement",
   "bezahlen", "zahlung", "geschenkkarte", "überweisen",
+];
+
+const WHATSAPP_IMPERSONATION_KEYWORDS = [
+  "nieuw nummer", "telefoon stuk", "koppelcode", "8-cijferige code", "apparaat koppelen",
+  "ghost pairing", "appareil associé", "nouveau numéro", "neue nummer", "new number",
+  "hoi mam", "hoi pap", "hallo mama", "stemkloon", "voice clone",
+];
+
+const BANK_HELPDESK_COURIER_KEYWORDS = [
+  "koerier", "kaart ophalen", "bankkaart ophalen", "kaart knippen", "kluisrekening",
+  "veilige rekening", "fraudedienst", "nepagent", "bankhelpdesk", "geld op veilige",
+  "coursier", "compte sécurisé", "sicheres konto",
+];
+
+const REMOTE_ACCESS_KEYWORDS = [
+  "anydesk", "teamviewer", "rustdesk", "quickassist", "quick assist",
+  "scherm delen", "op afstand overnemen", "contrôle à distance", "fernzugriff",
+];
+
+const PARCEL_FINE_KEYWORDS = [
+  "douanekosten", "invoerkosten", "openstaande boete", "verkeersboete",
+  "1 cent", "verificatiebetaling", "frais de douane", "amende impayée",
+  "zollgebühren", "tikkie", "betaalverzoek",
+];
+
+const VISHING_OR_MULE_HIGH_KEYWORDS = [
+  "geldezel", "money mule", "rekening uitlenen", "recovery room",
+  "terugvorderen van verlies", "onverwachte itsme",
+];
+
+const VISHING_OR_CONTEST_KEYWORDS = [
+  "druk op 1", "press 1", "appuyez sur 1", "wedstrijd", "sms-code doorsturen",
 ];
 
 const GENERIC_BRAND_KEYWORDS = [
   "belfius", "kbc", "ing ", "bnp paribas", "argenta", "beobank",
   "itsme", "bancontact", "bpost", "belastingdienst",
-  "politie", "justitie", "overheid",
+  "politie", "justitie", "overheid", "myminfin", "fod financiën",
+  "christelijke mutualiteit", "cm.be", "solidaris", "helan", "doccle", "ebox", "csam",
 ];
 
 const GOOD_OFFER_KEYWORDS = [
   "gewonnen", "je hebt gewonnen", "prijs ontvangen", "gratis",
   "terugbetaling", "teruggave", "lotterij", "geld terug", "cash prijs",
   "you won", "lottery", "free prize", "vous avez gagné", "loterie",
-  "prix gratuit", "gewonnen", "lotterie", "kostenloser gewinn",
+  "prix gratuit", "kostenloser gewinn",
 ];
 
+const REQUEST_KEYWORDS = [
+  "geef", "stuur", "deel", "voer", "vul", "koop", "maak over",
+  "send", "share", "enter", "provide", "buy", "pay now",
+  "envoyez", "partagez", "saisissez", "communiquez", "achetez", "payez",
+  "senden", "teilen", "eingeben", "kaufen", "zahlen sie",
+];
+
+function stripTrailingPunctuation(url: string): string {
+  return url.replace(/[.,;:!?)]+$/, "");
+}
+
 function extractUrls(text: string): string[] {
-  return text.match(URL_REGEX) ?? [];
+  const results = new Set<string>();
+  const matchedFull: string[] = [];
+
+  for (const raw of text.match(FULL_URL_REGEX) ?? []) {
+    const cleaned = stripTrailingPunctuation(raw);
+    matchedFull.push(cleaned);
+    results.add(cleaned);
+  }
+
+  for (const match of text.matchAll(BARE_DOMAIN_REGEX)) {
+    const raw = stripTrailingPunctuation(match[1] ?? "");
+    if (!raw) continue;
+    const startIdx = (match.index ?? 0) + (match[0].indexOf(raw));
+    if (startIdx > 0 && text[startIdx - 1] === "@") continue;
+    if (matchedFull.some((full) => full.includes(raw))) continue;
+    results.add(raw);
+  }
+
+  return [...results];
 }
 
 function containsAny(text: string, keywords: string[]): boolean {
@@ -58,14 +121,6 @@ function containsAny(text: string, keywords: string[]): boolean {
     return new RegExp(`(?:^|[^\\p{L}\\p{N}])${escaped}(?:$|[^\\p{L}\\p{N}])`, "u").test(lower);
   });
 }
-
-// shortcut: phrase rules cannot understand every context; expand against reviewed multilingual examples.
-const REQUEST_KEYWORDS = [
-  "geef", "stuur", "deel", "voer", "vul", "koop", "maak over",
-  "send", "share", "enter", "provide", "buy", "pay now",
-  "envoyez", "partagez", "saisissez", "communiquez", "achetez", "payez",
-  "senden", "teilen", "eingeben", "kaufen", "zahlen sie",
-];
 
 const SOURCE_KEY: Record<MessageSource, TranslationKey> = {
   sms: "message.source.sms",
@@ -97,6 +152,7 @@ export function analyzeMessage(input: MessageScanInput, config: AppConfig = defa
   const reasons: ScanReason[] = [];
   const text = input.raw;
   const requested = containsAny(text, REQUEST_KEYWORDS) || containsAny(text, URGENCY_KEYWORDS);
+  const hasLinks = input.extractedLinks.some((l) => !l.validationError);
 
   if (containsAny(text, URGENCY_KEYWORDS)) {
     reasons.push({
@@ -122,6 +178,60 @@ export function analyzeMessage(input: MessageScanInput, config: AppConfig = defa
       label: t("message.reason.paymentPressure.label"),
       detail: t("message.reason.paymentPressure.detail"),
       severity: requested ? "high_risk" : "caution",
+    });
+  }
+
+  if (containsAny(text, WHATSAPP_IMPERSONATION_KEYWORDS)) {
+    const isLinkingCode = containsAny(text, ["koppelcode", "8-cijferige code", "apparaat koppelen", "ghost pairing", "appareil associé"]);
+    const escalated = isLinkingCode || requested || hasLinks || containsAny(text, PAYMENT_KEYWORDS) || containsAny(text, CREDENTIAL_KEYWORDS);
+    reasons.push({
+      id: "whatsapp_takeover_or_impersonation",
+      label: t("message.reason.whatsappImpersonation.label"),
+      detail: t("message.reason.whatsappImpersonation.detail"),
+      severity: escalated ? "high_risk" : "suspicious",
+    });
+  }
+
+  if (containsAny(text, BANK_HELPDESK_COURIER_KEYWORDS)) {
+    reasons.push({
+      id: "bank_helpdesk_or_courier",
+      label: t("message.reason.bankHelpdesk.label"),
+      detail: t("message.reason.bankHelpdesk.detail"),
+      severity: "high_risk",
+    });
+  }
+
+  if (containsAny(text, REMOTE_ACCESS_KEYWORDS)) {
+    reasons.push({
+      id: "remote_access_scam",
+      label: t("message.reason.remoteAccess.label"),
+      detail: t("message.reason.remoteAccess.detail"),
+      severity: "high_risk",
+    });
+  }
+
+  if (containsAny(text, PARCEL_FINE_KEYWORDS)) {
+    reasons.push({
+      id: "parcel_or_fine_scam",
+      label: t("message.reason.parcelOrFine.label"),
+      detail: t("message.reason.parcelOrFine.detail"),
+      severity: "suspicious",
+    });
+  }
+
+  if (containsAny(text, VISHING_OR_MULE_HIGH_KEYWORDS)) {
+    reasons.push({
+      id: "vishing_or_money_mule",
+      label: t("message.reason.vishingMule.label"),
+      detail: t("message.reason.vishingMule.detail"),
+      severity: "high_risk",
+    });
+  } else if (containsAny(text, VISHING_OR_CONTEST_KEYWORDS)) {
+    reasons.push({
+      id: "vishing_or_money_mule",
+      label: t("message.reason.vishingMule.label"),
+      detail: t("message.reason.vishingMule.detail"),
+      severity: "suspicious",
     });
   }
 

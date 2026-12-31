@@ -76,7 +76,13 @@ function ResultScreen() {
   switch (currentResult.kind) {
     case "link":         rawInput = linkFlow.input.raw; break;
     case "phone":        rawInput = phoneFlow.input.raw; break;
-    case "screenshot":   rawInput = screenshotFlow.input.asset?.uri ?? ""; break;
+    case "screenshot": {
+      const selected = Object.entries(screenshotFlow.input.signalSelections)
+        .filter(([, on]) => on)
+        .map(([id]) => id);
+      rawInput = selected.length > 0 ? `screenshot-signals:${selected.join(",")}` : "screenshot-checklist";
+      break;
+    }
     case "message":      rawInput = messageFlow.input.raw; break;
     case "email-header": rawInput = emailHeaderFlow.input.raw; break;
     case "qr":           rawInput = qrFlow.input.raw; break;
@@ -134,7 +140,7 @@ function ResultScreen() {
         <Row justify="space-between" align="center" wrap="wrap" gap="sm">
           <Box
             background={surface}
-            radius="xs"
+            radius="pill"
             width={iconContainers.xl}
             height={iconContainers.xl}
             align="center"
@@ -155,39 +161,41 @@ function ResultScreen() {
         </Stack>
       </Surface>
 
-      <Surface tone="default" variant="panel" gap="md">
-        <Row gap="sm" align="center">
-          <Box background={themeColors.primary} radius="xs" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
-            <Icon name="search-outline" size="md" color={themeColors.onPrimary} />
-          </Box>
-          <Title>{t("result.whyWeThinkSo")}</Title>
-        </Row>
-        <Stack gap="sm">
-          {currentResult.reasons.map((reason) => {
-            const isUnavailable = reason.id.endsWith("-unavailable");
-            const reasonVisual = riskVisuals[reason.severity];
-            const iconBg = isUnavailable ? themeColors.surfaceContainerHigh : themeColors[reasonVisual.surface];
-            const iconColor = isUnavailable ? themeColors.textSoft : themeColors[reasonVisual.accent];
-            const iconName = isUnavailable ? "information-circle-outline" : reasonVisual.icon;
-            return (
-              <Row key={reason.id} gap="sm" align="flex-start">
-                <Box background={iconBg} radius={10} width={iconContainers.sm} height={iconContainers.sm} align="center" justify="center">
-                  <Icon name={iconName} size="sm" color={iconColor} />
-                </Box>
-                <Stack flex={1} gap={2}>
-                  <Body weight="600">{reason.label}</Body>
-                  {reason.detail ? <Meta color={themeColors.textSoft}>{reason.detail}</Meta> : null}
-                </Stack>
-              </Row>
-            );
-          })}
-        </Stack>
-      </Surface>
+      {currentResult.reasons.length > 0 ? (
+        <Surface tone="default" variant="panel" gap="md">
+          <Row gap="sm" align="center">
+            <Box background={themeColors.surfaceQuiet} radius="pill" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
+              <Icon name="search-outline" size="md" color={themeColors.jade} />
+            </Box>
+            <Title>{t("result.whyWeThinkSo")}</Title>
+          </Row>
+          <Stack gap="sm">
+            {currentResult.reasons.map((reason) => {
+              const isUnavailable = reason.id.endsWith("-unavailable");
+              const reasonVisual = riskVisuals[reason.severity];
+              const iconBg = isUnavailable ? themeColors.surfaceContainerHigh : themeColors[reasonVisual.surface];
+              const iconColor = isUnavailable ? themeColors.textSoft : themeColors[reasonVisual.accent];
+              const iconName = isUnavailable ? "information-circle-outline" : reasonVisual.icon;
+              return (
+                <Row key={reason.id} gap="sm" align="flex-start">
+                  <Box background={iconBg} radius={10} width={iconContainers.sm} height={iconContainers.sm} align="center" justify="center">
+                    <Icon name={iconName} size="sm" color={iconColor} />
+                  </Box>
+                  <Stack flex={1} gap={2}>
+                    <Body weight="600">{reason.label}</Body>
+                    {reason.detail ? <Meta color={themeColors.textSoft}>{reason.detail}</Meta> : null}
+                  </Stack>
+                </Row>
+              );
+            })}
+          </Stack>
+        </Surface>
+      ) : null}
 
       <Surface tone="default" variant="panel" gap="md">
         <Row gap="sm" align="center">
-          <Box background={themeColors.primary} radius="xs" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
-            <Icon name="list-outline" size="md" color={themeColors.onPrimary} />
+          <Box background={themeColors.surfaceQuiet} radius="pill" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
+            <Icon name="list-outline" size="md" color={themeColors.jade} />
           </Box>
           <Title>{t("result.observedDetails")}</Title>
         </Row>
@@ -209,20 +217,20 @@ function ResultScreen() {
 
       <Surface tone="default" variant="panel" gap="md">
         <Row gap="sm" align="center">
-          <Box background={themeColors.primary} radius="xs" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
-            <Icon name="shield-checkmark-outline" size="md" color={themeColors.onPrimary} />
+          <Box background={themeColors.surfaceQuiet} radius="pill" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
+            <Icon name="shield-checkmark-outline" size="md" color={themeColors.jade} />
           </Box>
           <Title>{t("result.bestActions")}</Title>
         </Row>
         <Stack gap="sm">
           {currentResult.recommendedActions.map((action) => {
             const isDanger = action.tone === "danger";
-            const iconBg = isDanger ? themeColors.tertiaryFixed : themeColors.primary;
-            const iconColor = isDanger ? themeColors.tertiary : themeColors.onPrimary;
+            const iconBg = isDanger ? themeColors.tertiaryFixed : themeColors.primaryContainer;
+            const iconColor = isDanger ? themeColors.tertiary : themeColors.jade;
             const iconName = isDanger ? "warning-outline" : "arrow-forward-outline";
             return (
               <Row key={action.id} gap="sm" align="flex-start">
-                <Box background={iconBg} radius={10} width={iconContainers.sm} height={iconContainers.sm} align="center" justify="center">
+                <Box background={iconBg} radius="pill" width={iconContainers.sm} height={iconContainers.sm} align="center" justify="center">
                   <Icon name={iconName} size="sm" color={iconColor} />
                 </Box>
                 <Stack flex={1} gap={2}>

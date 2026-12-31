@@ -4,7 +4,7 @@ import {
   validateStringField,
   jsonResponse,
   errorResponse,
-  checkRateLimit,
+  checkClientRateLimit,
 } from "../_shared/hardening.ts";
 
 Deno.serve(async (req) => {
@@ -15,12 +15,12 @@ Deno.serve(async (req) => {
       headers: {
         "Access-Control-Allow-Origin": "*",
         "Access-Control-Allow-Methods": "POST, OPTIONS",
-        "Access-Control-Allow-Headers": "Content-Type, Authorization, apikey",
+        "Access-Control-Allow-Headers": "Content-Type, Authorization, apikey, x-client-info",
       },
     });
   }
 
-  const rate = checkRateLimit("safe-browsing", 60, 60_000);
+  const rate = checkClientRateLimit(req, "safe-browsing", 30, 180, 60_000);
   if (!rate.allowed) {
     log("warn", "safe-browsing rate limited", { requestId });
     return errorResponse("rate_limited", 429, `Retry after ${rate.retryAfterSec}s`);

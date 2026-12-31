@@ -4,10 +4,14 @@ import { AppState, RefreshControl, ScrollView } from "react-native";
 
 import { AlertCard } from "../../src/components/AlertCard";
 import { Button } from "../../src/components/Button";
+import { Chip } from "../../src/components/Chip";
+import { EmergencyUtilityBar } from "../../src/components/EmergencyUtilityBar";
 import { EmptyState } from "../../src/components/EmptyState";
+import { FilterStrip } from "../../src/components/FilterStrip";
 import { Screen } from "../../src/components/Screen";
 import { TopBar } from "../../src/components/TopBar";
 import { alertRepo } from "../../src/repositories/alerts";
+import { markAlertsSeen } from "../../src/repositories/alert-read-state";
 import { useConfig } from "../../src/state/ConfigContext";
 import { Stack } from "../../src/components/ui/Layout";
 import { Body } from "../../src/components/ui/Typography";
@@ -18,6 +22,28 @@ import { getCountryProfile } from "../../src/domain/country";
 import type { AlertItem } from "../../src/domain/scan";
 
 type FeedStatus = "loading" | "ready" | "error";
+type AlertFilter = "all" | "high_risk" | "phishing" | "data_breach" | "banking" | "delivery";
+
+const FILTER_OPTIONS: { value: AlertFilter; labelKey: string }[] = [
+  { value: "all", labelKey: "alerts.filter.all" },
+  { value: "high_risk", labelKey: "alerts.filter.highRisk" },
+  { value: "phishing", labelKey: "alerts.filter.phishing" },
+  { value: "data_breach", labelKey: "alerts.filter.dataBreach" },
+  { value: "banking", labelKey: "alerts.filter.banking" },
+  { value: "delivery", labelKey: "alerts.filter.delivery" },
+];
+
+function latestTimestamp(items: AlertItem[]): string | undefined {
+  let latest: number | null = null;
+  for (const item of items) {
+    if (item.evergreen || !item.createdAt) continue;
+    const ms = Date.parse(item.createdAt);
+    if (!Number.isNaN(ms) && (latest === null || ms > latest)) {
+      latest = ms;
+    }
+  }
+  return latest !== null ? new Date(latest).toISOString() : undefined;
+}
 
 export default function AlertsScreen() {
   const config = useConfig();
@@ -27,6 +53,7 @@ export default function AlertsScreen() {
   const [status, setStatus] = useState<FeedStatus>("loading");
   const [refreshing, setRefreshing] = useState(false);
   const [feedCountry, setFeedCountry] = useState(config.country);
+  const [filter, setFilter] = useState<AlertFilter>("all");
   const colors = useThemeColors();
   const t = useT();
   const countryProfile = getCountryProfile(config.country);
@@ -38,6 +65,9 @@ export default function AlertsScreen() {
       setAlerts(items);
       setFeedCountry(config.country);
       setStatus("ready");
+      if (items.some((item) => !item.evergreen)) {
+        void markAlertsSeen(config.country, latestTimestamp(items));
+      }
     } catch {
       if (selectedCountry.current !== config.country) return;
       setAlerts([]);
@@ -51,7 +81,14 @@ export default function AlertsScreen() {
     const refresh = async () => {
       try {
         const items = await alertRepo.getAlerts(config.country);
-        if (active) { setAlerts(items); setFeedCountry(config.country); setStatus("ready"); }
+        if (active) {
+          setAlerts(items);
+          setFeedCountry(config.country);
+          setStatus("ready");
+          if (items.some((item) => !item.evergreen)) {
+            void markAlertsSeen(config.country, latestTimestamp(items));
+          }
+        }
       } catch {
         if (active) { setFeedCountry(config.country); setStatus("error"); }
       }
@@ -71,6 +108,11 @@ export default function AlertsScreen() {
 
   const isEmpty = alerts.length === 0;
   const isFallback = status === "ready" && alerts.length > 0 && alerts.every((alert) => alert.source === "KlikNiet redactie");
+  const filteredAlerts = filter === "all"
+    ? alerts
+    : filter === "high_risk"
+      ? alerts.filter((alert) => alert.risk === "high_risk")
+      : alerts.filter((alert) => (alert.category ?? "phishing") === filter);
 
   let body: React.ReactNode;
   if (status === "loading" || feedCountry !== config.country) {
@@ -79,7 +121,7 @@ export default function AlertsScreen() {
         icon="sync-outline"
         title={t("alerts.loading.title")}
         body={t("alerts.loading.body")}
-        tone="quiet"
+        tone="default"
       />
     );
   } else if (status === "error") {
@@ -103,35 +145,61 @@ export default function AlertsScreen() {
         icon="shield-checkmark-outline"
         title={t("alerts.empty.title")}
         body={t("alerts.empty.body", { country: t(countryProfile.labelKey) })}
-        tone="quiet"
+        tone="default"
       />
     );
   } else {
     body = (
-      <Stack gap="md">
+      <Stack gap="sm">
         {isFallback ? (
-          <Surface tone="muted" variant="inset" gap="xs">
+          <Surface tone="quiet" variant="inset" gap="xs">
             <Body color={colors.textSoft}>{t("alerts.fallback.body")}</Body>
           </Surface>
-        ) : null}
-        {alerts.map((alert, index) => (
-          <AlertCard key={alert.id} alert={alert} variant={index === 0 ? "lead" : "brief"} />
-        ))}
+        ) : (
+          <FilterStrip>
+            {FILTER_OPTIONS.map((option) => (
+              <Chip
+                key={option.value}
+                size="sm"
+                label={t(option.labelKey as Parameters<typeof t>[0])}
+                variant={filter === option.value ? "active" : "default"}
+                onPress={() => setFilter(option.value)}
+              />
+            ))}
+          </FilterStrip>
+        )}
+        {filteredAlerts.length === 0 ? (
+          <EmptyState
+            icon="filter-outline"
+            title={t("alerts.filter.emptyTitle")}
+            body={t("alerts.filter.emptyBody")}
+            tone="default"
+            action={
+              <Button variant="secondary" size="sm" onPress={() => setFilter("all")}>
+                {t("alerts.filter.all")}
+              </Button>
+            }
+          />
+        ) : (
+          filteredAlerts.map((alert, index) => (
+            <AlertCard key={alert.id} alert={alert} variant={index === 0 ? "lead" : "brief"} />
+          ))
+        )}
       </Stack>
     );
   }
 
   return (
     <Screen
-      topSlot={<TopBar />}
-      eyebrow={t("alerts.eyebrow")}
+      utilityBar={<EmergencyUtilityBar />}
+      topSlot={<TopBar rightLabel={t(countryProfile.labelKey)} />}
       title={t("alerts.title")}
       description={t("alerts.description", { country: t(countryProfile.labelKey) })}
       scrollable={false}
     >
       <ScrollView
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
-        contentContainerStyle={{ flexGrow: 1 }}
+        contentContainerStyle={{ flexGrow: 1, paddingBottom: 24 }}
         showsVerticalScrollIndicator={false}
       >
         {body}

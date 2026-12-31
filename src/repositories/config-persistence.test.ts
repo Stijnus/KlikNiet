@@ -200,3 +200,49 @@ test("onboarding waits for the gated root navigator to become ready", () => {
   cleanup?.();
   assert.equal(onReady, undefined);
 });
+
+test("remote config flat arrays do not overwrite NL/LU defaults while country-keyed configs do", async () => {
+  const values = new Map<string, string>();
+  const storage = { getItem: async (key: string) => values.get(key) ?? null, setItem: async (key: string, value: string) => { values.set(key, value); } };
+  const beOnlyDomains = ["custom-be.be"];
+  const beOnlyContacts = [{ id: "be-custom", label: "BE Custom", description: "BE", kind: "web", href: "https://example.be", variant: "primary" }];
+  const client = {
+    from: () => ({
+      select: async () => ({
+        data: [
+          { key: "trusted_domains", value: beOnlyDomains },
+          { key: "emergency_contacts", value: beOnlyContacts },
+        ],
+        error: null,
+      }),
+    }),
+  };
+  const nlRepo = new RemoteConfigRepository(storage, client as any);
+  await nlRepo.saveConfig({ ...defaultConfig, country: "NL" });
+  const nlConfig = await nlRepo.getConfig();
+  assert.deepEqual(nlConfig.trustedDomains, country.getDefaultTrustedDomains("NL"));
+  assert.deepEqual(nlConfig.emergencyContacts, country.getDefaultEmergencyContacts("NL"));
+
+  const beRepo = new RemoteConfigRepository(storage, client as any);
+  await beRepo.saveConfig({ ...defaultConfig, country: "BE" });
+  const beConfig = await beRepo.getConfig();
+  assert.deepEqual(beConfig.trustedDomains, beOnlyDomains);
+  assert.deepEqual(beConfig.emergencyContacts, beOnlyContacts);
+
+  const keyedClient = {
+    from: () => ({
+      select: async () => ({
+        data: [
+          { key: "trusted_domains", value: { LU: ["custom-lu.lu"] } },
+          { key: "emergency_contacts_lu", value: [{ id: "lu-custom", label: "LU", description: "LU", kind: "web", href: "https://example.lu", variant: "primary" }] },
+        ],
+        error: null,
+      }),
+    }),
+  };
+  const luRepo = new RemoteConfigRepository(storage, keyedClient as any);
+  await luRepo.saveConfig({ ...defaultConfig, country: "LU" });
+  const luConfig = await luRepo.getConfig();
+  assert.deepEqual(luConfig.trustedDomains, ["custom-lu.lu"]);
+  assert.equal(luConfig.emergencyContacts[0].id, "lu-custom");
+});

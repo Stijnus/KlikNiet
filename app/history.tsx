@@ -94,9 +94,17 @@ function HistoryScreen() {
   }, []);
 
   const groups = groupByDate(history);
-  const flatData = groups.flatMap((group) =>
-    group.items.map((item) => ({ type: "item" as const, item, group: group.label }))
-  );
+  type HistoryRow =
+    | { type: "header"; label: string; key: string }
+    | { type: "item"; item: ScanResult; key: string };
+  const flatData: HistoryRow[] = groups.flatMap((group) => [
+    { type: "header" as const, label: group.label, key: `header-${group.label}` },
+    ...group.items.map((item, idx) => ({
+      type: "item" as const,
+      item,
+      key: `item-${group.label}-${item.kind}-${item.createdAt}-${idx}`,
+    })),
+  ]);
 
   const handleItemPress = (item: ScanResult) => {
     loadHistoryResult(item);
@@ -110,7 +118,7 @@ function HistoryScreen() {
       </View>
       <FlatList
         data={flatData}
-        keyExtractor={(d) => `${d.item.createdAt}-${d.group}`}
+        keyExtractor={(d) => d.key}
         contentContainerStyle={styles.content}
         ListHeaderComponent={
           <Stack gap="xs" style={styles.titleBlock}>
@@ -138,6 +146,14 @@ function HistoryScreen() {
           ) : null
         }
         renderItem={({ item: row }) => {
+          if (row.type === "header") {
+            return (
+              <Label color={themeColors.textSoft} style={styles.groupHeader}>
+                {row.label}
+              </Label>
+            );
+          }
+
           const item = row.item;
 
           return (
@@ -189,6 +205,11 @@ const styles = StyleSheet.create({
   titleBlock: {
     paddingTop: spacing.lg,
     paddingBottom: spacing.sm,
+  },
+  groupHeader: {
+    paddingTop: spacing.xs,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
   },
   card: {
   },

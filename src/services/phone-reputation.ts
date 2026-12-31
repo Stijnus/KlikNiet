@@ -4,9 +4,16 @@ import { t } from "../i18n/index";
 import type { TranslationKey } from "../i18n/types";
 
 export interface TellowsResponse {
+  provider?: "ipqs" | "tellows";
   score: number | null;
   callType: string | null;
   numComments: number | null;
+  fraudScore?: number | null;
+  isVoip?: boolean;
+  isSpammer?: boolean;
+  recentAbuse?: boolean;
+  isRisky?: boolean;
+  carrier?: string | null;
   error: string | null;
 }
 
@@ -38,6 +45,55 @@ export function buildTellowsReasons(response: TellowsResponse): ScanReason[] {
         severity: "low",
       },
     ];
+  }
+
+  if (response.provider === "ipqs") {
+    const fraudScore = response.fraudScore ?? null;
+    if (response.recentAbuse || response.isSpammer || (fraudScore !== null && fraudScore >= 85)) {
+      return [
+        {
+          id: "ipqs-dangerous",
+          label: t("phone.reason.ipqsDangerous.label"),
+          detail: t("phone.reason.ipqsDangerous.detail", { score: fraudScore ?? 85 }),
+          severity: "high_risk",
+        },
+      ];
+    }
+
+    if (response.isRisky || (fraudScore !== null && fraudScore >= 75)) {
+      return [
+        {
+          id: "ipqs-suspicious",
+          label: t("phone.reason.ipqsSuspicious.label"),
+          detail: t("phone.reason.ipqsSuspicious.detail", { score: fraudScore ?? 75 }),
+          severity: "suspicious",
+        },
+      ];
+    }
+
+    if (response.isVoip) {
+      return [
+        {
+          id: "ipqs-voip",
+          label: t("phone.reason.ipqsVoip.label"),
+          detail: t("phone.reason.ipqsVoip.detail"),
+          severity: "caution",
+        },
+      ];
+    }
+
+    if (fraudScore !== null && fraudScore >= 50) {
+      return [
+        {
+          id: "ipqs-caution",
+          label: t("phone.reason.ipqsCaution.label"),
+          detail: t("phone.reason.ipqsCaution.detail", { score: fraudScore }),
+          severity: "caution",
+        },
+      ];
+    }
+
+    return [];
   }
 
   if (response.score === null) {
@@ -86,6 +142,32 @@ export function buildTellowsReasons(response: TellowsResponse): ScanReason[] {
 export function buildTellowsEvidence(response: TellowsResponse): EvidenceItem | null {
   if (response.error) {
     return null;
+  }
+
+  if (response.provider === "ipqs") {
+    if (response.fraudScore === null || response.fraudScore === undefined) {
+      return {
+        label: t("phone.evidence.ipqs"),
+        value: t("phone.evidence.tellowsNoReports"),
+        highlighted: false,
+      };
+    }
+
+    const parts: string[] = [t("phone.evidence.ipqsScore", { score: response.fraudScore })];
+    if (response.isVoip) {
+      parts.push(t("phone.evidence.ipqsVoip"));
+    }
+    if (response.carrier) {
+      parts.push(response.carrier);
+    }
+
+    return {
+      label: t("phone.evidence.ipqs"),
+      value: parts.join(" · "),
+      highlighted: Boolean(
+        response.recentAbuse || response.isSpammer || response.isRisky || response.fraudScore >= 75,
+      ),
+    };
   }
 
   if (response.score === null) {

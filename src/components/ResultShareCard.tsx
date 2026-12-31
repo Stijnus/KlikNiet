@@ -44,7 +44,7 @@ export function ResultShareCard({ result }: Props) {
       </Stack>
 
       {result.evidence.length > 0 ? (
-        <Stack gap="xs" style={styles.section}>
+        <Stack gap="xs" style={[styles.section, { borderTopColor: themeColors.borderSubtle }]}>
           <Meta color={themeColors.textMuted} style={styles.sectionTitle}>
             {t("components.shareCard.observedDetails")}
           </Meta>
@@ -64,7 +64,7 @@ export function ResultShareCard({ result }: Props) {
       ) : null}
 
       {result.reasons.length > 0 ? (
-        <Stack gap="xs" style={styles.section}>
+        <Stack gap="xs" style={[styles.section, { borderTopColor: themeColors.borderSubtle }]}>
           <Meta color={themeColors.textMuted} style={styles.sectionTitle}>
             {t("components.shareCard.reasons")}
           </Meta>
@@ -103,7 +103,6 @@ const styles = StyleSheet.create({
   body: {},
   section: {
     borderTopWidth: 1,
-    borderTopColor: "rgba(0,0,0,0.08)",
     paddingTop: spacing.sm,
   },
   sectionTitle: {

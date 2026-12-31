@@ -21,6 +21,7 @@ export type Database = {
           published: boolean | null;
           country: string;
           source_url: string | null;
+          category: string;
         };
         Insert: never;
         Update: never;

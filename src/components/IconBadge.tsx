@@ -37,13 +37,13 @@ export const IconBadge: React.FC<IconBadgeProps> = ({
       style={{
         width: containerSize,
         height: containerSize,
-        borderRadius: radius ?? radii.xs,
-        backgroundColor: background ?? colors.primary,
+        borderRadius: radius ?? radii.pill,
+        backgroundColor: background ?? colors.surfaceQuiet,
         alignItems: "center",
         justifyContent: "center",
       }}
     >
-      <Icon name={icon} size={iconSize ?? ICON_BY_CONTAINER[size]} color={iconColor ?? colors.onPrimary} />
+      <Icon name={icon} size={iconSize ?? ICON_BY_CONTAINER[size]} color={iconColor ?? colors.jade} />
     </View>
   );
 };

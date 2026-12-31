@@ -15,6 +15,29 @@ const LANGUAGE_KEY = "@klikniet/language";
 const COUNTRY_KEY = "@klikniet/country";
 const PREFERENCES_KEY = "@klikniet/preferences";
 
+function resolveCountryArray<T>(
+  map: Record<string, unknown>,
+  baseKey: string,
+  country: AppConfig["country"],
+  fallback: T[],
+): T[] {
+  const perCountry = map[`${baseKey}_${country.toLowerCase()}`];
+  if (Array.isArray(perCountry)) {
+    return perCountry as T[];
+  }
+  const value = map[baseKey];
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    const keyed = (value as Record<string, unknown>)[country];
+    if (Array.isArray(keyed)) {
+      return keyed as T[];
+    }
+  }
+  if (country === "BE" && Array.isArray(value)) {
+    return value as T[];
+  }
+  return fallback;
+}
+
 function assembleConfig(rows: Array<{ key: string; value: unknown }>, language: AppConfig["language"], country: AppConfig["country"]): AppConfig {
   const map = Object.fromEntries(rows.map((r) => [r.key, r.value]));
   const theme = map["theme"];
@@ -39,14 +62,18 @@ function assembleConfig(rows: Array<{ key: string; value: unknown }>, language: 
       typeof maintenanceMessage === "string" && maintenanceMessage.trim()
         ? maintenanceMessage
         : defaultConfig.maintenanceMessage,
-    trustedDomains:
-      Array.isArray(map["trusted_domains"])
-        ? (map["trusted_domains"] as string[])
-        : getDefaultTrustedDomains(country),
-    emergencyContacts:
-      Array.isArray(map["emergency_contacts"])
-        ? (map["emergency_contacts"] as EmergencyAction[])
-        : getDefaultEmergencyContacts(country),
+    trustedDomains: resolveCountryArray<string>(
+      map,
+      "trusted_domains",
+      country,
+      getDefaultTrustedDomains(country),
+    ),
+    emergencyContacts: resolveCountryArray<EmergencyAction>(
+      map,
+      "emergency_contacts",
+      country,
+      getDefaultEmergencyContacts(country),
+    ),
     haptics: defaultConfig.haptics,
   };
 }

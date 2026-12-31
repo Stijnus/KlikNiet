@@ -61,14 +61,14 @@ export default function PrivacyScreen() {
           <Surface key={section.id} tone="default" variant="panel" gap="sm">
             <Stack gap="xs">
               <Box
-                background={colors.primary}
-                radius="xs"
+                background={colors.surfaceQuiet}
+                radius="pill"
                 width={iconContainers.md}
                 height={iconContainers.md}
                 align="center"
                 justify="center"
               >
-                <Icon name={section.icon} size="md" color={colors.onPrimary} />
+                <Icon name={section.icon} size="md" color={colors.jade} />
               </Box>
               <Title>{t(section.title as TranslationKey)}</Title>
               <Body color={colors.textSoft}>{t(section.body as TranslationKey, { reportTarget })}</Body>

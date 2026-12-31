@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { layout, spacing, typography } from "../theme/tokens";
 import { useThemeColors } from "../theme/ThemeContext";
+import { EditorialHeading } from "./EditorialHeading";
 
 type ScreenProps = PropsWithChildren<{
   eyebrow?: string;
@@ -11,6 +12,7 @@ type ScreenProps = PropsWithChildren<{
   description?: string;
   headerRight?: ReactNode;
   topSlot?: ReactNode;
+  utilityBar?: ReactNode;
   scrollable?: boolean;
 }>;
 
@@ -20,6 +22,7 @@ export function Screen({
   description,
   headerRight,
   topSlot,
+  utilityBar,
   children,
   scrollable = true,
 }: ScreenProps) {
@@ -30,8 +33,8 @@ export function Screen({
       {topSlot}
       <View style={styles.headerRow}>
         <View style={styles.headerCopy}>
-          {eyebrow ? <Text style={[styles.eyebrow, { color: themeColors.primary }]}>{eyebrow}</Text> : null}
-          <Text style={[styles.title, { color: themeColors.text }]}>{title}</Text>
+          {eyebrow ? <Text style={[styles.eyebrow, { color: themeColors.jade }]}>{eyebrow}</Text> : null}
+          <EditorialHeading>{title}</EditorialHeading>
           {description ? <Text style={[styles.description, { color: themeColors.textSoft }]}>{description}</Text> : null}
         </View>
         {headerRight ? <View style={styles.headerRight}>{headerRight}</View> : null}
@@ -41,25 +44,34 @@ export function Screen({
   );
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: themeColors.background }]} edges={["top", "left", "right"]}>
-      {scrollable ? (
-        <ScrollView
-          style={styles.scrollView}
-          contentContainerStyle={[styles.scrollContent, { paddingBottom: spacing.xl + insets.bottom }]}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          {content}
-        </ScrollView>
-      ) : (
-        <View style={styles.staticContent}>{content}</View>
-      )}
+    <SafeAreaView
+      style={[styles.safeArea, { backgroundColor: utilityBar ? themeColors.pineDark : themeColors.background }]}
+      edges={["top", "left", "right"]}
+    >
+      {utilityBar}
+      <View style={[styles.bodyWrap, { backgroundColor: themeColors.background }]}>
+        {scrollable ? (
+          <ScrollView
+            style={styles.scrollView}
+            contentContainerStyle={[styles.scrollContent, { paddingBottom: spacing.xl + insets.bottom }]}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+          >
+            {content}
+          </ScrollView>
+        ) : (
+          <View style={styles.staticContent}>{content}</View>
+        )}
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safeArea: {
+    flex: 1,
+  },
+  bodyWrap: {
     flex: 1,
   },
   scrollView: {
@@ -74,17 +86,17 @@ const styles = StyleSheet.create({
   inner: {
     paddingHorizontal: layout.screenPadding,
     paddingTop: spacing.sm,
-    gap: spacing.lg,
+    gap: spacing.md,
   },
   headerRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "flex-start",
-    gap: spacing.lg,
+    gap: spacing.md,
   },
   headerCopy: {
     flex: 1,
-    gap: spacing.xs,
+    gap: 5,
     maxWidth: layout.maxWidth,
   },
   headerRight: {
@@ -93,14 +105,13 @@ const styles = StyleSheet.create({
   eyebrow: {
     ...typography.eyebrow,
   },
-  title: {
-    ...typography.screenTitle,
-  },
   description: {
     ...typography.body,
+    fontSize: 13.5,
+    lineHeight: 19.5,
     maxWidth: 360,
   },
   content: {
-    gap: spacing.md,
+    gap: spacing.sm + 2,
   },
 });
