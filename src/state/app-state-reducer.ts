@@ -91,6 +91,7 @@ export type AppAction =
   | { type: "SET_SCREENSHOT_ASSET"; asset: ScreenshotAsset; signalSelections?: ScreenshotScanInput["signalSelections"] }
   | { type: "CLEAR_SCREENSHOT" }
   | { type: "TOGGLE_SCREENSHOT_SIGNAL"; signal: ScreenshotSignalKey }
+  | { type: "SET_SCREENSHOT_EXTRACTED_TEXT"; text: string | null; detectedChannel?: MessageSource | null }
   | { type: "SET_SCREENSHOT_RESULT"; result: ScanResult }
   | { type: "SET_SCREENSHOT_PERMISSION_DENIED_PERMANENTLY" }
   | { type: "SET_MESSAGE_RAW"; input: MessageScanInput }
@@ -137,6 +138,8 @@ export function createEmptyScreenshotInput(): ScreenshotScanInput {
   return {
     asset: null,
     signalSelections: { ...DEFAULT_SIGNAL_SELECTIONS },
+    extractedText: null,
+    detectedChannel: null,
     validationError: null,
   };
 }
@@ -220,12 +223,21 @@ export function reducer(state: AppState, action: AppAction): AppState {
     case "SET_SCREENSHOT_VALIDATING":
       return { ...state, activeKind: "screenshot", screenshot: { ...state.screenshot, status: "validating", error: null } };
     case "SET_SCREENSHOT_ASSET":
-      return { ...state, activeKind: "screenshot", screenshot: { status: "ready", input: { asset: action.asset, signalSelections: action.signalSelections ?? state.screenshot.input.signalSelections, validationError: null }, error: null, result: null, permissionDeniedPermanently: false } };
+      return { ...state, activeKind: "screenshot", screenshot: { status: "ready", input: { asset: action.asset, signalSelections: action.signalSelections ?? state.screenshot.input.signalSelections, extractedText: null, detectedChannel: null, validationError: null }, error: null, result: null, permissionDeniedPermanently: false } };
     case "CLEAR_SCREENSHOT":
       return { ...state, screenshot: { status: "idle", input: createEmptyScreenshotInput(), error: null, result: null, permissionDeniedPermanently: false } };
     case "TOGGLE_SCREENSHOT_SIGNAL": {
       const input = { ...state.screenshot.input, signalSelections: { ...state.screenshot.input.signalSelections, [action.signal]: !state.screenshot.input.signalSelections[action.signal] }, validationError: null };
       return { ...state, screenshot: { status: getScreenshotStatus(input, null), input, error: null, result: null, permissionDeniedPermanently: state.screenshot.permissionDeniedPermanently } };
+    }
+    case "SET_SCREENSHOT_EXTRACTED_TEXT": {
+      const input = {
+        ...state.screenshot.input,
+        extractedText: action.text,
+        detectedChannel: action.detectedChannel !== undefined ? action.detectedChannel : state.screenshot.input.detectedChannel,
+        validationError: null,
+      };
+      return { ...state, screenshot: { ...state.screenshot, input, result: null } };
     }
     case "SET_SCREENSHOT_RESULT":
       return { ...state, activeKind: "screenshot", lastCompletedKind: "screenshot", screenshot: { ...state.screenshot, status: "result", error: null, result: action.result } };

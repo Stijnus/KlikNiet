@@ -4,6 +4,7 @@ import { setLocale } from "../i18n/index";
 import { defaultConfig } from "../domain/config";
 import { analyzeMessage, prepareMessageInput } from "./message-analysis";
 import { analyzeCombinedEml } from "./email-header-analysis";
+import { analyzeScreenshotCombined, createInitialScreenshotSignalSelection } from "./screenshot-analysis";
 
 void setLocale("nl");
 
@@ -59,4 +60,27 @@ test("analyzeCombinedEml works cleanly even when remote header analysis is unava
     defaultConfig,
   );
   assert.ok(result.risk === "suspicious" || result.risk === "high_risk");
+});
+
+test("analyzeScreenshotCombined merges OCR message signals with checklist selections", () => {
+  const result = analyzeScreenshotCombined(
+    {
+      asset: {
+        uri: "file:///tmp/wa.jpg",
+        fileName: "wa.jpg",
+        width: 1080,
+        height: 2400,
+        selectedAt: new Date().toISOString(),
+      },
+      signalSelections: createInitialScreenshotSignalSelection(),
+      extractedText: "Hoi mam, ik heb een nieuw nummer. Kan je dringend 800 euro overschrijven?",
+      detectedChannel: "whatsapp",
+      validationError: null,
+    },
+    defaultConfig,
+  );
+  assert.equal(result.kind, "screenshot");
+  assert.equal(result.risk, "high_risk");
+  assert.ok(result.reasons.some((r) => r.id === "whatsapp_takeover_or_impersonation"));
+  assert.ok(result.evidence.some((e) => e.label === "Herkende tekens"));
 });

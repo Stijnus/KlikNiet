@@ -6,45 +6,75 @@ import { Button } from "../src/components/Button";
 import { ErrorBoundary } from "../src/components/ErrorBoundary";
 import { FlowHeader } from "../src/components/FlowHeader";
 import { Icon } from "../src/components/Icon";
+import { InputField } from "../src/components/InputField";
 import { Screen } from "../src/components/Screen";
 import { Box, Row, Stack } from "../src/components/ui/Layout";
 import { Body, Label, Meta, Title } from "../src/components/ui/Typography";
 import { Surface } from "../src/components/ui/Surface";
 import { useAppState } from "../src/state/app-state";
+import { useConfig } from "../src/state/ConfigContext";
 import { getScreenshotSignalDefinitions } from "../src/services/screenshot-analysis";
+import { inferMessageSource } from "../src/services/input-classifier";
 import { detectQrFromImageUri } from "../src/utils/screenshot-qr";
+import { extractTextFromImageUri, inferScreenshotSignalsFromText } from "../src/utils/screenshot-ocr";
+import type { ScreenshotSignalKey } from "../src/domain/scan";
 import { iconContainers, radii, spacing, opacity } from "../src/theme/tokens";
 import { useThemeColors } from "../src/theme/ThemeContext";
 import { useT } from "../src/i18n/index";
 
 function ScreenshotCheckScreen() {
   const themeColors = useThemeColors();
+  const config = useConfig();
   const {
     screenshotFlow,
     pickScreenshotFromLibrary,
     captureScreenshotWithCamera,
     clearScreenshotSelection,
     toggleScreenshotSignal,
+    setScreenshotExtractedText,
     analyzeScreenshotFlow,
     setQrInput,
   } = useAppState();
   const t = useT();
   const screenshotSignalDefinitions = getScreenshotSignalDefinitions();
   const [detectedQr, setDetectedQr] = useState<string | null>(null);
+  const [ocrStatus, setOcrStatus] = useState<"idle" | "running" | "found" | "unavailable">("idle");
 
   const assetUri = screenshotFlow.input.asset?.uri ?? null;
   const qrSignalChecked = screenshotFlow.input.signalSelections.short_link_or_qr;
+  const ocrEnabled = config.featureFlags.enableScreenshotOcr;
 
   useEffect(() => {
     let active = true;
     setDetectedQr(null);
+    setOcrStatus(assetUri && ocrEnabled ? "running" : "idle");
     if (!assetUri) return;
 
-    void detectQrFromImageUri(assetUri).then((decoded) => {
-      if (!active || !decoded) return;
-      setDetectedQr(decoded);
-      if (!qrSignalChecked) {
-        toggleScreenshotSignal("short_link_or_qr");
+    const qrPromise = detectQrFromImageUri(assetUri);
+    const ocrPromise = ocrEnabled ? extractTextFromImageUri(assetUri) : Promise.resolve(null);
+
+    void Promise.all([qrPromise, ocrPromise]).then(([decoded, extracted]) => {
+      if (!active) return;
+      if (decoded) {
+        setDetectedQr(decoded);
+        if (!qrSignalChecked) {
+          toggleScreenshotSignal("short_link_or_qr");
+        }
+      }
+      if (ocrEnabled) {
+        if (extracted) {
+          const channel = inferMessageSource(extracted);
+          setScreenshotExtractedText(extracted, channel);
+          const inferred = inferScreenshotSignalsFromText(extracted);
+          for (const key of Object.keys(inferred) as ScreenshotSignalKey[]) {
+            if (inferred[key] && !screenshotFlow.input.signalSelections[key] && !(key === "short_link_or_qr" && decoded)) {
+              toggleScreenshotSignal(key);
+            }
+          }
+          setOcrStatus("found");
+        } else {
+          setOcrStatus("unavailable");
+        }
       }
     });
 
@@ -53,7 +83,7 @@ function ScreenshotCheckScreen() {
     };
     // Only re-run detection when the selected image changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [assetUri]);
+  }, [assetUri, ocrEnabled]);
 
   const selectedCount = screenshotSignalDefinitions.filter(
     (signal) => screenshotFlow.input.signalSelections[signal.id],
@@ -154,6 +184,36 @@ function ScreenshotCheckScreen() {
           </Surface>
         ) : null}
       </Surface>
+
+      {ocrEnabled && screenshotFlow.input.asset ? (
+        <Surface tone="default" variant="panel" gap="sm">
+          <Row gap="sm" align="center">
+            <Box background={themeColors.surfaceQuiet} radius="pill" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
+              <Icon name="document-text-outline" size="md" color={themeColors.jade} />
+            </Box>
+            <Stack flex={1} gap={1}>
+              <Title>{t("screenshotCheck.ocr.title")}</Title>
+              <Meta color={themeColors.textSoft}>
+                {ocrStatus === "running"
+                  ? t("screenshotCheck.ocr.scanning")
+                  : ocrStatus === "found"
+                    ? t("screenshotCheck.ocr.found")
+                    : t("screenshotCheck.ocr.fallback")}
+              </Meta>
+            </Stack>
+          </Row>
+          <InputField
+            label={t("screenshotCheck.ocr.inputLabel")}
+            placeholder={t("screenshotCheck.ocr.inputPlaceholder")}
+            value={screenshotFlow.input.extractedText ?? ""}
+            onChangeText={(text) => setScreenshotExtractedText(text, text.trim() ? inferMessageSource(text) : null)}
+            multiline
+            autoCapitalize="none"
+            autoCorrect={false}
+            maxLength={4000}
+          />
+        </Surface>
+      ) : null}
 
       <Surface tone="muted" variant="panel" gap="md">
         <Row gap="sm" align="center">

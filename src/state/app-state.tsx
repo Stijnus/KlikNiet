@@ -33,7 +33,7 @@ import { prepareLinkInput } from "../services/link-analysis";
 import { analyzeMessage, prepareMessageInput } from "../services/message-analysis";
 import { analyzePhone, preparePhoneInput } from "../services/phone-analysis";
 import {
-  analyzeScreenshotChecklist,
+  analyzeScreenshotCombined,
   validateScreenshotInput,
 } from "../services/screenshot-analysis";
 import { analyzeQr, prepareQrInput } from "../services/qr-analysis";
@@ -71,6 +71,7 @@ type AppStateValue = {
   captureScreenshotWithCamera: () => Promise<void>;
   clearScreenshotSelection: () => void;
   toggleScreenshotSignal: (signal: ScreenshotSignalKey) => void;
+  setScreenshotExtractedText: (text: string | null, detectedChannel?: MessageSource | null) => void;
   analyzeScreenshotFlow: () => Promise<boolean>;
   setMessageInput: (value: string) => void;
   setMessageSource: (source: MessageSource) => void;
@@ -267,6 +268,8 @@ export function AppStateProvider({ children }: PropsWithChildren) {
       },
       clearScreenshotSelection: () => dispatch({ type: "CLEAR_SCREENSHOT" }),
       toggleScreenshotSignal: (signal) => dispatch({ type: "TOGGLE_SCREENSHOT_SIGNAL", signal }),
+      setScreenshotExtractedText: (text, detectedChannel) =>
+        dispatch({ type: "SET_SCREENSHOT_EXTRACTED_TEXT", text, detectedChannel }),
       analyzeScreenshotFlow: async () => {
         const validationError = validateScreenshotInput(state.screenshot.input);
         if (validationError) {
@@ -276,7 +279,16 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         dispatch({ type: "SET_SCREENSHOT_VALIDATING" });
         await new Promise<void>((resolve) => setTimeout(resolve, 0));
         try {
-          const screenshotResult = analyzeScreenshotChecklist(state.screenshot.input);
+          const extracted = (state.screenshot.input.extractedText ?? "").trim();
+          const linkResults: ScanResult[] = [];
+          if (extracted) {
+            const preparedMsg = prepareMessageInput(extracted, state.screenshot.input.detectedChannel ?? "whatsapp");
+            const links = preparedMsg.extractedLinks.filter((link) => !link.validationError);
+            for (let index = 0; index < links.length; index += 3) {
+              linkResults.push(...await Promise.all(links.slice(index, index + 3).map((link) => analyzeLinkWithReputation(link, config))));
+            }
+          }
+          const screenshotResult = analyzeScreenshotCombined(state.screenshot.input, config, linkResults);
           dispatch({ type: "SET_SCREENSHOT_RESULT", result: screenshotResult });
           void addScanResult(screenshotResult);
           return true;

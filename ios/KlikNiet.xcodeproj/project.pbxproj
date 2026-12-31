@@ -13,6 +13,8 @@
 		587B261AF3575BEB8014171F /* libPods-KlikNiet.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 6C736B6665796749CCA5320B /* libPods-KlikNiet.a */; };
 		BB2F792D24A3F905000567C9 /* Expo.plist in Resources */ = {isa = PBXBuildFile; fileRef = BB2F792C24A3F905000567C9 /* Expo.plist */; };
 		BFB40D2D4DD086F0D03D25C8 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 38AB8D4D529796A66E293C0C /* PrivacyInfo.xcprivacy */; };
+		E50100000000000000000002 /* KlikNietOcrModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = E50100000000000000000001 /* KlikNietOcrModule.swift */; };
+		E50100000000000000000004 /* KlikNietOcrModule.m in Sources */ = {isa = PBXBuildFile; fileRef = E50100000000000000000003 /* KlikNietOcrModule.m */; };
 		F11748422D0307B40044C1D9 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11748412D0307B40044C1D9 /* AppDelegate.swift */; };
 /* End PBXBuildFile section */
 
@@ -27,6 +29,8 @@
 		AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = SplashScreen.storyboard; path = KlikNiet/SplashScreen.storyboard; sourceTree = "<group>"; };
 		B8AE66769E131E59B148D5B2 /* Pods-KlikNiet.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-KlikNiet.debug.xcconfig"; path = "Target Support Files/Pods-KlikNiet/Pods-KlikNiet.debug.xcconfig"; sourceTree = "<group>"; };
 		BB2F792C24A3F905000567C9 /* Expo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = Expo.plist; sourceTree = "<group>"; };
+		E50100000000000000000001 /* KlikNietOcrModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = KlikNietOcrModule.swift; path = KlikNiet/KlikNietOcrModule.swift; sourceTree = "<group>"; };
+		E50100000000000000000003 /* KlikNietOcrModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = KlikNietOcrModule.m; path = KlikNiet/KlikNietOcrModule.m; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 		F11748412D0307B40044C1D9 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = KlikNiet/AppDelegate.swift; sourceTree = "<group>"; };
 		F11748442D0722820044C1D9 /* KlikNiet-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "KlikNiet-Bridging-Header.h"; path = "KlikNiet/KlikNiet-Bridging-Header.h"; sourceTree = "<group>"; };
@@ -48,6 +52,8 @@
 			isa = PBXGroup;
 			children = (
 				F11748412D0307B40044C1D9 /* AppDelegate.swift */,
+				E50100000000000000000001 /* KlikNietOcrModule.swift */,
+				E50100000000000000000003 /* KlikNietOcrModule.m */,
 				F11748442D0722820044C1D9 /* KlikNiet-Bridging-Header.h */,
 				BB2F792B24A3F905000567C9 /* Supporting */,
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
@@ -346,6 +352,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				F11748422D0307B40044C1D9 /* AppDelegate.swift in Sources */,
+				E50100000000000000000002 /* KlikNietOcrModule.swift in Sources */,
+				E50100000000000000000004 /* KlikNietOcrModule.m in Sources */,
 				4D0FDDF70F10BF01D60F275A /* ExpoModulesProvider.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

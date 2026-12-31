@@ -87,6 +87,8 @@ export type ScreenshotSignalSelection = Record<ScreenshotSignalKey, boolean>;
 export interface ScreenshotScanInput {
   asset: ScreenshotAsset | null;
   signalSelections: ScreenshotSignalSelection;
+  extractedText?: string | null;
+  detectedChannel?: MessageSource | null;
   validationError: string | null;
 }
 

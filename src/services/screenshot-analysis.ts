@@ -5,7 +5,10 @@ import type {
   ScanReason,
   ScanResult,
 } from "../domain/scan";
+import type { AppConfig } from "../domain/config";
+import { defaultConfig } from "../domain/config";
 import { buildRecommendedActions, deriveRiskFromReasons } from "./analysis-helpers";
+import { analyzeMessage, prepareMessageInput } from "./message-analysis";
 import { t } from "../i18n/index";
 
 export function getScreenshotSignalDefinitions(): ScreenshotSignalDefinition[] {
@@ -118,6 +121,60 @@ export function analyzeScreenshotChecklist(input: ScreenshotScanInput): ScanResu
       { label: t("screenshot.evidence.file"), value: input.asset?.fileName ?? t("screenshot.evidence.unknown") },
       { label: t("screenshot.evidence.dimensions"), value: `${input.asset?.width ?? 0} × ${input.asset?.height ?? 0}` },
       { label: t("screenshot.evidence.checkedSignals"), value: `${selectedSignals.length}` },
+    ],
+    createdAt: new Date().toISOString(),
+  };
+}
+
+export function analyzeScreenshotCombined(
+  input: ScreenshotScanInput,
+  config: AppConfig = defaultConfig,
+  enrichedLinks?: ScanResult[],
+): ScanResult {
+  const base = analyzeScreenshotChecklist(input);
+  const extracted = (input.extractedText ?? "").trim();
+  if (!extracted) {
+    return base;
+  }
+
+  const preparedMessage = prepareMessageInput(extracted, input.detectedChannel ?? "whatsapp");
+  if (preparedMessage.validationError) {
+    return base;
+  }
+
+  const messageResult = analyzeMessage(preparedMessage, config, enrichedLinks);
+  const mergedReasons: ScanReason[] = base.reasons.filter((r) => r.id !== "no-signal");
+  for (const reason of messageResult.reasons) {
+    if (reason.id === "neutral_message" && mergedReasons.length > 0) continue;
+    if (!mergedReasons.some((existing) => existing.id === reason.id)) {
+      mergedReasons.push(reason);
+    }
+  }
+  if (mergedReasons.length === 0) {
+    mergedReasons.push({
+      id: "no-signal",
+      label: t("screenshot.reason.noSignal.label"),
+      detail: t("screenshot.reason.noSignal.detail"),
+      severity: "low",
+    });
+  }
+
+  const risk = deriveRiskFromReasons(mergedReasons, "low");
+  return {
+    kind: "screenshot",
+    risk,
+    headline:
+      risk === "high_risk" ? t("screenshot.headline.high_risk")
+      : risk === "suspicious" ? t("screenshot.headline.suspicious")
+      : risk === "caution" ? t("screenshot.headline.caution")
+      : t("screenshot.headline.low"),
+    summary:
+      risk === "low" ? t("screenshot.summary.low") : t("screenshot.summary.nonLow"),
+    reasons: mergedReasons,
+    recommendedActions: buildRecommendedActions(risk, "screenshot"),
+    evidence: [
+      ...base.evidence,
+      { label: t("screenshot.evidence.extractedChars"), value: String(extracted.length) },
     ],
     createdAt: new Date().toISOString(),
   };
