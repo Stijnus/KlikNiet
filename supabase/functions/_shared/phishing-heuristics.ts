@@ -1,4 +1,7 @@
 import type { ParsedEmailHeaders } from "./email-parser.ts";
+import type { IpReputationResult } from "./ip-reputation.ts";
+
+const HIGH_RISK_RELAY_COUNTRIES = ["RU", "CN", "NG", "PK", "KP", "BY", "IR"];
 
 export type RiskLevel = "low" | "caution" | "suspicious" | "high_risk";
 export type SupportedLocale = "nl" | "fr" | "en" | "de";
@@ -208,6 +211,7 @@ export function analyzeTextPhishing(
   channel: "message" | "email-header",
   headers?: ParsedEmailHeaders | null,
   forcedLocale?: SupportedLocale,
+  ipReputation?: IpReputationResult | null,
 ): BackendScanResult {
   const locale = forcedLocale ?? detectLanguageFromText(text);
   const reasons: BackendReason[] = [];
@@ -360,6 +364,83 @@ export function analyzeTextPhishing(
     }
   }
 
+  let ipEvidence: BackendEvidence | null = null;
+  if (ipReputation && !ipReputation.error) {
+    if (ipReputation.countryCode && HIGH_RISK_RELAY_COUNTRIES.includes(ipReputation.countryCode)) {
+      reasons.push({
+        id: "email-suspicious-relay",
+        label: "Suspicious relay country",
+        detail: `Relayed via ${ipReputation.countryCode}.`,
+        severity: "caution",
+      });
+    }
+
+    const isBenignRiot = ipReputation.greyNoiseRiot && ipReputation.greyNoiseClassification === "benign";
+    if (!isBenignRiot) {
+      if (
+        (ipReputation.fraudScore ?? 0) >= 85 ||
+        (ipReputation.abuseConfidenceScore ?? 0) >= 75 ||
+        ipReputation.greyNoiseClassification === "malicious" ||
+        ipReputation.isBlacklisted
+      ) {
+        reasons.push({
+          id: "ip-reputation-dangerous",
+          label: "High-risk sending IP",
+          detail: "Reputation checks flagged the sending server for abuse, fraud, or malicious activity.",
+          severity: "high_risk",
+        });
+      } else if (
+        (ipReputation.fraudScore ?? 0) >= 65 ||
+        (ipReputation.abuseConfidenceScore ?? 0) >= 40 ||
+        ipReputation.isTor
+      ) {
+        reasons.push({
+          id: "ip-reputation-suspicious",
+          label: "Suspicious sending IP",
+          detail: "Reputation checks reported elevated abuse risk or Tor routing for the sending server.",
+          severity: "suspicious",
+        });
+      } else if (
+        ipReputation.isProxy ||
+        ipReputation.isVpn ||
+        (ipReputation.fraudScore ?? 0) >= 50 ||
+        (ipReputation.abuseConfidenceScore ?? 0) >= 20
+      ) {
+        reasons.push({
+          id: "ip-reputation-proxy",
+          label: "Proxy or VPN relay",
+          detail: "The sending server appears to use a proxy, VPN, or moderately risky IP range.",
+          severity: "caution",
+        });
+      }
+    }
+
+    // Never include the raw IP address in persisted/returned evidence.
+    const parts: string[] = [];
+    if (ipReputation.countryCode) parts.push(ipReputation.countryCode);
+    if (ipReputation.fraudScore !== null) parts.push(`score ${ipReputation.fraudScore}/100`);
+    if (ipReputation.abuseConfidenceScore !== null) parts.push(`abuse ${ipReputation.abuseConfidenceScore}%`);
+    if (ipReputation.isTor) parts.push("Tor");
+    else if (ipReputation.isVpn) parts.push("VPN");
+    else if (ipReputation.isProxy) parts.push("Proxy");
+    if (ipReputation.isBlacklisted) parts.push("blacklisted");
+    if (ipReputation.greyNoiseClassification === "malicious") parts.push("malicious");
+
+    if (parts.length > 0) {
+      ipEvidence = {
+        label: "Relay reputation",
+        value: parts.join(" · "),
+        highlighted:
+          !isBenignRiot &&
+          ((ipReputation.fraudScore ?? 0) >= 65 ||
+            (ipReputation.abuseConfidenceScore ?? 0) >= 40 ||
+            ipReputation.isTor ||
+            ipReputation.isBlacklisted ||
+            ipReputation.greyNoiseClassification === "malicious"),
+      };
+    }
+  }
+
   if (reasons.length === 0) {
     reasons.push({
       id: "neutral_message",
@@ -376,6 +457,9 @@ export function analyzeTextPhishing(
     evidence.push({ label: "DKIM", value: headers.dkim ?? "unknown", highlighted: headers.dkim === "fail" });
     evidence.push({ label: "DMARC", value: headers.dmarc ?? "unknown", highlighted: headers.dmarc === "fail" });
     evidence.push({ label: "From", value: headers.fromDomain ?? "unknown" });
+  }
+  if (ipEvidence) {
+    evidence.push(ipEvidence);
   }
   evidence.push({ label: "Links", value: String(urls.length) });
 

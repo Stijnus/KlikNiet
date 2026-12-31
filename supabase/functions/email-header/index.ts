@@ -24,7 +24,7 @@ Deno.serve(async (req) => {
   const unavailable = {
     spf: null, dkim: null, dmarc: null,
     fromDomain: null, fromDisplayName: null, replyToDomain: null, returnPathDomain: null,
-    receivedCountries: [], xMailer: null,
+    receivedCountries: [], receivedIps: [], xMailer: null,
     error: "email_header_unavailable",
   };
 
@@ -61,6 +61,7 @@ Deno.serve(async (req) => {
       replyToDomain: parsed.replyToDomain,
       returnPathDomain: parsed.returnPathDomain,
       receivedCountries: parsed.receivedCountries,
+      receivedIps: parsed.receivedIps,
       xMailer: parsed.xMailer,
       error: null,
     }, 200);

@@ -17,6 +17,7 @@ export interface AppFeatureFlags {
   enableVirusTotal: boolean;
   enableTellows: boolean;
   enableEmailHeader: boolean;
+  enableIpReputation: boolean;
   enableLiveAlerts: boolean;
   enablePushAlerts: boolean;
   enableShareIn: boolean;
@@ -58,6 +59,7 @@ export const defaultConfig: AppConfig = {
     enableVirusTotal: true,
     enableTellows: true,
     enableEmailHeader: true,
+    enableIpReputation: true,
     enableLiveAlerts: true,
     enablePushAlerts: false,
     enableShareIn: true,

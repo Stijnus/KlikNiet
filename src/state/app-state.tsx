@@ -45,6 +45,7 @@ import {
   analyzeCombinedEml,
   prepareEmailHeaderInput,
 } from "../services/email-header-analysis";
+import { fetchIpReputation } from "../services/ip-reputation";
 import { splitRawEml } from "../services/input-classifier";
 import { deriveRiskFromReasons, buildRecommendedActions } from "../services/analysis-helpers";
 import { getLocale, t } from "../i18n/index";
@@ -397,19 +398,32 @@ export function AppStateProvider({ children }: PropsWithChildren) {
           const eml = splitRawEml(state.emailHeader.input.raw);
           if (eml) {
             const headerResponse = await fetchEmailHeaderAnalysis(eml.headers, config.featureFlags);
+            const relayIp = !headerResponse.error && headerResponse.receivedIps?.length
+              ? headerResponse.receivedIps[0]
+              : null;
+            const ipPromise = relayIp && config.featureFlags.enableIpReputation
+              ? fetchIpReputation(relayIp, config.featureFlags)
+              : Promise.resolve(null);
             const preparedBody = prepareMessageInput(eml.body, "email");
             const linkResults: ScanResult[] = [];
             const links = preparedBody.extractedLinks.filter((link) => !link.validationError);
             for (let index = 0; index < links.length; index += 3) {
               linkResults.push(...await Promise.all(links.slice(index, index + 3).map((link) => analyzeLinkWithReputation(link, config))));
             }
-            const combinedResult = analyzeCombinedEml(eml.body, headerResponse, config, linkResults);
+            const ipReputation = await ipPromise;
+            const combinedResult = analyzeCombinedEml(eml.body, headerResponse, config, linkResults, ipReputation);
             dispatch({ type: "SET_EMAIL_HEADER_RESULT", result: combinedResult });
             void addScanResult(combinedResult);
             return true;
           }
           const response = await fetchEmailHeaderAnalysis(state.emailHeader.input.raw, config.featureFlags);
-          const emailHeaderResult = buildEmailHeaderResult(response);
+          const relayIp = !response.error && response.receivedIps?.length
+            ? response.receivedIps[0]
+            : null;
+          const ipReputation = relayIp && config.featureFlags.enableIpReputation
+            ? await fetchIpReputation(relayIp, config.featureFlags)
+            : null;
+          const emailHeaderResult = buildEmailHeaderResult(response, ipReputation);
           dispatch({ type: "SET_EMAIL_HEADER_RESULT", result: emailHeaderResult });
           void addScanResult(emailHeaderResult);
           return true;

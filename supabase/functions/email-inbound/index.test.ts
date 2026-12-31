@@ -7,12 +7,18 @@ import ts from "typescript";
 import * as hardening from "../_shared/hardening";
 import * as emailParser from "../_shared/email-parser";
 import * as heuristics from "../_shared/phishing-heuristics";
+import * as ipRep from "../_shared/ip-reputation";
 
-function createHandler(env: Record<string, string | undefined>, onFetch?: (url: string, init?: RequestInit) => Response) {
+function createHandler(
+  env: Record<string, string | undefined>,
+  onFetch?: (url: string, init?: RequestInit) => Response | Promise<Response>,
+) {
   let handler!: (request: Request) => Promise<Response>;
   const source = ts.transpileModule(readFileSync(new URL("./index.ts", import.meta.url), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
+  const fetchImpl = async (url: RequestInfo | URL, init?: RequestInit) =>
+    onFetch ? await onFetch(String(url), init) : new Response(null, { status: 201 });
   runInNewContext(source, {
     exports: {},
     Response,
@@ -28,9 +34,22 @@ function createHandler(env: Record<string, string | undefined>, onFetch?: (url: 
     require: (name: string) => {
       if (name.includes("email-parser")) return emailParser;
       if (name.includes("phishing-heuristics")) return heuristics;
+      if (name.includes("ip-reputation")) {
+        return {
+          ...ipRep,
+          hasConfiguredIpReputationProvider: () =>
+            ipRep.hasConfiguredIpReputationProvider((k) => env[k]),
+          lookupIpReputation: (ip: string) =>
+            ipRep.lookupIpReputation(ip, {
+              envGet: (k) => env[k],
+              fetchImpl,
+              bypassCache: true,
+            }),
+        };
+      }
       return { ...hardening, log: () => {} };
     },
-    fetch: async (url: string, init?: RequestInit) => onFetch ? onFetch(url, init) : new Response(null, { status: 201 }),
+    fetch: fetchImpl,
   });
   return handler;
 }
@@ -100,4 +119,49 @@ test("email-inbound returns low risk for clean email", async () => {
   assert.equal(res.status, 200);
   const json = await res.json();
   assert.equal(json.risk, "low");
+});
+
+test("email-inbound escalates risk from malicious relay IP without storing raw IP", async () => {
+  const secret = "super-secret-token-12345";
+  const relayIp = "185.220.101.99";
+  let storedPayload: Record<string, unknown> | null = null;
+  const handler = createHandler(
+    {
+      EMAIL_INBOUND_WEBHOOK_SECRET: secret,
+      PROXYCHECK_API_KEY: "pc-key",
+      SUPABASE_URL: "https://proj.supabase.co",
+      SUPABASE_SERVICE_ROLE_KEY: "service-role",
+    },
+    (url, init) => {
+      if (url.includes("proxycheck.io")) {
+        return Response.json({
+          status: "ok",
+          [relayIp]: { proxy: "yes", type: "VPN", risk: 92, isocode: "RU" },
+        });
+      }
+      if (url.includes("/rest/v1/forwarded_scans")) {
+        storedPayload = JSON.parse(String(init?.body ?? "{}"));
+      }
+      return new Response(null, { status: 201 });
+    },
+  );
+  const body = JSON.stringify({
+    to: "scan+Abcdef1234567890xyz@klikniet.be",
+    headers: `From: Friend <jan@example.be>\nAuthentication-Results: mx.be; spf=pass; dkim=pass; dmarc=pass\nReceived: from relay.bad ([${relayIp}]) by mx.be`,
+    text: "Hoi, gaan we morgen lunchen?",
+  });
+  const sig = "sha256=" + createHmac("sha256", secret).update(body).digest("hex");
+  const res = await handler(new Request("https://example.invalid", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-klikniet-signature": sig },
+    body,
+  }));
+  assert.equal(res.status, 200);
+  const json = await res.json();
+  assert.equal(json.risk, "high_risk");
+  assert.equal(json.stored, true);
+  assert.ok(storedPayload);
+  const serialized = JSON.stringify(storedPayload);
+  assert.ok(!serialized.includes(relayIp), "stored forwarded_scans payload must not contain raw relay IP");
+  assert.ok(!JSON.stringify(json).includes(relayIp), "API response must not contain raw relay IP");
 });

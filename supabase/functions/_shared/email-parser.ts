@@ -1,3 +1,5 @@
+import { isValidPublicIp } from "./ip-reputation.ts";
+
 export type SpfValue = "pass" | "fail" | "softfail" | "neutral" | "none" | null;
 export type DkimValue = "pass" | "fail" | "none" | null;
 export type DmarcValue = "pass" | "fail" | "none" | null;
@@ -12,6 +14,7 @@ export interface ParsedEmailHeaders {
   returnPathDomain: string | null;
   subject: string | null;
   receivedCountries: string[];
+  receivedIps: string[];
   xMailer: string | null;
 }
 
@@ -56,6 +59,45 @@ export function extractHeaderValue(rawHeaders: string, headerName: string): stri
   return match ? match[1].trim() || null : null;
 }
 
+export function extractPublicRelayIps(rawHeaders: string): string[] {
+  const unfolded = rawHeaders.replace(/\r\n/g, "\n").replace(/\n[ \t]+/g, " ");
+  const receivedLines: string[] = [];
+  const receivedRegex = /^Received:(.*)$/gim;
+  let lineMatch: RegExpExecArray | null;
+  while ((lineMatch = receivedRegex.exec(unfolded)) !== null) {
+    receivedLines.push(lineMatch[1]);
+  }
+
+  // Earliest/originating relay hop is at the bottom of the Received chain.
+  receivedLines.reverse();
+
+  const seen = new Set<string>();
+  const ips: string[] = [];
+  const ipv4Regex = /\b(?:\d{1,3}\.){3}\d{1,3}\b/g;
+  const ipv6Regex = /(?:IPv6:|\[)([0-9a-fA-F:]{3,45})\]?/gi;
+
+  for (const line of receivedLines) {
+    const candidates: string[] = [];
+    const v4Matches = line.match(ipv4Regex);
+    if (v4Matches) candidates.push(...v4Matches);
+    let v6Match: RegExpExecArray | null;
+    ipv6Regex.lastIndex = 0;
+    while ((v6Match = ipv6Regex.exec(line)) !== null) {
+      candidates.push(v6Match[1]);
+    }
+    for (const rawCandidate of candidates) {
+      const candidate = rawCandidate.trim().toLowerCase();
+      if (seen.has(candidate)) continue;
+      if (!isValidPublicIp(candidate)) continue;
+      seen.add(candidate);
+      ips.push(candidate);
+      if (ips.length >= 3) return ips;
+    }
+  }
+
+  return ips;
+}
+
 export function parseEmailHeaders(rawHeaders: string): ParsedEmailHeaders {
   // Parse top-most Authentication-Results, falling back to ARC-Authentication-Results
   const authResultsMatch =
@@ -82,6 +124,7 @@ export function parseEmailHeaders(rawHeaders: string): ParsedEmailHeaders {
     returnPathDomain: extractHeaderDomain(rawHeaders, "Return-Path"),
     subject: extractHeaderValue(rawHeaders, "Subject"),
     receivedCountries: [],
+    receivedIps: extractPublicRelayIps(rawHeaders),
     xMailer: extractHeaderValue(rawHeaders, "X-Mailer"),
   };
 }

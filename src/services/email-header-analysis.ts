@@ -4,6 +4,11 @@ import { defaultConfig } from "../domain/config";
 import { getAllBrandKeywords, getAllTrustedDomains } from "../domain/country";
 import { buildRecommendedActions, deriveRiskFromReasons } from "./analysis-helpers";
 import { analyzeMessage, prepareMessageInput } from "./message-analysis";
+import {
+  buildIpReputationEvidence,
+  buildIpReputationReasons,
+  type IpReputationResponse,
+} from "./ip-reputation";
 import { t } from "../i18n/index";
 
 export interface EmailHeaderAnalysis {
@@ -15,6 +20,7 @@ export interface EmailHeaderAnalysis {
   replyToDomain: string | null;
   returnPathDomain: string | null;
   receivedCountries: string[];
+  receivedIps?: string[];
   xMailer: string | null;
   error: string | null;
 }
@@ -184,7 +190,10 @@ export function buildEmailHeaderReasons(response: EmailHeaderAnalysis): ScanReas
   return reasons;
 }
 
-export function buildEmailHeaderResult(response: EmailHeaderAnalysis): ScanResult {
+export function buildEmailHeaderResult(
+  response: EmailHeaderAnalysis,
+  ipReputation?: IpReputationResponse | null,
+): ScanResult {
   if (!response || response.error !== null ||
       !["pass", "fail", "softfail", "neutral", "none", null].includes(response.spf) ||
       !["pass", "fail", "none", null].includes(response.dkim) ||
@@ -201,13 +210,30 @@ export function buildEmailHeaderResult(response: EmailHeaderAnalysis): ScanResul
         !response.xMailer)) {
     throw new Error(t("emailHeader.error.unavailable"));
   }
-  const reasons = buildEmailHeaderReasons(response);
+  const hasIpRep = Boolean(ipReputation && !ipReputation.error);
+  const effectiveCountries =
+    hasIpRep && ipReputation?.countryCode && !response.receivedCountries.includes(ipReputation.countryCode)
+      ? [...response.receivedCountries, ipReputation.countryCode]
+      : response.receivedCountries;
+  const effectiveResponse: EmailHeaderAnalysis =
+    effectiveCountries !== response.receivedCountries
+      ? { ...response, receivedCountries: effectiveCountries }
+      : response;
+
+  const reasons = [
+    ...buildEmailHeaderReasons(effectiveResponse),
+    ...(hasIpRep && ipReputation ? buildIpReputationReasons(ipReputation, "email") : []),
+  ];
+  const ipEvidence = hasIpRep && ipReputation ? buildIpReputationEvidence(ipReputation) : null;
   const risk = deriveRiskFromReasons(reasons, "low");
   return {
     kind: "email-header",
     risk,
     reasons,
-    evidence: buildEmailHeaderEvidence(response),
+    evidence: [
+      ...buildEmailHeaderEvidence(effectiveResponse),
+      ...(ipEvidence ? [ipEvidence] : []),
+    ],
     recommendedActions: buildRecommendedActions(risk, "email-header"),
     headline: t(`emailHeader.headline.${risk}`),
     summary: risk === "low" ? t("emailHeader.summary.low") : t("emailHeader.summary.nonLow"),
@@ -220,6 +246,7 @@ export function analyzeCombinedEml(
   headerResponse: EmailHeaderAnalysis | null,
   config: AppConfig = defaultConfig,
   enrichedLinks?: ScanResult[],
+  ipReputation?: IpReputationResponse | null,
 ): ScanResult {
   const preparedBody = prepareMessageInput(body, "email");
   const bodyResult = !preparedBody.validationError
@@ -227,8 +254,22 @@ export function analyzeCombinedEml(
     : null;
 
   const hasValidHeader = Boolean(headerResponse && !headerResponse.error);
-  const headerReasons = hasValidHeader && headerResponse ? buildEmailHeaderReasons(headerResponse) : [];
-  const headerEvidence = hasValidHeader && headerResponse ? buildEmailHeaderEvidence(headerResponse) : [];
+  const hasIpRep = Boolean(ipReputation && !ipReputation.error);
+  const effectiveHeader =
+    hasValidHeader && headerResponse && hasIpRep && ipReputation?.countryCode &&
+    !headerResponse.receivedCountries.includes(ipReputation.countryCode)
+      ? { ...headerResponse, receivedCountries: [...headerResponse.receivedCountries, ipReputation.countryCode] }
+      : headerResponse;
+
+  const headerReasons = [
+    ...(hasValidHeader && effectiveHeader ? buildEmailHeaderReasons(effectiveHeader) : []),
+    ...(hasIpRep && ipReputation ? buildIpReputationReasons(ipReputation, "email") : []),
+  ];
+  const ipEvidence = hasIpRep && ipReputation ? buildIpReputationEvidence(ipReputation) : null;
+  const headerEvidence = [
+    ...(hasValidHeader && effectiveHeader ? buildEmailHeaderEvidence(effectiveHeader) : []),
+    ...(ipEvidence ? [ipEvidence] : []),
+  ];
 
   const mergedReasons: ScanReason[] = [...headerReasons];
   for (const reason of bodyResult?.reasons ?? []) {
@@ -320,7 +361,7 @@ export async function fetchEmailHeaderAnalysis(
   const unavailable: EmailHeaderAnalysis = {
     spf: null, dkim: null, dmarc: null,
     fromDomain: null, fromDisplayName: null, replyToDomain: null, returnPathDomain: null,
-    receivedCountries: [], xMailer: null,
+    receivedCountries: [], receivedIps: [], xMailer: null,
     error: "email_header_unavailable",
   };
 

@@ -19,6 +19,11 @@ import {
   detectLanguageFromText,
   type BackendScanResult,
 } from "../_shared/phishing-heuristics.ts";
+import {
+  hasConfiguredIpReputationProvider,
+  lookupIpReputation,
+  type IpReputationResult,
+} from "../_shared/ip-reputation.ts";
 
 interface InboundEmailPayload {
   to?: string | string[];
@@ -170,9 +175,23 @@ Deno.serve(async (req) => {
     }
 
     const parsedHeaders = parseEmailHeaders(rawHeaders);
+    let ipReputation: IpReputationResult | null = null;
+    if (parsedHeaders.receivedIps.length > 0 && hasConfiguredIpReputationProvider()) {
+      try {
+        ipReputation = await lookupIpReputation(parsedHeaders.receivedIps[0]);
+      } catch {
+        ipReputation = null;
+      }
+    }
     const analysisText = [parsedHeaders.subject ?? "", emailBody].filter(Boolean).join("\n");
     const locale = detectLanguageFromText(analysisText || emailBody);
-    const result = analyzeTextPhishing(analysisText || rawHeaders, "email-header", parsedHeaders, locale);
+    const result = analyzeTextPhishing(
+      analysisText || rawHeaders,
+      "email-header",
+      parsedHeaders,
+      locale,
+      ipReputation,
+    );
 
     const token = extractInboxTokenFromAddress(recipient);
     let stored = false;

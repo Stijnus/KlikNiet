@@ -14,19 +14,28 @@ import {
   buildThreatFeedEvidence,
   fetchResolvedRedirect,
 } from "./url-reputation";
+import {
+  fetchIpReputation,
+  buildIpReputationReasons,
+  buildIpReputationEvidence,
+  isPublicIpLiteral,
+} from "./ip-reputation";
 import { deriveRiskFromReasons, buildRecommendedActions } from "./analysis-helpers";
 import { t } from "../i18n/index";
 
 export async function analyzeLinkWithReputation(prepared: LinkScanInput, config: AppConfig): Promise<ScanResult> {
   const localResult = analyzeLink(prepared, config);
 
-  const [domainAgeResponse, safeBrowsingResponse, threatFeedResponse, redirectResponse] = await Promise.all([
+  const [domainAgeResponse, safeBrowsingResponse, threatFeedResponse, redirectResponse, ipRepResponse] = await Promise.all([
     fetchDomainAge(prepared.hostname, config.featureFlags),
     fetchSafeBrowsing(prepared.normalized, config.featureFlags),
     fetchThreatFeed(prepared.normalized, prepared.hostname),
     isShortenerHost(prepared.hostname)
       ? fetchResolvedRedirect(prepared.normalized)
       : Promise.resolve({ finalUrl: null, hops: 0, error: null }),
+    isPublicIpLiteral(prepared.hostname)
+      ? fetchIpReputation(prepared.hostname, config.featureFlags)
+      : Promise.resolve(null),
   ]);
 
   const domainAgeReasons = buildDomainAgeReasons(domainAgeResponse);
@@ -35,6 +44,8 @@ export async function analyzeLinkWithReputation(prepared: LinkScanInput, config:
   const sbEvidence = buildSafeBrowsingEvidence(safeBrowsingResponse);
   const tfReasons = buildThreatFeedReasons(threatFeedResponse);
   const tfEvidence = buildThreatFeedEvidence(threatFeedResponse);
+  const ipRepReasons = ipRepResponse ? buildIpReputationReasons(ipRepResponse, "link") : [];
+  const ipRepEvidence = ipRepResponse ? buildIpReputationEvidence(ipRepResponse) : null;
 
   const redirectReasons: ScanReason[] = [];
   const redirectEvidence: EvidenceItem[] = [];
@@ -70,6 +81,7 @@ export async function analyzeLinkWithReputation(prepared: LinkScanInput, config:
     ...localResult.reasons,
     ...redirectReasons,
     ...domainAgeReasons,
+    ...ipRepReasons,
     ...tfReasons,
     ...sbReasons,
     ...vtReasons,
@@ -79,6 +91,7 @@ export async function analyzeLinkWithReputation(prepared: LinkScanInput, config:
     ...localResult.evidence,
     ...redirectEvidence,
     ...(domainAgeEvidence ? [domainAgeEvidence] : []),
+    ...(ipRepEvidence ? [ipRepEvidence] : []),
     ...(tfEvidence ? [tfEvidence] : []),
     ...(sbEvidence ? [sbEvidence] : []),
     ...(vtEvidence ? [vtEvidence] : []),
