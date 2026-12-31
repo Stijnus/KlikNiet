@@ -94,7 +94,7 @@ export type AppAction =
   | { type: "SET_SCREENSHOT_EXTRACTED_TEXT"; text: string | null; detectedChannel?: MessageSource | null }
   | { type: "SET_SCREENSHOT_RESULT"; result: ScanResult }
   | { type: "SET_SCREENSHOT_PERMISSION_DENIED_PERMANENTLY" }
-  | { type: "SET_MESSAGE_RAW"; input: MessageScanInput }
+  | { type: "SET_MESSAGE_RAW"; input: MessageScanInput; explicitSource?: MessageSource }
   | { type: "SET_MESSAGE_SOURCE"; source: MessageSource }
   | { type: "SET_MESSAGE_ERROR"; error: string | null }
   | { type: "SET_MESSAGE_VALIDATING" }
@@ -245,7 +245,17 @@ export function reducer(state: AppState, action: AppAction): AppState {
       return { ...state, screenshot: { ...state.screenshot, permissionDeniedPermanently: true } };
 
     case "SET_MESSAGE_RAW": {
-      return { ...state, activeKind: "message", message: { status: getDraftStatus(action.input.raw, action.input.validationError), input: { ...action.input, validationError: null }, error: null, result: null } };
+      const source = action.explicitSource ?? state.message.input.source;
+      return {
+        ...state,
+        activeKind: "message",
+        message: {
+          status: getDraftStatus(action.input.raw, action.input.validationError),
+          input: { ...action.input, source, validationError: null },
+          error: null,
+          result: null,
+        },
+      };
     }
     case "SET_MESSAGE_SOURCE":
       return { ...state, message: { ...state.message, input: { ...state.message.input, source: action.source } } };

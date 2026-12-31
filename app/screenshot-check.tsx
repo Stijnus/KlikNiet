@@ -105,7 +105,7 @@ function ScreenshotCheckScreen() {
       topSlot={<FlowHeader />}
       eyebrow={t("screenshotCheck.eyebrow")}
       title={t("screenshotCheck.title")}
-      description={t("screenshotCheck.subtitle")}
+      description={t(ocrEnabled ? "screenshotCheck.subtitleOcr" : "screenshotCheck.subtitle")}
     >
       <Surface tone="default" variant="editorial" gap="md">
         <Row gap="sm">
@@ -115,7 +115,7 @@ function ScreenshotCheckScreen() {
           <Stack flex={1} gap={2}>
             <Title>{t("screenshotCheck.pickTitle")}</Title>
             <Body color={themeColors.textSoft}>
-              {t("screenshotCheck.pickBody")}
+              {t(ocrEnabled ? "screenshotCheck.pickBodyOcr" : "screenshotCheck.pickBody")}
             </Body>
           </Stack>
         </Row>

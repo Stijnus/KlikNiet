@@ -148,7 +148,13 @@ function EmailHeaderCheckScreen() {
           </Row>
 
           <View style={[styles.addressBox, { backgroundColor: themeColors.surfaceQuiet }]}>
-            <Text selectable style={[styles.addressText, { color: themeColors.text }]}>
+            <Text
+              selectable
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
+              style={[styles.addressText, { color: themeColors.text }]}
+            >
               {forwardAddress ?? "…"}
             </Text>
           </View>
@@ -273,8 +279,8 @@ const styles = StyleSheet.create({
   },
   addressText: {
     fontFamily: "Inter_600SemiBold",
-    fontSize: 13.5,
-    lineHeight: 20,
+    fontSize: 12.5,
+    lineHeight: 18,
   },
 });
 

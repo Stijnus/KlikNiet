@@ -140,12 +140,12 @@ export default function HomeScreen() {
         break;
       case "whatsapp-export":
         setMessageSource("whatsapp");
-        setMessageInput(classified.combinedBody);
+        setMessageInput(classified.combinedBody, "whatsapp");
         router.push("/message-check");
         break;
       case "message":
         setMessageSource(classified.suggestedSource);
-        setMessageInput(classified.value);
+        setMessageInput(classified.value, classified.suggestedSource);
         router.push("/message-check");
         break;
     }

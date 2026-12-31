@@ -74,7 +74,7 @@ type AppStateValue = {
   toggleScreenshotSignal: (signal: ScreenshotSignalKey) => void;
   setScreenshotExtractedText: (text: string | null, detectedChannel?: MessageSource | null) => void;
   analyzeScreenshotFlow: () => Promise<boolean>;
-  setMessageInput: (value: string) => void;
+  setMessageInput: (value: string, source?: MessageSource) => void;
   setMessageSource: (source: MessageSource) => void;
   pasteMessageFromClipboard: () => Promise<void>;
   loadExampleMessage: () => void;
@@ -298,10 +298,12 @@ export function AppStateProvider({ children }: PropsWithChildren) {
           return false;
         }
       },
-      setMessageInput: (value) => {
-        const source = state.message.input.source;
-        const prepared = value.trim() ? prepareMessageInput(value, source) : createEmptyMessageInput();
-        dispatch({ type: "SET_MESSAGE_RAW", input: prepared });
+      setMessageInput: (value, source) => {
+        const resolvedSource = source ?? state.message.input.source;
+        const prepared = value.trim()
+          ? prepareMessageInput(value, resolvedSource)
+          : { ...createEmptyMessageInput(), source: resolvedSource };
+        dispatch({ type: "SET_MESSAGE_RAW", input: prepared, explicitSource: source });
       },
       setMessageSource: (source) => dispatch({ type: "SET_MESSAGE_SOURCE", source }),
       pasteMessageFromClipboard: async () => {

@@ -48,16 +48,20 @@ export function useShareIntent() {
           setEmailHeaderInput(text);
           router.replace("/email-header-check");
           break;
-        case "whatsapp-export":
-          setMessageSource(sourceHint ?? "whatsapp");
-          setMessageInput(classified.combinedBody);
+        case "whatsapp-export": {
+          const source = sourceHint ?? "whatsapp";
+          setMessageSource(source);
+          setMessageInput(classified.combinedBody, source);
           router.replace("/message-check");
           break;
-        case "message":
-          setMessageSource(sourceHint ?? classified.suggestedSource);
-          setMessageInput(classified.value);
+        }
+        case "message": {
+          const source = sourceHint ?? classified.suggestedSource;
+          setMessageSource(source);
+          setMessageInput(classified.value, source);
           router.replace("/message-check");
           break;
+        }
       }
     }
 

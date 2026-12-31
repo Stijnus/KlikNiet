@@ -5,6 +5,7 @@ import { defaultConfig } from "../domain/config";
 import { analyzeMessage, prepareMessageInput } from "./message-analysis";
 import { analyzeCombinedEml } from "./email-header-analysis";
 import { analyzeScreenshotCombined, createInitialScreenshotSignalSelection } from "./screenshot-analysis";
+import { initialState, reducer } from "../state/app-state-reducer";
 
 void setLocale("nl");
 
@@ -83,4 +84,20 @@ test("analyzeScreenshotCombined merges OCR message signals with checklist select
   assert.equal(result.risk, "high_risk");
   assert.ok(result.reasons.some((r) => r.id === "whatsapp_takeover_or_impersonation"));
   assert.ok(result.evidence.some((e) => e.label === "Herkende tekens"));
+});
+
+test("SET_MESSAGE_RAW preserves message source and respects explicitSource override", () => {
+  const withWhatsapp = reducer(initialState, { type: "SET_MESSAGE_SOURCE", source: "whatsapp" });
+  const afterRaw = reducer(withWhatsapp, {
+    type: "SET_MESSAGE_RAW",
+    input: prepareMessageInput("Hoi mam, nieuw nummer!", "sms"),
+  });
+  assert.equal(afterRaw.message.input.source, "whatsapp");
+
+  const withExplicit = reducer(afterRaw, {
+    type: "SET_MESSAGE_RAW",
+    input: prepareMessageInput("Geachte klant, uw factuur", "email"),
+    explicitSource: "email",
+  });
+  assert.equal(withExplicit.message.input.source, "email");
 });
