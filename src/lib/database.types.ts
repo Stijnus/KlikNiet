@@ -20,6 +20,7 @@ export type Database = {
           created_at: string;
           published: boolean | null;
           country: string;
+          locale: string;
           source_url: string | null;
           category: string;
         };

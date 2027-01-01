@@ -147,7 +147,7 @@ function QrCheckScreen() {
 
       <Surface tone="muted" variant="panel" gap="md">
         <Row gap="sm" align="center">
-          <Box background={themeColors.surfaceQuiet} radius="pill" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
+          <Box background={themeColors.surfaceRaised} radius="pill" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
             <Icon name="eye-outline" size="md" color={themeColors.jade} />
           </Box>
           <Title>{t("qrCheck.eyePanel.title")}</Title>
@@ -159,7 +159,7 @@ function QrCheckScreen() {
             t("qrCheck.eyePanel.item3"),
           ].map((expl) => (
             <Row key={expl} gap="sm" align="center">
-              <Box background={themeColors.surfaceQuiet} radius="pill" width={iconContainers.sm} height={iconContainers.sm} align="center" justify="center">
+              <Box background={themeColors.surfaceRaised} radius="pill" width={iconContainers.sm} height={iconContainers.sm} align="center" justify="center">
                 <Icon name="checkmark" size="xs" color={themeColors.jade} />
               </Box>
               <Body color={themeColors.textSoft} style={{ flex: 1 }}>{expl}</Body>

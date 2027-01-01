@@ -1,14 +1,13 @@
 import { useRef, useState } from "react";
-import { Animated, Platform, Pressable, StyleSheet } from "react-native";
+import { Animated, Platform, Pressable, StyleSheet, View } from "react-native";
 
 import { ErrorBoundary } from "../src/components/ErrorBoundary";
 import { FlowHeader } from "../src/components/FlowHeader";
 import { Icon } from "../src/components/Icon";
 import { Screen } from "../src/components/Screen";
-import { Row, Stack } from "../src/components/ui/Layout";
+import { Row } from "../src/components/ui/Layout";
 import { Body, Title } from "../src/components/ui/Typography";
-import { Surface } from "../src/components/ui/Surface";
-import { motion, opacity } from "../src/theme/tokens";
+import { motion, opacity, radii } from "../src/theme/tokens";
 import { useThemeColors } from "../src/theme/ThemeContext";
 import { useT } from "../src/i18n/index";
 import type { TranslationKey } from "../src/i18n/types";
@@ -33,7 +32,7 @@ const FAQ_ITEMS: FaqItem[] = [
   { id: "report", q: "faq.q9.q", a: "faq.q9.a" },
 ];
 
-function FaqRow({ item }: { item: FaqItem }) {
+function FaqRow({ item, showDivider }: { item: FaqItem; showDivider: boolean }) {
   const [open, setOpen] = useState(false);
   const rotation = useRef(new Animated.Value(0)).current;
   const themeColors = useThemeColors();
@@ -58,29 +57,33 @@ function FaqRow({ item }: { item: FaqItem }) {
   });
 
   return (
-    <Pressable
-      onPress={toggle}
-      accessibilityRole="button"
-      accessibilityLabel={t(item.q as TranslationKey)}
-      accessibilityState={{ expanded: open }}
-      style={({ pressed }) => pressed && { opacity: opacity.pressed }}
-    >
-      <Surface tone="default" variant="panel" gap="sm">
+    <View>
+      {showDivider ? <View style={[styles.hairline, { backgroundColor: themeColors.hairline }]} /> : null}
+      <Pressable
+        onPress={toggle}
+        accessibilityRole="button"
+        accessibilityLabel={t(item.q as TranslationKey)}
+        accessibilityState={{ expanded: open }}
+        style={({ pressed }) => [styles.row, pressed && { opacity: opacity.pressed }]}
+      >
         <Row gap="sm" justify="space-between" align="flex-start">
           <Title style={styles.question}>{t(item.q as TranslationKey)}</Title>
           <Animated.View style={{ transform: [{ rotate }] }}>
-            <Icon name="chevron-down" size="md" color={themeColors.textSoft} />
+            <Icon name="chevron-down" size="md" color={themeColors.textMuted} />
           </Animated.View>
         </Row>
         {open ? (
-          <Body color={themeColors.textSoft}>{t(item.a as TranslationKey, { reportTarget })}</Body>
+          <Body color={themeColors.textSoft} style={styles.answer}>
+            {t(item.a as TranslationKey, { reportTarget })}
+          </Body>
         ) : null}
-      </Surface>
-    </Pressable>
+      </Pressable>
+    </View>
   );
 }
 
 function FaqScreenInner() {
+  const themeColors = useThemeColors();
   const t = useT();
   return (
     <Screen
@@ -89,21 +92,19 @@ function FaqScreenInner() {
       title={t("faq.title")}
       description={t("faq.description")}
     >
-      <Stack gap="sm">
-        {FAQ_ITEMS.map((item) => (
-          <FaqRow key={item.id} item={item} />
+      <View
+        style={[
+          styles.sheet,
+          { backgroundColor: themeColors.surfaceRaised, borderColor: themeColors.borderSoft },
+        ]}
+      >
+        {FAQ_ITEMS.map((item, idx) => (
+          <FaqRow key={item.id} item={item} showDivider={idx > 0} />
         ))}
-      </Stack>
+      </View>
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  question: {
-    flex: 1,
-    minWidth: 0,
-  },
-});
 
 export default function FaqScreen() {
   return (
@@ -112,3 +113,27 @@ export default function FaqScreen() {
     </ErrorBoundary>
   );
 }
+
+const styles = StyleSheet.create({
+  sheet: {
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    overflow: "hidden",
+  },
+  hairline: {
+    height: 1,
+    marginLeft: 16,
+  },
+  row: {
+    paddingHorizontal: 16,
+    paddingVertical: 15,
+    gap: 8,
+    minHeight: 54,
+  },
+  question: {
+    flex: 1,
+  },
+  answer: {
+    paddingTop: 2,
+  },
+});

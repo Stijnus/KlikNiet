@@ -13,7 +13,7 @@ import { Surface } from "../src/components/ui/Surface";
 import { Body, Display, Headline, Label, Meta, Title } from "../src/components/ui/Typography";
 import { getQuizQuestions, scoreQuizAnswers, type QuizChannel } from "../src/repositories/quiz";
 import { useConfig } from "../src/state/ConfigContext";
-import { useThemeColors } from "../src/theme/ThemeContext";
+import { useTheme } from "../src/theme/ThemeContext";
 import { iconContainers } from "../src/theme/tokens";
 import { useT } from "../src/i18n/index";
 import type { TranslationKey } from "../src/i18n/types";
@@ -33,7 +33,7 @@ const CHANNEL_LABELS: Record<QuizChannel, TranslationKey> = {
 };
 
 function QuizScreen() {
-  const colors = useThemeColors();
+  const { colors, isDark } = useTheme();
   const config = useConfig();
   const t = useT();
 
@@ -146,7 +146,11 @@ function QuizScreen() {
       <View
         style={[
           styles.quizDarkCard,
-          { backgroundColor: colors.pineDark },
+          {
+            backgroundColor: colors.pineDark,
+            borderWidth: isDark ? 1 : 0,
+            borderColor: colors.borderSoft,
+          },
           Platform.OS === "web"
             ? ({
                 backgroundImage:

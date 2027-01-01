@@ -11,13 +11,13 @@ import { Box, Row, Stack } from "../src/components/ui/Layout";
 import { Surface } from "../src/components/ui/Surface";
 import { Body, Meta, Title } from "../src/components/ui/Typography";
 import { useProfile, useUpdateProfile } from "../src/state/ProfileContext";
-import { useThemeColors } from "../src/theme/ThemeContext";
-import { iconContainers, typography } from "../src/theme/tokens";
+import { useTheme } from "../src/theme/ThemeContext";
+import { iconContainers, radii, spacing, typography } from "../src/theme/tokens";
 import { FAMILY_RULE_KEYS, buildFamilyChecklistShareText } from "../src/utils/family-safety";
 import { useT } from "../src/i18n/index";
 
 function FamilySafetyScreen() {
-  const colors = useThemeColors();
+  const { colors, isDark } = useTheme();
   const profile = useProfile();
   const updateProfile = useUpdateProfile();
   const t = useT();
@@ -73,7 +73,15 @@ function FamilySafetyScreen() {
 
         <Body color={colors.textSoft}>{t("familySafety.codeword.explanation")}</Body>
 
-        <Surface tone="muted" variant="panel" padding="md">
+        <View
+          style={[
+            styles.codewordBox,
+            {
+              backgroundColor: colors.surfaceRaised,
+              borderColor: colors.borderSoft,
+            },
+          ]}
+        >
           <Stack gap={2}>
             <Meta color={colors.textSoft}>{t("familySafety.codeword.label")}</Meta>
             <TextInput
@@ -88,7 +96,7 @@ function FamilySafetyScreen() {
               style={[typography.body, styles.input, { color: colors.text }]}
             />
           </Stack>
-        </Surface>
+        </View>
       </Surface>
 
       <Stack gap="sm">
@@ -96,7 +104,11 @@ function FamilySafetyScreen() {
         <View
           style={[
             styles.rulesSheet,
-            { backgroundColor: colors.pineDark },
+            {
+              backgroundColor: colors.pineDark,
+              borderWidth: isDark ? 1 : 0,
+              borderColor: colors.borderSoft,
+            },
           ]}
         >
           {FAMILY_RULE_KEYS.map((key, index) => (
@@ -142,6 +154,11 @@ function FamilySafetyScreen() {
 }
 
 const styles = StyleSheet.create({
+  codewordBox: {
+    borderRadius: radii.md,
+    borderWidth: 1,
+    padding: spacing.md,
+  },
   input: {
     padding: 0,
     margin: 0,

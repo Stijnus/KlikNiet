@@ -7,6 +7,8 @@ import {
   isAuthorizedSyncRequest,
 } from "../_shared/hardening.ts";
 
+type AlertLocale = "nl" | "fr" | "en" | "de";
+
 type AlertRow = {
   title: string;
   summary: string;
@@ -16,9 +18,14 @@ type AlertRow = {
   source: string;
   source_url: string;
   country: "BE" | "NL" | "LU";
+  locale: AlertLocale;
   created_at: string;
   published: boolean;
 };
+
+function stripInvisibleChars(value: string): string {
+  return value.replace(/[\p{gc=Format}\u{E0100}-\u{E01EF}\uFE00-\uFE0F\u034F\u0591-\u05C7]/gu, "");
+}
 
 function decodeEntities(value: string): string {
   return value
@@ -46,7 +53,7 @@ function decodeEntities(value: string): string {
 }
 
 function cleanText(value: string): string {
-  return decodeEntities(value.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1"))
+  return stripInvisibleChars(decodeEntities(value.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")))
     .replace(/<[^>]*>/g, " ")
     .replace(/\s+/g, " ")
     .replace(/\s*The post\b[\s\S]*?\bappeared first on BEE SECURE\s*\.?\s*$/i, "")
@@ -55,7 +62,7 @@ function cleanText(value: string): string {
 
 function inferRisk(title: string, summary: string): AlertRow["risk"] {
   const text = `${title} ${summary}`.toLowerCase();
-  if (/(phishing|fraude|frauduleu|valse|vals|scam|oplichting|malafide|arnaque|hameçonnage|escroquerie|datalek|fuite de donn)/i.test(text)) {
+  if (/(phishing|fraude|frauduleu|valse|vals|scam|oplichting|oplichter|malafide|arnaque|hameçonnage|escroquerie|datalek|fuite de donn|ransomware|cyberaanval|cyberincident)/i.test(text)) {
     return "high_risk";
   }
   if (/(waarschuwing|verdacht|misbruik|gevaar|let op|alerte|attention|inbreuk|violation|belegging)/i.test(text)) {
@@ -66,10 +73,10 @@ function inferRisk(title: string, summary: string): AlertRow["risk"] {
 
 function inferCategory(title: string, summary: string, source: string): AlertRow["category"] {
   const text = `${title} ${summary} ${source}`.toLowerCase();
-  if (/(datalek|gegevenslek|data breach|fuite de donn|datenleck|inbreuk op persoonsgegevens|gegevensbescherming|\bgba\b|\bapd\b)/i.test(text)) {
+  if (/(datalek|gegevenslek|data breach|fuite de donn|datenleck|inbreuk op persoonsgegevens|gegevensbescherming|cyberincident|rijksregisternummer|\bgba\b|\bapd\b)/i.test(text)) {
     return "data_breach";
   }
-  if (/(pakket|pakje|postnl|bpost|\bdhl\b|\bdpd\b|colis|livraison|paket|levering|douane)/i.test(text)) {
+  if (/(pakket|pakje|postnl|bpost|\bdhl\b|\bdpd\b|colis|livraison|paket|levering|douane|parcel|delivery)/i.test(text)) {
     return "delivery";
   }
   if (/(bank|\bfsma\b|\bafm\b|belegging|crypto|krediet|\bkbc\b|belfius|\bing\b|argenta|fortis|rabobank|\babn\b|bancontact|card stop|tikkie|payconiq|spuerkeess|luxtrust|placement|crédit|investissement)/i.test(text)) {
@@ -79,7 +86,11 @@ function inferCategory(title: string, summary: string, source: string): AlertRow
 }
 
 function isFraudText(title: string, summary: string): boolean {
-  return /(phishing|fraud|oplicht|bankhelpdesk|nepagent|nepbank|smishing|vishing|\bscam|malafide|valse webshops|arnaque|hameçonnage|escroquerie|faux|betrug)/i.test(`${title} ${summary}`);
+  return /(phishing|fraud|oplicht|bankhelpdesk|nepagent|nepbank|smishing|vishing|\bscam|malafide|valse webshop|online aankoop|online shop|temu|cyber|datalek|hack|ransomware|identiteitsdiefstal|babbeltruc|whatsapp-?fraude|arnaque|hameçonnage|escroquerie|faux|fahnd|betrug|cyberattaque|fuite de donn)/i.test(`${title} ${summary}`);
+}
+
+function isGbaRelevant(title: string, summary: string): boolean {
+  return /(datalek|inbreuk|phishing|fraude|fuite|violation|scam|oplicht|waarschuwing|alerte|breach|cyber|hack|kraken|beveiliging|sécurité|rijksregisternummer|persoonsgegevens|données personnelles|sanctie|boete|amende|klacht|plainte|camerabewaking|surveillance)/i.test(`${title} ${summary}`);
 }
 
 function parseDmy(raw: string): string {
@@ -109,7 +120,25 @@ async function fetchText(url: string, accept: string): Promise<string> {
   }
 }
 
-function parseRssItems(xml: string, country: AlertRow["country"], source: string, filterFraud = false): AlertRow[] {
+const SAFEONWEB_DEFAULT_SUMMARY: Record<"nl" | "fr" | "en", string> = {
+  nl: "Officiële cyberveiligheidswaarschuwing van Safeonweb (CCB).",
+  fr: "Alerte cybersécurité officielle publiée par Safeonweb (CCB).",
+  en: "Official cybersecurity alert published by Safeonweb (CCB).",
+};
+
+const FSMA_DEFAULT_SUMMARY: Record<"nl" | "fr" | "en", string> = {
+  nl: "Officiële waarschuwing van de FSMA over verdachte financiële aanbiedingen of platformen.",
+  fr: "Avertissement officiel de la FSMA concernant des offres ou plateformes financières suspectes.",
+  en: "Official warning from the FSMA regarding suspicious financial offers or platforms.",
+};
+
+function parseRssItems(
+  xml: string,
+  country: AlertRow["country"],
+  source: string,
+  locale: AlertLocale,
+  filterFraud = false,
+): AlertRow[] {
   const rows: AlertRow[] = [];
   const blockPattern = /<(item|entry)(?:\s[^>]*)?>([\s\S]*?)<\/\1>/gi;
   for (const match of xml.matchAll(blockPattern)) {
@@ -134,6 +163,7 @@ function parseRssItems(xml: string, country: AlertRow["country"], source: string
       source,
       source_url: sourceUrl,
       country,
+      locale,
       created_at: parseIso(cleanText(dateRaw)),
       published: true,
     });
@@ -142,7 +172,125 @@ function parseRssItems(xml: string, country: AlertRow["country"], source: string
   return rows;
 }
 
-function parseFsma(html: string): AlertRow[] {
+function parseSafeonweb(html: string, locale: "nl" | "fr" | "en"): AlertRow[] {
+  const rows: AlertRow[] = [];
+  const chunks = html.split(/<div\s+class="news-content">/i).slice(1);
+  for (const rawChunk of chunks) {
+    const chunk = rawChunk.split(/<div\s+class="news-(?:overlay|background)">/i)[0] ?? rawChunk;
+    const datetime = chunk.match(/<time\s+datetime="([^"]+)"/i)?.[1] ?? "";
+    const titleRaw = chunk.match(/<div\s+class="news-title">[\s\S]*?<h2[^>]*>([\s\S]*?)<\/h2>/i)?.[1] ?? "";
+    const summaryRaw = chunk.match(/<div\s+class="views-field\s+views-field-field-text">[\s\S]*?<span\s+class="field-content">([\s\S]*?)<\/span>/i)?.[1] ?? "";
+    const href = chunk.match(/<div\s+class="news-link">[\s\S]*?<a\s+href="([^"]+)"/i)?.[1]?.trim() ?? "";
+
+    const title = cleanText(titleRaw);
+    if (!title || !href) continue;
+    const sourceUrl = href.startsWith("http")
+      ? href
+      : `https://safeonweb.be${href.startsWith("/") ? "" : "/"}${href}`;
+    if (!sourceUrl.startsWith("https://")) continue;
+    const summary = cleanText(summaryRaw).slice(0, 500) || SAFEONWEB_DEFAULT_SUMMARY[locale];
+
+    rows.push({
+      title,
+      summary,
+      tag: "Safeonweb",
+      risk: inferRisk(title, summary),
+      category: inferCategory(title, summary, "Safeonweb"),
+      source: "Safeonweb",
+      source_url: sourceUrl,
+      country: "BE",
+      locale,
+      created_at: parseIso(datetime),
+      published: true,
+    });
+    if (rows.length >= 12) break;
+  }
+  return rows;
+}
+
+type WpFalseEmail = {
+  link?: string;
+  date_gmt?: string;
+  date?: string;
+  title?: { rendered?: string };
+  content?: { rendered?: string };
+};
+
+function buildFraudehelpdeskSummary(contentHtml: string): string {
+  const defaultSummary = "Gemelde valse e-mail via de Nederlandse Fraudehelpdesk.";
+  if (!contentHtml) return defaultSummary;
+
+  const textWithBreaks = contentHtml.replace(/<br\s*\/?>|<\/p>/gi, "\n");
+  const lines = cleanText(textWithBreaks.replace(/\n+/g, " | "))
+    .split("|")
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  let sender = "";
+  const bodyLines: string[] = [];
+  for (const line of lines) {
+    const senderMatch = line.match(/^Van\s*:\s*(.+)$/i);
+    if (senderMatch && !sender) {
+      sender = senderMatch[1].replace(/^["“”'‘’]+|["“”'‘’]+$/g, "").trim();
+      continue;
+    }
+    if (/^(Datum|Verzonden|Aan|Onderwerp)\s*:/i.test(line)) {
+      continue;
+    }
+    bodyLines.push(line);
+  }
+
+  const snippet = bodyLines.join(" ").trim();
+  const combined = sender
+    ? snippet
+      ? `Valse e-mail namens ${sender} — ${snippet}`
+      : `Valse e-mail namens ${sender}.`
+    : snippet || defaultSummary;
+
+  return combined.slice(0, 260);
+}
+
+function parseFraudehelpdesk(jsonText: string): AlertRow[] {
+  let items: unknown;
+  try {
+    items = JSON.parse(jsonText);
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(items)) return [];
+
+  const rows: AlertRow[] = [];
+  for (const entry of items) {
+    if (!entry || typeof entry !== "object") continue;
+    const item = entry as WpFalseEmail;
+    const title = cleanText(item.title?.rendered ?? "");
+    const sourceUrl = typeof item.link === "string" ? item.link.trim() : "";
+    if (!title || !sourceUrl.startsWith("https://")) continue;
+
+    const summary = buildFraudehelpdeskSummary(item.content?.rendered ?? "");
+    const rawDate = item.date_gmt
+      ? (/[zZ]|[+-]\d{2}:?\d{2}$/.test(item.date_gmt) ? item.date_gmt : `${item.date_gmt}Z`)
+      : (item.date ?? "");
+
+    rows.push({
+      title,
+      summary,
+      tag: "Valse e-mail",
+      risk: "high_risk",
+      category: inferCategory(title, summary, "Fraudehelpdesk"),
+      source: "Fraudehelpdesk",
+      source_url: sourceUrl,
+      country: "NL",
+      locale: "nl",
+      created_at: parseIso(rawDate),
+      published: true,
+    });
+    if (rows.length >= 12) break;
+  }
+  return rows;
+}
+
+function parseFsma(html: string, locale: "nl" | "fr" | "en"): AlertRow[] {
   const rows: AlertRow[] = [];
   const pattern = /<tr[^>]*>[\s\S]*?views-field-field-ct-date-time[\s\S]*?<div[^>]*>([\s\S]*?)<\/div>[\s\S]*?views-field-title[\s\S]*?<a\s+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>[\s\S]*?<\/tr>/gi;
   for (const m of html.matchAll(pattern)) {
@@ -150,7 +298,7 @@ function parseFsma(html: string): AlertRow[] {
     const href = m[2].trim();
     if (!title || !href) continue;
     const sourceUrl = href.startsWith("http") ? href : `https://www.fsma.be${href.startsWith("/") ? "" : "/"}${href}`;
-    const summary = "Officiële waarschuwing van de FSMA over verdachte financiële aanbiedingen of platformen.";
+    const summary = FSMA_DEFAULT_SUMMARY[locale];
     rows.push({
       title,
       summary,
@@ -160,6 +308,7 @@ function parseFsma(html: string): AlertRow[] {
       source: "FSMA",
       source_url: sourceUrl,
       country: "BE",
+      locale,
       created_at: parseDmy(cleanText(m[1])),
       published: true,
     });
@@ -187,7 +336,11 @@ function parseMonthNumber(rawMonth: string): string | null {
   return MONTH_MAP_3[key3] ?? null;
 }
 
-function parseGba(html: string): AlertRow[] {
+function parseGba(
+  html: string,
+  locale: "nl" | "fr",
+  baseOrigin: string,
+): AlertRow[] {
   const rows: AlertRow[] = [];
   const pattern = /<div class="media">[\s\S]*?<div class="text text-lg">\s*(\d{1,2})\s+([a-zA-Zéûäöü.]+)\s*<br\s*\/?>\s*(\d{4})\s*<\/div>[\s\S]*?<h3 class="media-title[^"]*">\s*<a href="([^"]+)"[^>]*>([\s\S]*?)<\/a>[\s\S]*?<p class="media-description">([\s\S]*?)<\/div>\s*<\/div>/gi;
   for (const m of html.matchAll(pattern)) {
@@ -195,10 +348,10 @@ function parseGba(html: string): AlertRow[] {
     const summary = cleanText(m[6]).slice(0, 300);
     const href = m[4].trim();
     if (!title || !href) continue;
-    if (!/(datalek|inbreuk|phishing|fraude|fuite|violation|scam|oplicht|waarschuwing|alerte|breach|cyber|hack|beveiliging)/i.test(`${title} ${summary}`)) continue;
+    if (!isGbaRelevant(title, summary)) continue;
     const month = parseMonthNumber(m[2]);
     if (!month) continue;
-    const sourceUrl = href.startsWith("http") ? href : `https://www.gegevensbeschermingsautoriteit.be${href.startsWith("/") ? "" : "/"}${href}`;
+    const sourceUrl = href.startsWith("http") ? href : `${baseOrigin}${href.startsWith("/") ? "" : "/"}${href}`;
     rows.push({
       title,
       summary: summary || title,
@@ -208,6 +361,7 @@ function parseGba(html: string): AlertRow[] {
       source: "GBA",
       source_url: sourceUrl,
       country: "BE",
+      locale,
       created_at: parseIso(`${m[3]}-${month}-${m[1].padStart(2, "0")}T00:00:00.000Z`),
       published: true,
     });
@@ -233,6 +387,7 @@ function parseGovcert(html: string): AlertRow[] {
       source: "GOVCERT.LU",
       source_url: sourceUrl,
       country: "LU",
+      locale: "en",
       created_at: parseIso(`${date}T00:00:00.000Z`),
       published: true,
     });
@@ -276,13 +431,25 @@ Deno.serve(async (req) => {
   }
 
   const jobs = await Promise.allSettled([
-    fetchText("https://www.fsma.be/nl/warnings", "text/html").then(parseFsma),
-    fetchText("https://news.economie.fgov.be/nl/press_releases.atom", "application/atom+xml").then((xml) => parseRssItems(xml, "BE", "FOD Economie", true)),
-    fetchText("https://www.gegevensbeschermingsautoriteit.be/burger/nieuws", "text/html").then(parseGba),
-    fetchText("https://www.afm.nl/nl-nl/rss-feed/waarschuwingen-afm", "application/rss+xml").then((xml) => parseRssItems(xml, "NL", "AFM", false)),
-    fetchText("https://rss.politie.nl/rss/algemeen/nb/alle-nieuwsberichten.xml", "application/rss+xml").then((xml) => parseRssItems(xml, "NL", "Politie", true)),
+    // BE
+    fetchText("https://safeonweb.be/nl/actueel", "text/html").then((html) => parseSafeonweb(html, "nl")),
+    fetchText("https://safeonweb.be/fr/actualites", "text/html").then((html) => parseSafeonweb(html, "fr")),
+    fetchText("https://safeonweb.be/en/news", "text/html").then((html) => parseSafeonweb(html, "en")),
+    fetchText("https://www.fsma.be/nl/warnings", "text/html").then((html) => parseFsma(html, "nl")),
+    fetchText("https://www.fsma.be/fr/warnings", "text/html").then((html) => parseFsma(html, "fr")),
+    fetchText("https://www.fsma.be/en/warnings", "text/html").then((html) => parseFsma(html, "en")),
+    fetchText("https://news.economie.fgov.be/nl/press_releases.atom", "application/atom+xml").then((xml) => parseRssItems(xml, "BE", "FOD Economie", "nl", true)),
+    fetchText("https://news.economie.fgov.be/fr/press_releases.atom", "application/atom+xml").then((xml) => parseRssItems(xml, "BE", "FOD Economie", "fr", true)),
+    fetchText("https://www.gegevensbeschermingsautoriteit.be/burger/nieuws", "text/html").then((html) => parseGba(html, "nl", "https://www.gegevensbeschermingsautoriteit.be")),
+    fetchText("https://www.autoriteprotectiondonnees.be/citoyen/actualites", "text/html").then((html) => parseGba(html, "fr", "https://www.autoriteprotectiondonnees.be")),
+    // NL
+    fetchText("https://www.fraudehelpdesk.nl/wp-json/wp/v2/false_email?per_page=12", "application/json").then(parseFraudehelpdesk),
+    fetchText("https://www.afm.nl/nl-nl/rss-feed/waarschuwingen-afm", "application/rss+xml").then((xml) => parseRssItems(xml, "NL", "AFM", "nl", false)),
+    fetchText("https://rss.politie.nl/rss/algemeen/nb/alle-nieuwsberichten.xml", "application/rss+xml").then((xml) => parseRssItems(xml, "NL", "Politie", "nl", true)),
+    // LU
     fetchText("https://govcert.lu/announcements/", "text/html").then(parseGovcert),
-    fetchText("https://www.bee-secure.lu/fr/tag/arnaque/feed/", "application/rss+xml").then((xml) => parseRssItems(xml, "LU", "BEE SECURE", false)),
+    fetchText("https://www.bee-secure.lu/fr/tag/arnaque/feed/", "application/rss+xml").then((xml) => parseRssItems(xml, "LU", "BEE SECURE", "fr", false)),
+    fetchText("https://www.bee-secure.lu/de/tag/betrug/feed/", "application/rss+xml").then((xml) => parseRssItems(xml, "LU", "BEE SECURE", "de", false)),
   ]);
 
   const collected = jobs.flatMap((j) => (j.status === "fulfilled" ? j.value : []));
@@ -314,7 +481,12 @@ Deno.serve(async (req) => {
   }
 
   const counts = { BE: 0, NL: 0, LU: 0 };
-  for (const row of deduped) counts[row.country]++;
-  log("info", "sync-alerts complete", { requestId, total: deduped.length, counts });
-  return jsonResponse({ ok: true, synced: deduped.length, counts }, 200);
+  const bySource: Record<string, number> = {};
+  for (const row of deduped) {
+    counts[row.country]++;
+    const key = `${row.country}:${row.source}:${row.locale}`;
+    bySource[key] = (bySource[key] ?? 0) + 1;
+  }
+  log("info", "sync-alerts complete", { requestId, total: deduped.length, counts, bySource });
+  return jsonResponse({ ok: true, synced: deduped.length, counts, bySource }, 200);
 });

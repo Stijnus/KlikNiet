@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Animated, StyleSheet, View } from "react-native";
+import { Animated, Platform, StyleSheet, View } from "react-native";
 import type { DimensionValue } from "react-native";
 
 import { motion, radii, spacing } from "../theme/tokens";
@@ -20,8 +20,8 @@ function SkeletonBar({ width, height = BAR_HEIGHTS.body }: { width: DimensionVal
   useEffect(() => {
     const animation = Animated.loop(
       Animated.sequence([
-        Animated.timing(opacity, { toValue: 1, duration: motion.slow + 380, useNativeDriver: true }),
-        Animated.timing(opacity, { toValue: 0.4, duration: motion.slow + 380, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 1, duration: motion.slow + 380, useNativeDriver: Platform.OS !== "web" }),
+        Animated.timing(opacity, { toValue: 0.4, duration: motion.slow + 380, useNativeDriver: Platform.OS !== "web" }),
       ])
     );
     animation.start();
@@ -48,13 +48,13 @@ export function ValidatingSkeleton() {
       accessibilityState={{ busy: true }}
       style={styles.container}
     >
-      <View style={[styles.card, { backgroundColor: colors.surfaceRaised }]}>
+      <View style={[styles.card, { backgroundColor: colors.surfaceRaised, borderColor: colors.borderSoft }]}>
         <SkeletonBar width="40%" height={BAR_HEIGHTS.meta} />
         <SkeletonBar width="80%" height={BAR_HEIGHTS.title} />
         <SkeletonBar width="90%" height={BAR_HEIGHTS.body} />
         <SkeletonBar width="65%" height={BAR_HEIGHTS.body} />
       </View>
-      <View style={[styles.card, { backgroundColor: colors.surfaceRaised }]}>
+      <View style={[styles.card, { backgroundColor: colors.surfaceRaised, borderColor: colors.borderSoft }]}>
         <SkeletonBar width="50%" height={BAR_HEIGHTS.body} />
         <SkeletonBar width="95%" height={BAR_HEIGHTS.bodyDense} />
         <SkeletonBar width="85%" height={BAR_HEIGHTS.bodyDense} />
@@ -70,6 +70,7 @@ const styles = StyleSheet.create({
   },
   card: {
     borderRadius: radii.lg,
+    borderWidth: 1,
     padding: spacing.md,
     gap: spacing.sm,
   },

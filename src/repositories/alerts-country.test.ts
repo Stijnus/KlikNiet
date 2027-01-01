@@ -200,7 +200,7 @@ test("remote alert repository uses the injected fallback when Supabase returns a
 
 test("remote alert repository ignores stale empty cache when Supabase errors", async () => {
   const storage = new MemoryStorage();
-  await storage.setItem("@klikniet/cache/alerts/LU", JSON.stringify([]));
+  await storage.setItem("@klikniet/cache/alerts/LU/nl", JSON.stringify([]));
   const repo = new RemoteAlertRepository(new ErrorSupabaseClient() as any, new LocalAlertRepository(), storage);
 
   const alerts = await repo.getAlerts("LU");
@@ -269,7 +269,7 @@ test("remote alert repository prefers live fallback over stale cached alerts whe
 test("remote alert repository keeps cached alerts when Supabase and live fallback both fail", async () => {
   const storage = new MemoryStorage();
   await storage.setItem(
-    "@klikniet/cache/alerts/LU",
+    "@klikniet/cache/alerts/LU/nl",
     JSON.stringify([
       {
         id: "cached-lu",
@@ -288,6 +288,43 @@ test("remote alert repository keeps cached alerts when Supabase and live fallbac
   const alerts = await repo.getAlerts("LU");
 
   assert.equal(alerts[0].id, "cached-lu");
+});
+
+test("remote alert repository filters DB rows by locale and caches per locale", async () => {
+  const storage = new MemoryStorage();
+  const makeClient = (rows: Record<string, unknown>[]) => ({
+    from: () => ({
+      select() { return this; },
+      eq() { return this; },
+      order() { return this; },
+      async limit() { return { data: rows, error: null }; },
+    }),
+  });
+
+  const beRepo = new RemoteAlertRepository(
+    makeClient([
+      { id: "be-nl", title: "NL alert", summary: "s", tag: "FSMA", risk: "high_risk", source: "FSMA", created_at: "2026-12-20T00:00:00Z", source_url: null, locale: "nl" },
+      { id: "be-fr", title: "FR alert", summary: "s", tag: "FSMA", risk: "high_risk", source: "FSMA", created_at: "2026-12-20T00:00:00Z", source_url: null, locale: "fr" },
+    ]) as any,
+    new EmptyRepository(),
+    storage,
+  );
+  const beFr = await beRepo.getAlerts("BE", "fr");
+  assert.deepEqual(beFr.map((a) => a.id), ["be-fr"]);
+  assert.ok(await storage.getItem("@klikniet/cache/alerts/BE/fr"));
+  assert.equal(await storage.getItem("@klikniet/cache/alerts/BE/nl"), null);
+
+  const luRepo = new RemoteAlertRepository(
+    makeClient([
+      { id: "lu-fr", title: "FR", summary: "s", tag: "BEE SECURE", risk: "high_risk", source: "BEE SECURE", created_at: "2026-12-20T00:00:00Z", source_url: null, locale: "fr" },
+      { id: "lu-de", title: "DE", summary: "s", tag: "BEE SECURE", risk: "high_risk", source: "BEE SECURE", created_at: "2026-12-20T00:00:00Z", source_url: null, locale: "de" },
+      { id: "lu-en", title: "EN", summary: "s", tag: "GOVCERT.LU", risk: "high_risk", source: "GOVCERT.LU", created_at: "2026-12-20T00:00:00Z", source_url: null, locale: "en" },
+    ]) as any,
+    new EmptyRepository(),
+    storage,
+  );
+  const luDe = await luRepo.getAlerts("LU", "de");
+  assert.deepEqual(luDe.map((a) => a.id).sort(), ["lu-de", "lu-en"]);
 });
 
 test("database articles never prevent live feed refresh", async () => {

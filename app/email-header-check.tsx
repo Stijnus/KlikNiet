@@ -45,6 +45,7 @@ function EmailHeaderCheckScreen() {
   );
   const [inboxToken, setInboxToken] = useState<string | null>(null);
   const [checkingInbox, setCheckingInbox] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const isValidating = emailHeaderFlow.status === "validating";
   const canAnalyze = !!emailHeaderFlow.input.raw.trim() && !isValidating;
@@ -80,7 +81,8 @@ function EmailHeaderCheckScreen() {
   async function handleCopyForwardAddress() {
     if (!forwardAddress) return;
     await Clipboard.setStringAsync(forwardAddress);
-    Alert.alert(t("emailForward.copiedTitle"), forwardAddress);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2500);
   }
 
   async function handleOpenMailApp() {
@@ -147,12 +149,10 @@ function EmailHeaderCheckScreen() {
             </Stack>
           </Row>
 
-          <View style={[styles.addressBox, { backgroundColor: themeColors.surfaceQuiet }]}>
+          <View style={[styles.addressBox, { backgroundColor: themeColors.surfaceQuiet, borderColor: themeColors.borderSoft }]}>
             <Text
               selectable
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.75}
+              numberOfLines={2}
               style={[styles.addressText, { color: themeColors.text }]}
             >
               {forwardAddress ?? "…"}
@@ -163,12 +163,20 @@ function EmailHeaderCheckScreen() {
             <Button
               variant="secondary"
               size="sm"
-              icon="copy-outline"
+              icon={copied ? "checkmark-outline" : "copy-outline"}
               disabled={!forwardAddress}
               onPress={() => { void handleCopyForwardAddress(); }}
             >
-              {t("emailForward.btn.copy")}
+              {copied ? t("emailForward.copiedTitle") : t("emailForward.btn.copy")}
             </Button>
+            {copied ? (
+              <View style={[styles.copiedBanner, { backgroundColor: themeColors.successSoft }]}>
+                <Icon name="checkmark-circle-outline" size="sm" color={themeColors.success} />
+                <Text style={[styles.copiedText, { color: themeColors.success }]}>
+                  {t("emailForward.copiedTitle")}
+                </Text>
+              </View>
+            ) : null}
             <Button
               variant="ghost"
               size="sm"
@@ -246,7 +254,7 @@ function EmailHeaderCheckScreen() {
 
       <Surface tone="muted" variant="panel" gap="md">
         <Row gap="sm" align="center">
-          <Box background={themeColors.surfaceQuiet} radius="pill" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
+          <Box background={themeColors.surfaceRaised} radius="pill" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
             <Icon name="eye-outline" size="md" color={themeColors.jade} />
           </Box>
           <Title>{t("emailHeaderCheck.eyePanel.title")}</Title>
@@ -259,7 +267,7 @@ function EmailHeaderCheckScreen() {
             t("emailHeaderCheck.eyePanel.item4"),
           ].map((item) => (
             <Row key={item} gap="sm" align="center">
-              <Box background={themeColors.surfaceQuiet} radius="pill" width={iconContainers.sm} height={iconContainers.sm} align="center" justify="center">
+              <Box background={themeColors.surfaceRaised} radius="pill" width={iconContainers.sm} height={iconContainers.sm} align="center" justify="center">
                 <Icon name="checkmark" size="xs" color={themeColors.jade} />
               </Box>
               <Body color={themeColors.textSoft} style={{ flex: 1 }}>{item}</Body>
@@ -274,13 +282,30 @@ function EmailHeaderCheckScreen() {
 const styles = StyleSheet.create({
   addressBox: {
     borderRadius: radii.md,
-    paddingHorizontal: spacing.md,
+    borderWidth: 1,
+    paddingHorizontal: spacing.sm + 2,
     paddingVertical: spacing.sm + 2,
+    alignItems: "center",
   },
   addressText: {
     fontFamily: "Inter_600SemiBold",
+    fontSize: 11.5,
+    lineHeight: 17,
+    textAlign: "center",
+  },
+  copiedBanner: {
+    borderRadius: radii.pill,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing.xs,
+  },
+  copiedText: {
+    fontFamily: "Inter_600SemiBold",
     fontSize: 12.5,
-    lineHeight: 18,
+    lineHeight: 17,
   },
 });
 

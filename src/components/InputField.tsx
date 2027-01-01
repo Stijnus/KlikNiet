@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 
-import { iconSizes, radii, spacing, typography } from "../theme/tokens";
+import { radii, spacing, typography } from "../theme/tokens";
 import { useThemeColors } from "../theme/ThemeContext";
 import { Icon } from "./Icon";
 
@@ -72,7 +72,7 @@ export function InputField({
         </View>
       ) : helperText ? (
         <View style={styles.feedback}>
-          <Text style={[styles.feedbackText, { color: colors.textSoft, marginLeft: iconSizes.sm + spacing.xxs }]}>
+          <Text style={[styles.feedbackText, { color: colors.textSoft }]}>
             {helperText}
           </Text>
         </View>

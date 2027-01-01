@@ -10,14 +10,14 @@ import { EmptyState } from "../../src/components/EmptyState";
 import { FilterStrip } from "../../src/components/FilterStrip";
 import { Screen } from "../../src/components/Screen";
 import { TopBar } from "../../src/components/TopBar";
-import { alertRepo } from "../../src/repositories/alerts";
+import { alertRepo, subscribeToAlerts } from "../../src/repositories/alerts";
 import { markAlertsSeen } from "../../src/repositories/alert-read-state";
 import { useConfig } from "../../src/state/ConfigContext";
 import { Stack } from "../../src/components/ui/Layout";
 import { Body } from "../../src/components/ui/Typography";
 import { Surface } from "../../src/components/ui/Surface";
 import { useThemeColors } from "../../src/theme/ThemeContext";
-import { useT } from "../../src/i18n/index";
+import { useLocale, useT } from "../../src/i18n/index";
 import { getCountryProfile } from "../../src/domain/country";
 import type { AlertItem } from "../../src/domain/scan";
 
@@ -47,12 +47,14 @@ function latestTimestamp(items: AlertItem[]): string | undefined {
 
 export default function AlertsScreen() {
   const config = useConfig();
-  const selectedCountry = useRef(config.country);
-  selectedCountry.current = config.country;
+  const locale = useLocale();
+  const currentFeedKey = `${config.country}:${locale}`;
+  const selectedFeedKey = useRef(currentFeedKey);
+  selectedFeedKey.current = currentFeedKey;
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [status, setStatus] = useState<FeedStatus>("loading");
   const [refreshing, setRefreshing] = useState(false);
-  const [feedCountry, setFeedCountry] = useState(config.country);
+  const [feedKey, setFeedKey] = useState(currentFeedKey);
   const [filter, setFilter] = useState<AlertFilter>("all");
   const colors = useThemeColors();
   const t = useT();
@@ -60,45 +62,59 @@ export default function AlertsScreen() {
 
   const loadAlerts = useCallback(async () => {
     try {
-      const items = await alertRepo.getAlerts(config.country);
-      if (selectedCountry.current !== config.country) return;
+      const items = await alertRepo.getAlerts(config.country, locale);
+      if (selectedFeedKey.current !== currentFeedKey) return;
       setAlerts(items);
-      setFeedCountry(config.country);
+      setFeedKey(currentFeedKey);
       setStatus("ready");
       if (items.some((item) => !item.evergreen)) {
         void markAlertsSeen(config.country, latestTimestamp(items));
       }
     } catch {
-      if (selectedCountry.current !== config.country) return;
+      if (selectedFeedKey.current !== currentFeedKey) return;
       setAlerts([]);
-      setFeedCountry(config.country);
+      setFeedKey(currentFeedKey);
       setStatus("error");
     }
-  }, [config.country]);
+  }, [config.country, locale, currentFeedKey]);
 
   useFocusEffect(useCallback(() => {
     let active = true;
     const refresh = async () => {
       try {
-        const items = await alertRepo.getAlerts(config.country);
-        if (active) {
+        const items = await alertRepo.getAlerts(config.country, locale);
+        if (active && selectedFeedKey.current === currentFeedKey) {
           setAlerts(items);
-          setFeedCountry(config.country);
+          setFeedKey(currentFeedKey);
           setStatus("ready");
           if (items.some((item) => !item.evergreen)) {
             void markAlertsSeen(config.country, latestTimestamp(items));
           }
         }
       } catch {
-        if (active) { setFeedCountry(config.country); setStatus("error"); }
+        if (active && selectedFeedKey.current === currentFeedKey) {
+          setFeedKey(currentFeedKey);
+          setStatus("error");
+        }
       }
     };
     void refresh();
+    const unsubscribe = subscribeToAlerts(config.country, () => {
+      void refresh();
+    });
+    const interval = setInterval(() => {
+      void refresh();
+    }, 5 * 60_000);
     const subscription = AppState.addEventListener("change", (state) => {
       if (state === "active") void refresh();
     });
-    return () => { active = false; subscription.remove(); };
-  }, [config.country]));
+    return () => {
+      active = false;
+      unsubscribe();
+      clearInterval(interval);
+      subscription.remove();
+    };
+  }, [config.country, locale, currentFeedKey]));
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -115,7 +131,7 @@ export default function AlertsScreen() {
       : alerts.filter((alert) => (alert.category ?? "phishing") === filter);
 
   let body: React.ReactNode;
-  if (status === "loading" || feedCountry !== config.country) {
+  if (status === "loading" || feedKey !== currentFeedKey) {
     body = (
       <EmptyState
         icon="sync-outline"

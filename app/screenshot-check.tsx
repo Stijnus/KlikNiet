@@ -217,7 +217,7 @@ function ScreenshotCheckScreen() {
 
       <Surface tone="muted" variant="panel" gap="md">
         <Row gap="sm" align="center">
-          <Box background={themeColors.surfaceQuiet} radius="pill" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
+          <Box background={themeColors.surfaceRaised} radius="pill" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
             <Icon name="checkmark-done-circle-outline" size="md" color={themeColors.jade} />
           </Box>
           <Title>{t("screenshotCheck.checklistTitle")}</Title>
@@ -235,8 +235,10 @@ function ScreenshotCheckScreen() {
                 accessibilityState={{ checked: active }}
                 style={({ pressed }) => [
                   styles.signalCard,
-                  { backgroundColor: themeColors.surfaceRaised },
-                  active && { backgroundColor: themeColors.brandTint },
+                  {
+                    backgroundColor: active ? themeColors.primaryContainer : themeColors.surfaceRaised,
+                    borderColor: active ? themeColors.primary : themeColors.borderSoft,
+                  },
                   pressed && { opacity: opacity.pressed },
                 ]}
               >
@@ -244,7 +246,7 @@ function ScreenshotCheckScreen() {
                   <Icon
                     name={active ? "checkmark-circle" : "ellipse-outline"}
                     size="lg"
-                    color={active ? themeColors.primary : themeColors.outline}
+                    color={active ? themeColors.jade : themeColors.outline}
                   />
                   <Stack flex={1} gap={2}>
                     <Body weight="600">{signal.label}</Body>
@@ -286,6 +288,7 @@ const styles = StyleSheet.create({
   },
   signalCard: {
     borderRadius: radii.md,
+    borderWidth: 1,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
   },

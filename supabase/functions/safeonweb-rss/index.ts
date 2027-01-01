@@ -1,6 +1,9 @@
 import { createRequestId, log, errorResponse, checkClientRateLimit } from "../_shared/hardening.ts";
 
 const FEED_URLS: Record<string, string> = {
+  "safeonweb-nl": "https://safeonweb.be/nl/actueel",
+  "safeonweb-fr": "https://safeonweb.be/fr/actualites",
+  "safeonweb-en": "https://safeonweb.be/en/news",
   economie: "https://news.economie.fgov.be/nl/press_releases.atom",
   "economie-fr": "https://news.economie.fgov.be/fr/press_releases.atom",
   "fsma-nl": "https://www.fsma.be/nl/warnings",
@@ -8,6 +11,7 @@ const FEED_URLS: Record<string, string> = {
   "fsma-en": "https://www.fsma.be/en/warnings",
   "gba-nl": "https://www.gegevensbeschermingsautoriteit.be/burger/nieuws",
   "gba-fr": "https://www.autoriteprotectiondonnees.be/citoyen/actualites",
+  fraudehelpdesk: "https://www.fraudehelpdesk.nl/wp-json/wp/v2/false_email?per_page=12",
   afm: "https://www.afm.nl/nl-nl/rss-feed/waarschuwingen-afm",
   politie: "https://rss.politie.nl/rss/algemeen/nb/alle-nieuwsberichten.xml",
   "bee-secure": "https://www.bee-secure.lu/fr/tag/arnaque/feed/",
@@ -16,6 +20,9 @@ const FEED_URLS: Record<string, string> = {
 };
 
 const HTML_MARKERS: Record<string, string[]> = {
+  "safeonweb-nl": ["news-content", "news-title"],
+  "safeonweb-fr": ["news-content", "news-title"],
+  "safeonweb-en": ["news-content", "news-title"],
   govcert: ["teaser__headline", "announcements"],
   "fsma-nl": ["views-field-title", "fsma"],
   "fsma-fr": ["views-field-title", "fsma"],
@@ -23,6 +30,8 @@ const HTML_MARKERS: Record<string, string[]> = {
   "gba-nl": ["media-title"],
   "gba-fr": ["media-title"],
 };
+
+const JSON_SOURCES = new Set(["fraudehelpdesk"]);
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -54,6 +63,7 @@ Deno.serve(async (req) => {
   }
 
   const isHtmlSource = Object.hasOwn(HTML_MARKERS, source);
+  const isJsonSource = JSON_SOURCES.has(source);
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 8000);
 
@@ -62,9 +72,11 @@ Deno.serve(async (req) => {
     const upstream = await fetch(FEED_URLS[source], {
       signal: controller.signal,
       headers: {
-        Accept: isHtmlSource
-          ? "text/html"
-          : "application/rss+xml, application/atom+xml, application/xml, text/xml",
+        Accept: isJsonSource
+          ? "application/json"
+          : isHtmlSource
+            ? "text/html"
+            : "application/rss+xml, application/atom+xml, application/xml, text/xml",
         "User-Agent": "KlikNiet/1.0 RSS proxy",
       },
     });
@@ -75,6 +87,27 @@ Deno.serve(async (req) => {
     }
 
     const body = await upstream.text();
+    if (isJsonSource) {
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(body);
+      } catch {
+        parsed = null;
+      }
+      if (!Array.isArray(parsed)) {
+        log("warn", "safeonweb-rss invalid upstream json", { requestId, source });
+        return errorResponse("upstream_invalid_feed", 502);
+      }
+      log("info", "safeonweb-rss success", { requestId, source, bodyLength: body.length });
+      return new Response(body, {
+        headers: {
+          ...CORS_HEADERS,
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "public, max-age=300",
+        },
+      });
+    }
+
     if (isHtmlSource) {
       const markers = HTML_MARKERS[source];
       const looksValidHtml =

@@ -3,6 +3,7 @@ import { FlatList, Pressable, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 
 import { ErrorBoundary } from "../src/components/ErrorBoundary";
+import { EditorialHeading } from "../src/components/EditorialHeading";
 import { FlowHeader } from "../src/components/FlowHeader";
 import { Icon } from "../src/components/Icon";
 import { RiskBadge } from "../src/components/RiskBadge";
@@ -13,7 +14,7 @@ import { useAppState } from "../src/state/app-state";
 import { useThemeColors } from "../src/theme/ThemeContext";
 import { layout, spacing, iconContainers, opacity } from "../src/theme/tokens";
 import { Box, Row, Stack } from "../src/components/ui/Layout";
-import { Body, Headline, Label, Meta } from "../src/components/ui/Typography";
+import { Body, Label, Meta } from "../src/components/ui/Typography";
 import { Surface } from "../src/components/ui/Surface";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { formatTimeAgo } from "../src/utils/time";
@@ -122,7 +123,7 @@ function HistoryScreen() {
         contentContainerStyle={styles.content}
         ListHeaderComponent={
           <Stack gap="xs" style={styles.titleBlock}>
-            <Headline>{t("history.headline")}</Headline>
+            <EditorialHeading>{t("history.headline")}</EditorialHeading>
             <Body color={themeColors.textSoft}>
               {loaded && history.length === 0
                 ? t("history.empty.body")
@@ -136,7 +137,7 @@ function HistoryScreen() {
               icon="search-outline"
               title={t("history.empty.title")}
               body={t("history.empty.bodyLong")}
-              tone="quiet"
+              tone="default"
               action={
                 <Button variant="secondary" size="sm" onPress={() => router.replace("/")}>
                   {t("history.goHome")}
@@ -166,8 +167,8 @@ function HistoryScreen() {
               <Surface tone="default" variant="panel" gap="sm" style={styles.card}>
                 <Row gap="sm" justify="space-between" align="flex-start" style={styles.cardHeader}>
                   <Row gap="sm" align="center" style={styles.historyMeta}>
-                    <Box background={themeColors.surfaceContainerHigh} radius="xs" width={iconContainers.sm} height={iconContainers.sm} align="center" justify="center">
-                      <Icon name={KIND_ICONS[item.kind] as any} size="sm" color={themeColors.primary} />
+                    <Box background={themeColors.surfaceQuiet} radius="pill" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
+                      <Icon name={KIND_ICONS[item.kind] as any} size="md" color={themeColors.jade} />
                     </Box>
                     <Stack gap={2}>
                       <Label color={themeColors.textSoft}>{t(KIND_LABELS[item.kind])}</Label>

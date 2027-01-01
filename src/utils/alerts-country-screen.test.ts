@@ -25,6 +25,8 @@ function createHarness() {
   const exports = {} as { default: () => Element };
   runInNewContext(source, {
     exports,
+    setInterval: () => 1,
+    clearInterval: () => {},
     require(name: string) {
       if (name === "react") return {
         useCallback: (callback: unknown) => callback,
@@ -38,11 +40,11 @@ function createHarness() {
       if (name === "react/jsx-runtime") return { jsx: (type: string, props: unknown) => ({ type, props }), jsxs: (type: string, props: unknown) => ({ type, props }) };
       if (name === "expo-router") return { useFocusEffect: (effect: typeof focus) => { focus = effect; } };
       if (name === "react-native") return { ScrollView: "ScrollView", RefreshControl: "RefreshControl", AppState: { addEventListener: () => ({ remove() {} }) } };
-      if (name === "../../src/repositories/alerts") return { alertRepo: { getAlerts: (country: CountryCode) => new Promise<AlertItem[]>((resolve, reject) => { requests.push({ country, resolve, reject: () => reject(new Error("Unavailable")) }); }) } };
+      if (name === "../../src/repositories/alerts") return { subscribeToAlerts: () => () => {}, alertRepo: { getAlerts: (country: CountryCode) => new Promise<AlertItem[]>((resolve, reject) => { requests.push({ country, resolve, reject: () => reject(new Error("Unavailable")) }); }) } };
       if (name === "../../src/repositories/alert-read-state") return { markAlertsSeen: async () => {} };
       if (name === "../../src/state/ConfigContext") return { useConfig: () => config };
       if (name === "../../src/theme/ThemeContext") return { useThemeColors: () => ({}) };
-      if (name === "../../src/i18n/index") return { useT: () => (key: string) => key };
+      if (name === "../../src/i18n/index") return { useLocale: () => "nl", useT: () => (key: string) => key };
       if (name === "../../src/domain/country") return { getCountryProfile: (country: string) => ({ labelKey: country }) };
       return new Proxy({}, { get: (_target, key) => key });
     },

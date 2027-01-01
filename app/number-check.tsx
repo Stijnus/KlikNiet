@@ -98,7 +98,7 @@ function NumberCheckScreen() {
 
       <Surface tone="muted" variant="panel" gap="md">
         <Row gap="sm" align="center">
-          <IconBadge icon="eye-outline" size="md" />
+          <IconBadge icon="eye-outline" size="md" onMuted />
           <Title>{t("numberCheck.eyePanel.title")}</Title>
         </Row>
         <Stack gap="sm">

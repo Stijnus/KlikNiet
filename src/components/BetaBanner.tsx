@@ -29,7 +29,7 @@ export function BetaBanner({ onPress }: BetaBannerProps) {
       accessibilityLabel={t("betaBanner.a11y")}
       style={({ pressed }) => [
         styles.banner,
-        { backgroundColor: colors.pineDark },
+        { backgroundColor: colors.pineDark, borderWidth: 1, borderColor: colors.borderSoft },
         pressed && { opacity: opacity.pressed },
       ]}
     >

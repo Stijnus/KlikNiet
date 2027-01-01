@@ -8,17 +8,22 @@ import {
   BeeSecureAlertRepository,
   CountryAlertRepository,
   EconomieAlertRepository,
+  FraudehelpdeskAlertRepository,
   FsmaAlertRepository,
   GbaAlertRepository,
   GovcertLuAlertRepository,
   MergedAlertRepository,
   PolitieAlertRepository,
+  SafeonwebAlertRepository,
   createLiveAlertRepository,
   inferCategory,
   parseAlertRss,
+  parseFraudehelpdeskJson,
   parseFsmaWarningsHtml,
   parseGbaNewsHtml,
+  parseSafeonwebHtml,
 } from "./safeonweb-rss";
+import { t } from "../i18n/index";
 
 const rss = (items: string) => `<rss version="2.0"><channel>${items}</channel></rss>`;
 const item = (title: string, date = "Wed, 21 Oct 2026 10:00:00 GMT") =>
@@ -148,6 +153,117 @@ test("maintenance HTML and failed feeds are rejected without inventing dates", a
   await assert.rejects(new PolitieAlertRepository(async () => new Response(html, { status: 503 })).getAlerts(), /Politie.*503/);
 });
 
+test("Safeonweb HTML parser handles NL summary, FR empty summary fallback, delivery and data_breach categories", () => {
+  const html = `
+    <div class="views-row"><div class="views-field-nothing"><span class="field-content">
+      <div class="news-content">
+        <div class="news-date"><span class="day"><time datetime="2026-12-29T21:02:08+01:00" class="datetime">29</time></span></div>
+        <div class="news-title"><h2>Verwacht je een pakje? Pas op voor valse leveringsberichten!</h2></div>
+        <div class="news-text"><div class="views-field views-field-field-text"><span class="field-content"><p>Kreeg je een sms over een pakket?</p></span></div></div>
+        <div class="news-link"><a href="/nl/actueel/valse-leveringsberichten">Lees meer</a></div>
+        <div class="news-overlay"></div>
+      </div>
+      <div class="news-background">/bg.jpg</div>
+    </span></div></div>
+    <div class="views-row"><div class="views-field-nothing"><span class="field-content">
+      <div class="news-content">
+        <div class="news-date"><span class="day"><time datetime="2026-12-24T09:50:31+01:00" class="datetime">24</time></span></div>
+        <div class="news-title"><h2>Vos données apparaissent dans une fuite de données</h2></div>
+        <div class="news-text"></div>
+        <div class="news-link"><a href="/fr/actualite/fuite-donnees">Lire plus</a></div>
+        <div class="news-overlay"></div>
+      </div>
+      <div class="news-background">/bg2.jpg</div>
+    </span></div></div>
+  `;
+  const items = parseSafeonwebHtml(html);
+  assert.equal(items.length, 2);
+  assert.equal(items[0].source, "Safeonweb");
+  assert.equal(items[0].country, "BE");
+  assert.equal(items[0].category, "delivery");
+  assert.equal(items[0].summary, "Kreeg je een sms over een pakket?");
+  assert.equal(items[0].sourceUrl, "https://safeonweb.be/nl/actueel/valse-leveringsberichten");
+  assert.equal(items[0].createdAt, "2026-12-29T20:02:08.000Z");
+  assert.equal(items[1].category, "data_breach");
+  assert.equal(items[1].summary, t("alerts.safeonweb.summary"));
+  assert.equal(items[1].sourceUrl, "https://safeonweb.be/fr/actualite/fuite-donnees");
+});
+
+test("Fraudehelpdesk JSON parser strips invisible Unicode chars, extracts sender, parses UTC dates, and classifies delivery", () => {
+  const payload = JSON.stringify([
+    {
+      date_gmt: "2026-12-31T14:54:02",
+      link: "https://www.fraudehelpdesk.nl/valse-email/update-payment/",
+      title: { rendered: "Up\u{E0139}d\u{E0139}a\u{E0139}t\u{E0139}e\u200B payment details" },
+      content: { rendered: "<p>Van: &#8220;N\u{E0139}etflix&#8221;<br />Datum: 31 december 2026<br />Aan: *****<br />Onderwerp: Update</p><p>Uw betaling is mislukt.</p>" },
+    },
+    {
+      date_gmt: "2026-12-31T14:50:43",
+      link: "https://www.fraudehelpdesk.nl/valse-email/pakketstatus-actie-vereist-3/",
+      title: { rendered: "Pakketstatus: Actie vereist" },
+      content: { rendered: "<p>Van: DHL<br />Onderwerp: Pakketstatus</p><p>Uw pakket van DHL is vastgehouden.</p>" },
+    },
+  ]);
+  const items = parseFraudehelpdeskJson(payload);
+  assert.equal(items.length, 2);
+  assert.equal(items[0].title, "Update payment details");
+  assert.equal(items[0].summary, "Valse e-mail namens Netflix — Uw betaling is mislukt.");
+  assert.equal(items[0].createdAt, "2026-12-31T14:54:02.000Z");
+  assert.equal(items[0].country, "NL");
+  assert.equal(items[0].source, "Fraudehelpdesk");
+  assert.equal(items[1].category, "delivery");
+});
+
+test("GBA keeps Rijksregisternummer security analysis and Politie keeps cyberincident alerts", async () => {
+  const gbaHtml = `
+    <div class="media"><div class="media-img"><div class="text text-lg">08 dec<br>2026</div></div><div class="media-body"><h3 class="media-title"><a href="/burger/nieuws/2026/12/08/sluiting">Eindejaarssluiting van 24/12</a></h3><p class="media-description">Prettige feesten.</p></div></div>
+    <div class="media"><div class="media-img"><div class="text text-lg">18 dec<br>2026</div></div><div class="media-body"><h3 class="media-title"><a href="/burger/nieuws/2026/12/18/rrn">Onder de loep: Hoe gemakkelijk is het kraken van een gehasht Rijksregisternummer?</a></h3><p class="media-description">Analyse van een belangrijk risico.</p></div></div>
+  `;
+  const gbaItems = parseGbaNewsHtml(gbaHtml);
+  assert.equal(gbaItems.length, 1);
+  assert.match(gbaItems[0].title, /Rijksregisternummer/);
+
+  const politieXml = rss(item("Nederland - Cyberincident bij politieleverancier"));
+  const politieItems = await new PolitieAlertRepository(async () => new Response(politieXml)).getAlerts();
+  assert.equal(politieItems.length, 1);
+  assert.equal(politieItems[0].category, "data_breach");
+  assert.equal(politieItems[0].risk, "high_risk");
+});
+
+test("Safeonweb and Fraudehelpdesk repositories use expected proxy routes", async () => {
+  const originalUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
+  process.env.EXPO_PUBLIC_SUPABASE_URL = "https://project.example";
+  const calls: string[] = [];
+  const fetcher = async (input: RequestInfo | URL) => {
+    const url = String(input);
+    calls.push(url);
+    if (url.includes("fraudehelpdesk")) {
+      return new Response(JSON.stringify([{
+        date_gmt: "2026-12-31T14:50:43",
+        link: "https://www.fraudehelpdesk.nl/valse-email/test/",
+        title: { rendered: "Pakketstatus" },
+        content: { rendered: "<p>Van: DHL</p>" },
+      }]));
+    }
+    return new Response(`<div class="news-content"><time datetime="2026-12-29T21:02:08+01:00"></time><div class="news-title"><h2>Test</h2></div><div class="news-link"><a href="/nl/actueel/test">Read</a></div><div class="news-overlay"></div></div>`);
+  };
+  try {
+    await new SafeonwebAlertRepository(fetcher).getAlerts("BE", "nl");
+    await new SafeonwebAlertRepository(fetcher).getAlerts("BE", "fr");
+    await new SafeonwebAlertRepository(fetcher).getAlerts("BE", "en");
+    await new FraudehelpdeskAlertRepository(fetcher).getAlerts();
+    assert.deepEqual(calls, [
+      "safeonweb-nl",
+      "safeonweb-fr",
+      "safeonweb-en",
+      "fraudehelpdesk",
+    ].map((s) => `https://project.example/functions/v1/safeonweb-rss?source=${s}`));
+  } finally {
+    if (originalUrl === undefined) delete process.env.EXPO_PUBLIC_SUPABASE_URL;
+    else process.env.EXPO_PUBLIC_SUPABASE_URL = originalUrl;
+  }
+});
+
 test("merging keeps partial successes, deduplicates links and IDs, sorts and bounds results", async () => {
   const first = Array.from({ length: 15 }, (_, index) => alert(`item-${index + 1}`, index + 1));
   first.push(alert("first-copy", 1, "https://publisher.example/shared"));
@@ -156,7 +272,7 @@ test("merging keeps partial successes, deduplicates links and IDs, sorts and bou
     { getAlerts: async () => first },
     { getAlerts: async () => { throw new Error("Publisher offline"); } },
     { getAlerts: async () => [latest, alert("item-15", 20)] },
-  ]).getAlerts("NL");
+  ], 12).getAlerts("NL");
 
   assert.equal(result.length, 12);
   assert.equal(result[0].id, "latest-copy");
@@ -165,6 +281,10 @@ test("merging keeps partial successes, deduplicates links and IDs, sorts and bou
   assert.equal(result.filter((entry) => entry.sourceUrl === latest.sourceUrl).length, 1);
   assert.equal(new Set(result.map((entry) => entry.id)).size, result.length);
   assert.equal(result.at(-1)?.id, "item-5");
+
+  const thirty = Array.from({ length: 30 }, (_, index) => alert(`many-${index + 1}`, (index % 28) + 1));
+  const defaultCapped = await new MergedAlertRepository([{ getAlerts: async () => thirty }]).getAlerts("NL");
+  assert.equal(defaultCapped.length, 24);
 });
 
 test("no usable merged feed permits the existing country-specific offline fallback", async () => {

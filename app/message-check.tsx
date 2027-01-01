@@ -153,7 +153,7 @@ function MessageCheckScreen() {
 
       <Surface tone="muted" variant="panel" gap="md">
         <Row gap="sm" align="center">
-          <Box background={themeColors.surfaceQuiet} radius="pill" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
+          <Box background={themeColors.surfaceRaised} radius="pill" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
             <Icon name="eye-outline" size="md" color={themeColors.jade} />
           </Box>
           <Title>{t("messageCheck.eyePanel.title")}</Title>
@@ -166,7 +166,7 @@ function MessageCheckScreen() {
             t("messageCheck.eyePanel.item4"),
           ].map((item) => (
             <Row key={item} gap="sm" align="center">
-              <Box background={themeColors.surfaceQuiet} radius="pill" width={iconContainers.sm} height={iconContainers.sm} align="center" justify="center">
+              <Box background={themeColors.surfaceRaised} radius="pill" width={iconContainers.sm} height={iconContainers.sm} align="center" justify="center">
                 <Icon name="checkmark" size="xs" color={themeColors.jade} />
               </Box>
               <Body color={themeColors.textSoft} style={{ flex: 1 }}>{item}</Body>

@@ -7,6 +7,11 @@ import type { SupportedLocale } from "../i18n/types";
 import type { IAlertRepository } from "./interfaces/IAlertRepository";
 import { LocalAlertRepository } from "./local/alerts";
 
+const SAFEONWEB_URLS: Record<"nl" | "fr" | "en", string> = {
+  nl: "https://safeonweb.be/nl/actueel",
+  fr: "https://safeonweb.be/fr/actualites",
+  en: "https://safeonweb.be/en/news",
+};
 const ECONOMIE_NL_FEED_URL = "https://news.economie.fgov.be/nl/press_releases.atom";
 const ECONOMIE_FR_FEED_URL = "https://news.economie.fgov.be/fr/press_releases.atom";
 const FSMA_URLS: Record<"nl" | "fr" | "en", string> = {
@@ -18,12 +23,14 @@ const GBA_URLS: Record<"nl" | "fr", string> = {
   nl: "https://www.gegevensbeschermingsautoriteit.be/burger/nieuws",
   fr: "https://www.autoriteprotectiondonnees.be/citoyen/actualites",
 };
+const FRAUDEHELPDESK_URL = "https://www.fraudehelpdesk.nl/wp-json/wp/v2/false_email?per_page=12";
 const AFM_FEED_URL = "https://www.afm.nl/nl-nl/rss-feed/waarschuwingen-afm";
 const POLITIE_FEED_URL = "https://rss.politie.nl/rss/algemeen/nb/alle-nieuwsberichten.xml";
 const BEE_SECURE_FR_FEED_URL = "https://www.bee-secure.lu/fr/tag/arnaque/feed/";
 const BEE_SECURE_DE_FEED_URL = "https://www.bee-secure.lu/de/tag/betrug/feed/";
 const GOVCERT_LU_ANNOUNCEMENTS_URL = "https://govcert.lu/announcements/";
 const MAX_ALERTS = 12;
+const DEFAULT_MERGED_MAX_ALERTS = 24;
 
 function resolveRssUrl(source: string, directUrl: string): string {
   const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
@@ -70,8 +77,12 @@ function decodeHtmlEntities(value: string): string {
     .replace(/&apos;/g, "'");
 }
 
+function stripInvisibleChars(value: string): string {
+  return value.replace(/[\p{gc=Format}\u{E0100}-\u{E01EF}\uFE00-\uFE0F\u034F\u0591-\u05C7]/gu, "");
+}
+
 function normalizeText(value: string): string {
-  return stripFeedBoilerplate(stripHtml(decodeHtmlEntities(value)).replace(/\s+/g, " ").trim());
+  return stripFeedBoilerplate(stripHtml(stripInvisibleChars(decodeHtmlEntities(value))).replace(/\s+/g, " ").trim());
 }
 
 function normalizeHtmlText(value: string): string {
@@ -139,7 +150,7 @@ function createdAtFromShortDate(dayStr: string, monthStr: string, yearStr: strin
 function inferRisk(title: string, summary: string): AlertItem["risk"] {
   const text = `${title} ${summary}`.toLowerCase();
 
-  if (/(phishing|fraude|frauduleu|valse|vals|scam|oplichting|malafide|arnaque|hameçonnage|escroquerie|datalek|fuite de donn)/i.test(text)) {
+  if (/(phishing|fraude|frauduleu|valse|vals|scam|oplichting|oplichter|malafide|arnaque|hameçonnage|escroquerie|datalek|fuite de donn|ransomware|cyberaanval|cyberincident)/i.test(text)) {
     return "high_risk";
   }
 
@@ -152,10 +163,10 @@ function inferRisk(title: string, summary: string): AlertItem["risk"] {
 
 export function inferCategory(title: string, summary: string, source: string): AlertCategory {
   const text = `${title} ${summary} ${source}`.toLowerCase();
-  if (/(datalek|gegevenslek|data breach|fuite de donn|datenleck|inbreuk op persoonsgegevens|gegevensbescherming|\bgba\b|\bapd\b)/i.test(text)) {
+  if (/(datalek|gegevenslek|data breach|fuite de donn|datenleck|inbreuk op persoonsgegevens|gegevensbescherming|cyberincident|rijksregisternummer|\bgba\b|\bapd\b)/i.test(text)) {
     return "data_breach";
   }
-  if (/(pakket|pakje|postnl|bpost|\bdhl\b|\bdpd\b|colis|livraison|paket|levering|douane)/i.test(text)) {
+  if (/(pakket|pakje|postnl|bpost|\bdhl\b|\bdpd\b|colis|livraison|paket|levering|douane|parcel|delivery)/i.test(text)) {
     return "delivery";
   }
   if (/(bank|\bfsma\b|\bafm\b|belegging|crypto|krediet|\bkbc\b|belfius|\bing\b|argenta|fortis|rabobank|\babn\b|bancontact|card stop|tikkie|payconiq|spuerkeess|luxtrust|placement|crédit|investissement)/i.test(text)) {
@@ -171,11 +182,11 @@ function feedText(value: unknown): string | null {
 
 // shortcut: general feeds expose only recent entries; use dedicated fraud feeds when available.
 function isFraudAlert(alert: AlertItem): boolean {
-  return /(phishing|fraud|oplicht|bankhelpdesk|nepagent|nepbank|smishing|vishing|\bscam|malafide|valse webshops|arnaque|hameçonnage|escroquerie|faux|fahnd|betrug)/i.test(`${alert.title} ${alert.summary}`);
+  return /(phishing|fraud|oplicht|bankhelpdesk|nepagent|nepbank|smishing|vishing|\bscam|malafide|valse webshop|online aankoop|online shop|temu|cyber|datalek|hack|ransomware|identiteitsdiefstal|babbeltruc|whatsapp-?fraude|arnaque|hameçonnage|escroquerie|faux|fahnd|betrug|cyberattaque|fuite de donn)/i.test(`${alert.title} ${alert.summary}`);
 }
 
 function isGbaRelevant(alert: AlertItem): boolean {
-  return /(datalek|inbreuk|phishing|fraude|fuite|violation|scam|oplicht|waarschuwing|alerte|breach|cyber|hack|beveiliging|sécurité)/i.test(`${alert.title} ${alert.summary}`);
+  return /(datalek|inbreuk|phishing|fraude|fuite|violation|scam|oplicht|waarschuwing|alerte|breach|cyber|hack|kraken|beveiliging|sécurité|rijksregisternummer|persoonsgegevens|données personnelles|sanctie|boete|amende|klacht|plainte|camerabewaking|surveillance)/i.test(`${alert.title} ${alert.summary}`);
 }
 
 export function parseAlertRss(
@@ -238,6 +249,124 @@ export function parseAlertRss(
 
 export function parseSafeonwebRss(xml: string): AlertItem[] {
   return parseAlertRss(xml, "BE", "Safeonweb", "safeonweb");
+}
+
+export function parseSafeonwebHtml(html: string, limit = 12): AlertItem[] {
+  const alerts: AlertItem[] = [];
+  const chunks = html.split(/<div\s+class="news-content">/i).slice(1);
+
+  for (const rawChunk of chunks) {
+    const chunk = rawChunk.split(/<div\s+class="news-(?:overlay|background)">/i)[0] ?? rawChunk;
+    const datetime = chunk.match(/<time\s+datetime="([^"]+)"/i)?.[1] ?? "";
+    const titleRaw = chunk.match(/<div\s+class="news-title">[\s\S]*?<h2[^>]*>([\s\S]*?)<\/h2>/i)?.[1] ?? "";
+    const summaryRaw = chunk.match(/<div\s+class="views-field\s+views-field-field-text">[\s\S]*?<span\s+class="field-content">([\s\S]*?)<\/span>/i)?.[1] ?? "";
+    const href = chunk.match(/<div\s+class="news-link">[\s\S]*?<a\s+href="([^"]+)"/i)?.[1]?.trim() ?? "";
+
+    const title = normalizeHtmlText(titleRaw);
+    if (!title || !href) continue;
+    const sourceUrl = href.startsWith("http")
+      ? href
+      : `https://safeonweb.be${href.startsWith("/") ? "" : "/"}${href}`;
+    const summary = normalizeHtmlText(summaryRaw).slice(0, 500) || t("alerts.safeonweb.summary");
+
+    alerts.push({
+      id: idFrom("safeonweb", sourceUrl, title, alerts.length),
+      title,
+      summary,
+      tag: "Safeonweb",
+      risk: inferRisk(title, summary),
+      category: inferCategory(title, summary, "Safeonweb"),
+      createdAt: createdAtFrom(datetime || null),
+      source: "Safeonweb",
+      sourceUrl,
+      country: "BE",
+    });
+    if (alerts.length >= limit) break;
+  }
+
+  return alerts;
+}
+
+type WpFalseEmail = {
+  link?: string;
+  date_gmt?: string;
+  date?: string;
+  title?: { rendered?: string };
+  content?: { rendered?: string };
+};
+
+function buildFraudehelpdeskSummary(contentHtml: string): string {
+  const defaultSummary = t("alerts.fraudehelpdesk.summary");
+  if (!contentHtml) return defaultSummary;
+
+  const textWithBreaks = contentHtml.replace(/<br\s*\/?>|<\/p>/gi, "\n");
+  const lines = normalizeText(textWithBreaks.replace(/\n+/g, " | "))
+    .split("|")
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  let sender = "";
+  const bodyLines: string[] = [];
+  for (const line of lines) {
+    const senderMatch = line.match(/^Van\s*:\s*(.+)$/i);
+    if (senderMatch && !sender) {
+      sender = senderMatch[1].replace(/^["“”'‘’]+|["“”'‘’]+$/g, "").trim();
+      continue;
+    }
+    if (/^(Datum|Verzonden|Aan|Onderwerp)\s*:/i.test(line)) {
+      continue;
+    }
+    bodyLines.push(line);
+  }
+
+  const snippet = bodyLines.join(" ").trim();
+  const combined = sender
+    ? snippet
+      ? `Valse e-mail namens ${sender} — ${snippet}`
+      : `Valse e-mail namens ${sender}.`
+    : snippet || defaultSummary;
+
+  return combined.slice(0, 260);
+}
+
+export function parseFraudehelpdeskJson(jsonText: string, limit = 12): AlertItem[] {
+  let items: unknown;
+  try {
+    items = JSON.parse(jsonText);
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(items)) return [];
+
+  const alerts: AlertItem[] = [];
+  for (const entry of items) {
+    if (!entry || typeof entry !== "object") continue;
+    const item = entry as WpFalseEmail;
+    const title = normalizeText(item.title?.rendered ?? "");
+    const sourceUrl = typeof item.link === "string" ? item.link.trim() : "";
+    if (!title || !sourceUrl) continue;
+
+    const summary = buildFraudehelpdeskSummary(item.content?.rendered ?? "");
+    const rawDate = item.date_gmt
+      ? (/[zZ]|[+-]\d{2}:?\d{2}$/.test(item.date_gmt) ? item.date_gmt : `${item.date_gmt}Z`)
+      : (item.date ?? "");
+
+    alerts.push({
+      id: idFrom("fraudehelpdesk", sourceUrl, title, alerts.length),
+      title,
+      summary,
+      tag: "Valse e-mail",
+      risk: "high_risk",
+      category: inferCategory(title, summary, "Fraudehelpdesk"),
+      createdAt: createdAtFrom(rawDate || null),
+      source: "Fraudehelpdesk",
+      sourceUrl,
+      country: "NL",
+    });
+    if (alerts.length >= limit) break;
+  }
+
+  return alerts;
 }
 
 export function parseFsmaWarningsHtml(html: string, limit = 12): AlertItem[] {
@@ -556,22 +685,66 @@ export class CountryAlertRepository implements IAlertRepository {
   }
 }
 
+export class SafeonwebAlertRepository implements IAlertRepository {
+  constructor(
+    private readonly fetcher: FetchLike = fetchWithTimeout,
+    private readonly urlOverride?: string,
+  ) {}
+
+  async getAlerts(_country: CountryCode = "BE", locale: SupportedLocale = getLocale()): Promise<AlertItem[]> {
+    const lang: "nl" | "fr" | "en" = locale === "fr" ? "fr" : locale === "en" ? "en" : "nl";
+    const url = this.urlOverride ?? resolveRssUrl(`safeonweb-${lang}`, SAFEONWEB_URLS[lang]);
+    const response = await this.fetcher(url, { headers: { Accept: "text/html" } });
+    if (!response.ok) {
+      throw new Error(`Safeonweb news failed with ${response.status}`);
+    }
+    const alerts = parseSafeonwebHtml(await response.text());
+    if (alerts.length === 0) {
+      throw new Error("Safeonweb news returned no usable alerts");
+    }
+    return alerts;
+  }
+}
+
+export class FraudehelpdeskAlertRepository implements IAlertRepository {
+  constructor(
+    private readonly fetcher: FetchLike = fetchWithTimeout,
+    private readonly urlOverride?: string,
+  ) {}
+
+  async getAlerts(): Promise<AlertItem[]> {
+    const url = this.urlOverride ?? resolveRssUrl("fraudehelpdesk", FRAUDEHELPDESK_URL);
+    const response = await this.fetcher(url, { headers: { Accept: "application/json" } });
+    if (!response.ok) {
+      throw new Error(`Fraudehelpdesk feed failed with ${response.status}`);
+    }
+    const alerts = parseFraudehelpdeskJson(await response.text());
+    if (alerts.length === 0) {
+      throw new Error("Fraudehelpdesk feed returned no usable alerts");
+    }
+    return alerts;
+  }
+}
+
 export class MergedAlertRepository implements IAlertRepository {
-  constructor(private readonly repositories: IAlertRepository[]) {}
+  constructor(
+    private readonly repositories: IAlertRepository[],
+    private readonly maxAlerts = DEFAULT_MERGED_MAX_ALERTS,
+  ) {}
 
   async getAlerts(country: CountryCode, locale?: SupportedLocale): Promise<AlertItem[]> {
     const results = await Promise.allSettled(this.repositories.map((repository) => repository.getAlerts(country, locale)));
     const alerts = results.flatMap((result) => result.status === "fulfilled" ? result.value : []);
     if (alerts.length === 0) throw new Error("No live alerts available");
     return [...new Map(alerts.map((alert) => [alert.sourceUrl ?? alert.id, alert])).values()]
-      .sort((a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0)).slice(0, MAX_ALERTS);
+      .sort((a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0)).slice(0, this.maxAlerts);
   }
 }
 
 export function createLiveAlertRepository(): IAlertRepository {
   return new CountryAlertRepository({
-    BE: new MergedAlertRepository([new FsmaAlertRepository(), new EconomieAlertRepository(), new GbaAlertRepository()]),
-    NL: new MergedAlertRepository([new AfmAlertRepository(), new PolitieAlertRepository()]),
+    BE: new MergedAlertRepository([new SafeonwebAlertRepository(), new FsmaAlertRepository(), new EconomieAlertRepository(), new GbaAlertRepository()]),
+    NL: new MergedAlertRepository([new FraudehelpdeskAlertRepository(), new AfmAlertRepository(), new PolitieAlertRepository()]),
     LU: new MergedAlertRepository([new GovcertLuAlertRepository(), new BeeSecureAlertRepository()]),
   }, new LocalAlertRepository());
 }

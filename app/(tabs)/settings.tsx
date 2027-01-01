@@ -108,6 +108,7 @@ export default function SettingsScreen() {
   const detectedLocale = detectLocale();
   const [diagnosticsEnabled, setDiagnosticsEnabled] = useState(false);
   const [diagnosticsBusy, setDiagnosticsBusy] = useState(true);
+  const [historyCleared, setHistoryCleared] = useState(false);
   const [channelBusy, setChannelBusy] = useState(false);
   const [scannerStatus, setScannerStatus] = useState<NotificationScannerStatus>({
     supported: false,
@@ -231,12 +232,24 @@ export default function SettingsScreen() {
   }
 
   function handleClearHistory() {
+    const confirmClear = () => {
+      void clearScanHistory().then(() => {
+        setHistoryCleared(true);
+        setTimeout(() => setHistoryCleared(false), 3000);
+      });
+    };
+    if (Platform.OS === "web" && typeof window !== "undefined") {
+      if (window.confirm(`${t("settings.alert.clearHistory.title")}\n\n${t("settings.alert.clearHistory.body")}`)) {
+        confirmClear();
+      }
+      return;
+    }
     Alert.alert(
       t("settings.alert.clearHistory.title"),
       t("settings.alert.clearHistory.body"),
       [
         { text: t("settings.alert.clearHistory.cancel"), style: "cancel" },
-        { text: t("settings.alert.clearHistory.confirm"), style: "destructive", onPress: () => { void clearScanHistory(); } },
+        { text: t("settings.alert.clearHistory.confirm"), style: "destructive", onPress: confirmClear },
       ],
     );
   }
@@ -490,7 +503,7 @@ export default function SettingsScreen() {
           <SettingsRow
             icon="trash-outline"
             title={t("settings.row.clearHistory")}
-            subtitle={t("settings.row.clearHistorySubtitle")}
+            subtitle={historyCleared ? t("history.empty.title") : t("settings.row.clearHistorySubtitle")}
             onPress={handleClearHistory}
             chevron={false}
             showDivider

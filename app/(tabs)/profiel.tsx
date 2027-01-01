@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Animated, Image, Linking, Platform, Pressable, ScrollView, StyleSheet, TextInput } from "react-native";
+import { Animated, Image, Linking, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
 import Constants from "expo-constants";
@@ -10,7 +11,7 @@ import { Icon } from "../../src/components/Icon";
 import { SegmentedControl } from "../../src/components/SegmentedControl";
 import { TopBar } from "../../src/components/TopBar";
 import { Box, Row, Stack } from "../../src/components/ui/Layout";
-import { Body, Display, Headline, Meta, Title } from "../../src/components/ui/Typography";
+import { Body, Display, Label, Meta, Title } from "../../src/components/ui/Typography";
 import { Surface } from "../../src/components/ui/Surface";
 import { useThemeColors } from "../../src/theme/ThemeContext";
 import { iconContainers, layout, motion, opacity, radii, spacing, typography } from "../../src/theme/tokens";
@@ -232,7 +233,15 @@ export default function ProfileScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top", "left", "right"]}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <TopBar />
+        <TopBar
+          onBack={() => {
+            if (router.canGoBack()) {
+              router.back();
+            } else {
+              router.navigate("/");
+            }
+          }}
+        />
 
         {/* Avatar + name */}
         <Stack align="center" gap="md" style={styles.header}>
@@ -284,8 +293,8 @@ export default function ProfileScreen() {
         </Stack>
 
         {/* Local protection */}
-        <Stack gap="sm">
-          <Headline>{t("profile.localProtection")}</Headline>
+        <Stack gap="xs">
+          <Label color={colors.textSoft}>{t("profile.localProtection")}</Label>
           <Surface tone="default" variant="panel" padding="md" gap="md">
             <Row gap="sm" align="center">
               <Box
@@ -312,98 +321,96 @@ export default function ProfileScreen() {
           </Surface>
         </Stack>
 
-        {/* Personal details */}
-        <Stack gap="sm">
-          <Headline>{t("profile.account")}</Headline>
-          <Stack gap="sm">
-            <Surface tone="default" variant="panel" padding="md">
-              <Row gap="sm" align="center">
-                <Box
-                  background={colors.surfaceQuiet}
-                  radius="pill"
-                  width={iconContainers.md}
-                  height={iconContainers.md}
-                  align="center"
-                  justify="center"
-                >
-                  <Icon name="person-outline" size="md" color={colors.jade} />
-                </Box>
-                <Stack flex={1} gap={2}>
-                  <Title>{t("profile.fieldName")}</Title>
-                  <TextInput
-                    value={name}
-                    onChangeText={setName}
-                    onBlur={() => { void updateProfile({ name }); }}
-                    placeholder={t("profile.fieldNamePlaceholder")}
-                    placeholderTextColor={colors.textMuted}
-                    autoCapitalize="words"
-                    style={[typography.body, styles.input, { color: colors.text }]}
-                  />
-                </Stack>
-              </Row>
-            </Surface>
+        {/* Personal details — unified hairline sheet */}
+        <Stack gap="xs">
+          <Label color={colors.textSoft}>{t("profile.account")}</Label>
+          <View style={[styles.sheet, { backgroundColor: colors.surfaceRaised, borderColor: colors.borderSoft }]}>
+            <View style={styles.fieldRow}>
+              <Box
+                background={colors.surfaceQuiet}
+                radius="pill"
+                width={iconContainers.md}
+                height={iconContainers.md}
+                align="center"
+                justify="center"
+              >
+                <Icon name="person-outline" size="md" color={colors.jade} />
+              </Box>
+              <Stack flex={1} gap={2}>
+                <Meta color={colors.textSoft}>{t("profile.fieldName")}</Meta>
+                <TextInput
+                  value={name}
+                  onChangeText={setName}
+                  onBlur={() => { void updateProfile({ name }); }}
+                  placeholder={t("profile.fieldNamePlaceholder")}
+                  placeholderTextColor={colors.textMuted}
+                  autoCapitalize="words"
+                  style={[typography.body, styles.input, { color: colors.text }]}
+                />
+              </Stack>
+            </View>
 
-            <Surface tone="default" variant="panel" padding="md">
-              <Row gap="sm" align="center">
-                <Box
-                  background={colors.surfaceQuiet}
-                  radius="pill"
-                  width={iconContainers.md}
-                  height={iconContainers.md}
-                  align="center"
-                  justify="center"
-                >
-                  <Icon name="mail-outline" size="md" color={colors.jade} />
-                </Box>
-                <Stack flex={1} gap={2}>
-                  <Title>{t("profile.fieldEmail")}</Title>
-                  <TextInput
-                    value={email}
-                    onChangeText={setEmail}
-                    onBlur={() => { void updateProfile({ email }); }}
-                    placeholder={t("profile.fieldEmailPlaceholder")}
-                    placeholderTextColor={colors.textMuted}
-                    keyboardType="email-address"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    style={[typography.body, styles.input, { color: colors.text }]}
-                  />
-                </Stack>
-              </Row>
-            </Surface>
+            <View style={[styles.hairline, { backgroundColor: colors.hairline }]} />
 
-            <Surface tone="default" variant="panel" padding="md">
-              <Row gap="sm" align="center">
-                <Box
-                  background={colors.surfaceQuiet}
-                  radius="pill"
-                  width={iconContainers.md}
-                  height={iconContainers.md}
-                  align="center"
-                  justify="center"
-                >
-                  <Icon name="call-outline" size="md" color={colors.jade} />
-                </Box>
-                <Stack flex={1} gap={2}>
-                  <Title>{t("profile.fieldPhone")}</Title>
-                  <TextInput
-                    value={phone}
-                    onChangeText={setPhone}
-                    onBlur={() => { void updateProfile({ phone }); }}
-                    placeholder={t("profile.fieldPhonePlaceholder")}
-                    placeholderTextColor={colors.textMuted}
-                    keyboardType="phone-pad"
-                    style={[typography.body, styles.input, { color: colors.text }]}
-                  />
-                </Stack>
-              </Row>
-            </Surface>
-          </Stack>
+            <View style={styles.fieldRow}>
+              <Box
+                background={colors.surfaceQuiet}
+                radius="pill"
+                width={iconContainers.md}
+                height={iconContainers.md}
+                align="center"
+                justify="center"
+              >
+                <Icon name="mail-outline" size="md" color={colors.jade} />
+              </Box>
+              <Stack flex={1} gap={2}>
+                <Meta color={colors.textSoft}>{t("profile.fieldEmail")}</Meta>
+                <TextInput
+                  value={email}
+                  onChangeText={setEmail}
+                  onBlur={() => { void updateProfile({ email }); }}
+                  placeholder={t("profile.fieldEmailPlaceholder")}
+                  placeholderTextColor={colors.textMuted}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  style={[typography.body, styles.input, { color: colors.text }]}
+                />
+              </Stack>
+            </View>
+
+            <View style={[styles.hairline, { backgroundColor: colors.hairline }]} />
+
+            <View style={styles.fieldRow}>
+              <Box
+                background={colors.surfaceQuiet}
+                radius="pill"
+                width={iconContainers.md}
+                height={iconContainers.md}
+                align="center"
+                justify="center"
+              >
+                <Icon name="call-outline" size="md" color={colors.jade} />
+              </Box>
+              <Stack flex={1} gap={2}>
+                <Meta color={colors.textSoft}>{t("profile.fieldPhone")}</Meta>
+                <TextInput
+                  value={phone}
+                  onChangeText={setPhone}
+                  onBlur={() => { void updateProfile({ phone }); }}
+                  placeholder={t("profile.fieldPhonePlaceholder")}
+                  placeholderTextColor={colors.textMuted}
+                  keyboardType="phone-pad"
+                  style={[typography.body, styles.input, { color: colors.text }]}
+                />
+              </Stack>
+            </View>
+          </View>
         </Stack>
 
         {/* Personal offline emergency card */}
-        <Stack gap="sm">
-          <Headline>{t("profile.emergencyCard.title")}</Headline>
+        <Stack gap="xs">
+          <Label color={colors.textSoft}>{t("profile.emergencyCard.title")}</Label>
           <Meta color={colors.textSoft}>{t("profile.emergencyCard.privacyNote")}</Meta>
           <Stack gap="sm">
             {bankPresets.length > 0 ? (
@@ -427,8 +434,8 @@ export default function ProfileScreen() {
               </Surface>
             ) : null}
 
-            <Surface tone="default" variant="panel" padding="md">
-              <Row gap="sm" align="center">
+            <View style={[styles.sheet, { backgroundColor: colors.surfaceRaised, borderColor: colors.borderSoft }]}>
+              <View style={styles.fieldRow}>
                 <Box
                   background={colors.surfaceQuiet}
                   radius="pill"
@@ -440,7 +447,7 @@ export default function ProfileScreen() {
                   <Icon name="shield-outline" size="md" color={colors.jade} />
                 </Box>
                 <Stack flex={1} gap={2}>
-                  <Title>{t("profile.emergencyCard.bankName")}</Title>
+                  <Meta color={colors.textSoft}>{t("profile.emergencyCard.bankName")}</Meta>
                   <TextInput
                     value={bankName}
                     onChangeText={setBankName}
@@ -450,11 +457,11 @@ export default function ProfileScreen() {
                     style={[typography.body, styles.input, { color: colors.text }]}
                   />
                 </Stack>
-              </Row>
-            </Surface>
+              </View>
 
-            <Surface tone="default" variant="panel" padding="md">
-              <Row gap="sm" align="center">
+              <View style={[styles.hairline, { backgroundColor: colors.hairline }]} />
+
+              <View style={styles.fieldRow}>
                 <Box
                   background={colors.surfaceQuiet}
                   radius="pill"
@@ -466,7 +473,7 @@ export default function ProfileScreen() {
                   <Icon name="call-outline" size="md" color={colors.jade} />
                 </Box>
                 <Stack flex={1} gap={2}>
-                  <Title>{t("profile.emergencyCard.bankPhone")}</Title>
+                  <Meta color={colors.textSoft}>{t("profile.emergencyCard.bankPhone")}</Meta>
                   <TextInput
                     value={bankPhone}
                     onChangeText={setBankPhone}
@@ -477,11 +484,11 @@ export default function ProfileScreen() {
                     style={[typography.body, styles.input, { color: colors.text }]}
                   />
                 </Stack>
-              </Row>
-            </Surface>
+              </View>
 
-            <Surface tone="default" variant="panel" padding="md">
-              <Row gap="sm" align="center">
+              <View style={[styles.hairline, { backgroundColor: colors.hairline }]} />
+
+              <View style={styles.fieldRow}>
                 <Box
                   background={colors.surfaceQuiet}
                   radius="pill"
@@ -493,7 +500,7 @@ export default function ProfileScreen() {
                   <Icon name="people-outline" size="md" color={colors.jade} />
                 </Box>
                 <Stack flex={1} gap={2}>
-                  <Title>{t("profile.emergencyCard.trustedName")}</Title>
+                  <Meta color={colors.textSoft}>{t("profile.emergencyCard.trustedName")}</Meta>
                   <TextInput
                     value={trustedContactName}
                     onChangeText={setTrustedContactName}
@@ -504,11 +511,11 @@ export default function ProfileScreen() {
                     style={[typography.body, styles.input, { color: colors.text }]}
                   />
                 </Stack>
-              </Row>
-            </Surface>
+              </View>
 
-            <Surface tone="default" variant="panel" padding="md">
-              <Row gap="sm" align="center">
+              <View style={[styles.hairline, { backgroundColor: colors.hairline }]} />
+
+              <View style={styles.fieldRow}>
                 <Box
                   background={colors.surfaceQuiet}
                   radius="pill"
@@ -520,7 +527,7 @@ export default function ProfileScreen() {
                   <Icon name="call-outline" size="md" color={colors.jade} />
                 </Box>
                 <Stack flex={1} gap={2}>
-                  <Title>{t("profile.emergencyCard.trustedPhone")}</Title>
+                  <Meta color={colors.textSoft}>{t("profile.emergencyCard.trustedPhone")}</Meta>
                   <TextInput
                     value={trustedContactPhone}
                     onChangeText={setTrustedContactPhone}
@@ -531,11 +538,11 @@ export default function ProfileScreen() {
                     style={[typography.body, styles.input, { color: colors.text }]}
                   />
                 </Stack>
-              </Row>
-            </Surface>
+              </View>
 
-            <Surface tone="default" variant="panel" padding="md">
-              <Row gap="sm" align="center">
+              <View style={[styles.hairline, { backgroundColor: colors.hairline }]} />
+
+              <View style={styles.fieldRow}>
                 <Box
                   background={colors.surfaceQuiet}
                   radius="pill"
@@ -547,7 +554,7 @@ export default function ProfileScreen() {
                   <Icon name="lock-closed-outline" size="md" color={colors.jade} />
                 </Box>
                 <Stack flex={1} gap={2}>
-                  <Title>{t("profile.emergencyCard.codeword")}</Title>
+                  <Meta color={colors.textSoft}>{t("profile.emergencyCard.codeword")}</Meta>
                   <TextInput
                     value={familyCodeword}
                     onChangeText={setFamilyCodeword}
@@ -559,14 +566,14 @@ export default function ProfileScreen() {
                     style={[typography.body, styles.input, { color: colors.text }]}
                   />
                 </Stack>
-              </Row>
-            </Surface>
+              </View>
+            </View>
           </Stack>
         </Stack>
 
         {/* Version history */}
-        <Stack gap="sm">
-          <Headline>{t("profile.versionHistory")}</Headline>
+        <Stack gap="xs">
+          <Label color={colors.textSoft}>{t("profile.versionHistory")}</Label>
           <Stack gap="sm">
             {CHANGELOG.map((entry) => (
               <ChangelogRow key={entry.version} entry={entry} />
@@ -607,6 +614,22 @@ const styles = StyleSheet.create({
   },
   changePhotoHint: {
     fontSize: 12,
+  },
+  sheet: {
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    overflow: "hidden",
+  },
+  hairline: {
+    height: 1,
+    marginLeft: 62,
+  },
+  fieldRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    gap: 12,
   },
   input: {
     padding: 0,

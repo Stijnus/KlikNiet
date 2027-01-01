@@ -49,7 +49,7 @@ test("feed proxy routes only its fixed sources and preserves RSS or Atom", async
 test("unknown feed sources cannot trigger an arbitrary upstream request", async () => {
   let calls = 0;
   const handler = loadHandler(async () => { calls++; return new Response(rss); });
-  for (const name of ["https://example.com/private", "toString", "__proto__", "safeonweb", "fraudehelpdesk", ""]) {
+  for (const name of ["https://example.com/private", "toString", "__proto__", "unknown-source", ""]) {
     const response = await handler(new Request(`https://example.invalid/?source=${encodeURIComponent(name)}`));
     assert.equal(response.status, 400);
     assert.equal((await response.json()).error, "invalid_source");
@@ -123,6 +123,57 @@ test("govcert HTML source proxies valid announcements and rejects error pages", 
 
   for (const badHtml of ["<html><title>Request Rejected</title></html>", "<html><body>Empty</body></html>"]) {
     const badRes = await loadHandler(async () => new Response(badHtml))(new Request("https://example.invalid/?source=govcert"));
+    assert.equal(badRes.status, 502);
+    assert.equal((await badRes.json()).error, "upstream_invalid_feed");
+  }
+});
+
+test("safeonweb HTML sources proxy valid news pages and reject invalid pages", async () => {
+  const validHtml = `<html><body><div class="news-content"><div class="news-title"><h2>Alert</h2></div></div></body></html>`;
+  const cases = [
+    ["safeonweb-nl", "https://safeonweb.be/nl/actueel"],
+    ["safeonweb-fr", "https://safeonweb.be/fr/actualites"],
+    ["safeonweb-en", "https://safeonweb.be/en/news"],
+  ] as const;
+
+  for (const [sourceName, expectedUrl] of cases) {
+    const okHandler = loadHandler(async (url, init) => {
+      assert.equal(url, expectedUrl);
+      assert.equal((init?.headers as Record<string, string>)?.Accept, "text/html");
+      return new Response(validHtml);
+    });
+    const okRes = await okHandler(new Request(`https://example.invalid/?source=${sourceName}`));
+    assert.equal(okRes.status, 200);
+    assert.equal(okRes.headers.get("Content-Type"), "text/html; charset=utf-8");
+    assert.equal(okRes.headers.get("Access-Control-Allow-Origin"), "*");
+    assert.equal(okRes.headers.get("Cache-Control"), "public, max-age=300");
+
+    const badRes = await loadHandler(async () => new Response("<html><title>Request Rejected</title></html>"))(
+      new Request(`https://example.invalid/?source=${sourceName}`),
+    );
+    assert.equal(badRes.status, 502);
+    assert.equal((await badRes.json()).error, "upstream_invalid_feed");
+  }
+});
+
+test("fraudehelpdesk JSON source proxies arrays and rejects invalid or non-array JSON", async () => {
+  const validJson = JSON.stringify([{ id: 1, title: { rendered: "Test" }, link: "https://www.fraudehelpdesk.nl/valse-email/test/" }]);
+  const okHandler = loadHandler(async (url, init) => {
+    assert.equal(url, "https://www.fraudehelpdesk.nl/wp-json/wp/v2/false_email?per_page=12");
+    assert.equal((init?.headers as Record<string, string>)?.Accept, "application/json");
+    return new Response(validJson);
+  });
+  const okRes = await okHandler(new Request("https://example.invalid/?source=fraudehelpdesk"));
+  assert.equal(okRes.status, 200);
+  assert.equal(okRes.headers.get("Content-Type"), "application/json; charset=utf-8");
+  assert.equal(okRes.headers.get("Access-Control-Allow-Origin"), "*");
+  assert.equal(okRes.headers.get("Cache-Control"), "public, max-age=300");
+  assert.equal(await okRes.text(), validJson);
+
+  for (const badBody of ['{"error":"not-an-array"}', "not-json"]) {
+    const badRes = await loadHandler(async () => new Response(badBody))(
+      new Request("https://example.invalid/?source=fraudehelpdesk"),
+    );
     assert.equal(badRes.status, 502);
     assert.equal((await badRes.json()).error, "upstream_invalid_feed");
   }

@@ -101,7 +101,7 @@ function LinkCheckScreen() {
 
       <Surface tone="muted" variant="panel" gap="md">
         <Row gap="sm" align="center">
-          <IconBadge icon="eye-outline" size="md" />
+          <IconBadge icon="eye-outline" size="md" onMuted />
           <Title>{t("linkCheck.eyePanel.title")}</Title>
         </Row>
         <Stack gap="sm">
@@ -111,7 +111,7 @@ function LinkCheckScreen() {
             t("linkCheck.eyePanel.item3"),
           ].map((item) => (
             <Row key={item} gap="sm" align="center">
-              <IconBadge icon="checkmark" size="sm" iconSize="xs" />
+              <IconBadge icon="checkmark" size="sm" iconSize="xs" onMuted />
               <Body color={colors.textSoft} style={{ flex: 1 }}>{item}</Body>
             </Row>
           ))}

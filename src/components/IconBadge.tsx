@@ -13,6 +13,7 @@ interface IconBadgeProps {
   background?: string;
   iconColor?: string;
   radius?: number;
+  onMuted?: boolean;
 }
 
 const ICON_BY_CONTAINER: Record<IconContainer, IconSize> = {
@@ -29,6 +30,7 @@ export const IconBadge: React.FC<IconBadgeProps> = ({
   background,
   iconColor,
   radius,
+  onMuted = false,
 }) => {
   const colors = useThemeColors();
   const containerSize = iconContainers[size];
@@ -38,7 +40,7 @@ export const IconBadge: React.FC<IconBadgeProps> = ({
         width: containerSize,
         height: containerSize,
         borderRadius: radius ?? radii.pill,
-        backgroundColor: background ?? colors.surfaceQuiet,
+        backgroundColor: background ?? (onMuted ? colors.surfaceRaised : colors.surfaceQuiet),
         alignItems: "center",
         justifyContent: "center",
       }}

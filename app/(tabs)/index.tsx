@@ -11,7 +11,7 @@ import { EmergencyUtilityBar } from "../../src/components/EmergencyUtilityBar";
 import { EmptyState } from "../../src/components/EmptyState";
 import { Icon, type IconName } from "../../src/components/Icon";
 import { TopBar } from "../../src/components/TopBar";
-import { alertRepo } from "../../src/repositories/alerts";
+import { alertRepo, subscribeToAlerts } from "../../src/repositories/alerts";
 import { countUnreadAlerts, getAlertsLastSeen } from "../../src/repositories/alert-read-state";
 import { classifyScanInput } from "../../src/services/input-classifier";
 import { useAppState } from "../../src/state/app-state";
@@ -21,7 +21,7 @@ import { useTheme } from "../../src/theme/ThemeContext";
 import { Row, Stack } from "../../src/components/ui/Layout";
 import { Body, Label } from "../../src/components/ui/Typography";
 import { Surface } from "../../src/components/ui/Surface";
-import { useT } from "../../src/i18n/index";
+import { useLocale, useT } from "../../src/i18n/index";
 import { getCountryProfile } from "../../src/domain/country";
 import type { AlertItem } from "../../src/domain/scan";
 
@@ -70,9 +70,11 @@ export default function HomeScreen() {
   const [alertsLoaded, setAlertsLoaded] = useState(false);
   const [lastSeenAt, setLastSeenAt] = useState<string | null>(null);
   const [quickInput, setQuickInput] = useState("");
+  const [searchFocused, setSearchFocused] = useState(false);
   const { colors, gradients, isDark } = useTheme();
   const { setLinkInput, setPhoneNumber, setMessageInput, setMessageSource, setEmailHeaderInput } = useAppState();
   const config = useConfig();
+  const locale = useLocale();
   const t = useT();
   const countryProfile = getCountryProfile(config.country);
   const universalEnabled = config.featureFlags.enableUniversalInput;
@@ -83,7 +85,7 @@ export default function HomeScreen() {
       let active = true;
       const refresh = () => {
         void Promise.all([
-          alertRepo.getAlerts(config.country),
+          alertRepo.getAlerts(config.country, locale),
           getAlertsLastSeen(config.country),
         ])
           .then(([items, seen]) => {
@@ -98,14 +100,16 @@ export default function HomeScreen() {
           });
       };
       refresh();
+      const unsubscribe = subscribeToAlerts(config.country, refresh);
       const subscription = AppState.addEventListener("change", (state) => {
         if (state === "active") refresh();
       });
       return () => {
         active = false;
+        unsubscribe();
         subscription.remove();
       };
-    }, [config.country]),
+    }, [config.country, locale]),
   );
 
   const unreadCount = countUnreadAlerts(alerts, lastSeenAt);
@@ -204,16 +208,18 @@ export default function HomeScreen() {
               styles.searchPill,
               {
                 backgroundColor: colors.surfaceRaised,
-                borderColor: isDark ? colors.borderSoft : "transparent",
-                borderWidth: isDark ? 1 : 0,
+                borderColor: searchFocused ? colors.primary : isDark ? colors.borderSoft : "transparent",
+                borderWidth: searchFocused ? 1.5 : isDark ? 1 : 0,
               },
               !isDark && shadows.soft,
             ]}
           >
-            <Icon name="search-outline" size="sm" color={colors.textMuted} />
+            <Icon name="search-outline" size="sm" color={searchFocused ? colors.primary : colors.textMuted} />
             <TextInput
               value={quickInput}
               onChangeText={setQuickInput}
+              onFocus={() => setSearchFocused(true)}
+              onBlur={() => setSearchFocused(false)}
               placeholder={t(universalEnabled ? "home.universal.placeholder" : "linkCheck.input.placeholder")}
               placeholderTextColor={colors.textMuted}
               autoCapitalize="none"
@@ -224,7 +230,17 @@ export default function HomeScreen() {
               accessibilityLabel={t("home.title")}
               style={[styles.searchInput, { color: colors.text }]}
             />
-            {universalEnabled ? (
+            {quickInput.length > 0 ? (
+              <Pressable
+                onPress={() => setQuickInput("")}
+                accessibilityRole="button"
+                accessibilityLabel={t("common.close")}
+                hitSlop={spacing.xs}
+                style={({ pressed }) => [styles.pasteIconBtn, pressed && { opacity: opacity.pressed }]}
+              >
+                <Icon name="close-circle" size="sm" color={colors.textMuted} />
+              </Pressable>
+            ) : universalEnabled ? (
               <Pressable
                 onPress={() => { void handleQuickPaste(); }}
                 accessibilityRole="button"

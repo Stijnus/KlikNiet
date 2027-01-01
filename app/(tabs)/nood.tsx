@@ -19,7 +19,7 @@ import {
 import { useAppState } from "../../src/state/app-state";
 import { useConfig } from "../../src/state/ConfigContext";
 import { useProfile } from "../../src/state/ProfileContext";
-import { useThemeColors } from "../../src/theme/ThemeContext";
+import { useTheme } from "../../src/theme/ThemeContext";
 import { layout, opacity, radii, spacing } from "../../src/theme/tokens";
 import { getRiskLabel } from "../../src/theme/risk-visuals";
 import { toTelHref } from "../../src/utils/phone-tel";
@@ -46,7 +46,7 @@ export default function EmergencyScreen() {
   const { currentResult } = useAppState();
   const config = useConfig();
   const profile = useProfile();
-  const colors = useThemeColors();
+  const { colors, isDark } = useTheme();
   const t = useT();
   const [scenario, setScenario] = useState<EmergencyScenario | null>(null);
 
@@ -165,7 +165,17 @@ export default function EmergencyScreen() {
         </FilterStrip>
 
         {/* Deep Pine Glowing Checklist Card */}
-        <View style={[styles.darkChecklist, { backgroundColor: colors.pineDark }, darkGlowStyle()]}>
+        <View
+          style={[
+            styles.darkChecklist,
+            {
+              backgroundColor: colors.pineDark,
+              borderWidth: isDark ? 1 : 0,
+              borderColor: colors.borderSoft,
+            },
+            darkGlowStyle(),
+          ]}
+        >
           <Text style={[styles.darkHeading, { color: colors.white }]}>
             {t("emergency.checklist.title")}
           </Text>

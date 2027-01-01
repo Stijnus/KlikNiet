@@ -23,7 +23,7 @@ import { useT } from "../src/i18n/index";
 import { Box, Row, Stack } from "../src/components/ui/Layout";
 import { Body, Headline, Meta, Title } from "../src/components/ui/Typography";
 import { Surface } from "../src/components/ui/Surface";
-import { iconContainers } from "../src/theme/tokens";
+import { iconContainers, radii, withOpacity } from "../src/theme/tokens";
 
 function ResultScreen() {
   const { activeKind, currentResult, linkFlow, phoneFlow, screenshotFlow, messageFlow, qrFlow, emailHeaderFlow } = useAppState();
@@ -126,9 +126,19 @@ function ResultScreen() {
           onPress={() => void handleShare()}
           accessibilityRole="button"
           accessibilityLabel={t("result.shareA11y")}
-          style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1, minWidth: 48, minHeight: 48, alignItems: "center", justifyContent: "center" })}
+          style={({ pressed }) => ({
+            opacity: pressed ? 0.7 : 1,
+            width: 38,
+            height: 38,
+            borderRadius: radii.pill,
+            backgroundColor: themeColors.surfaceRaised,
+            borderWidth: 1,
+            borderColor: themeColors.borderSoft,
+            alignItems: "center",
+            justifyContent: "center",
+          })}
         >
-          <Icon name="share-outline" size="lg" color={themeColors.primary} />
+          <Icon name="share-outline" size="md" color={themeColors.text} />
         </Pressable>
       }
     >
@@ -136,20 +146,30 @@ function ResultScreen() {
         <ServiceBanner />
       ) : null}
 
-      <Surface tone={visual.tone} variant="hero" gap="md" style={{ backgroundColor: surface }}>
+      <Surface
+        tone={visual.tone}
+        variant="hero"
+        gap="md"
+        style={{
+          backgroundColor: surface,
+          borderWidth: 1,
+          borderColor: withOpacity(accent, 0.2),
+        }}
+      >
         <Row justify="space-between" align="center" wrap="wrap" gap="sm">
           <Box
-            background={surface}
+            background={themeColors.surfaceRaised}
             radius="pill"
             width={iconContainers.xl}
             height={iconContainers.xl}
             align="center"
             justify="center"
+            style={{ borderWidth: 1, borderColor: withOpacity(accent, 0.22) }}
           >
             <Icon name={visual.iconLead} size="xxl" color={accent} />
           </Box>
           <View style={styles.heroBadge}>
-            <RiskBadge risk={currentResult.risk} />
+            <RiskBadge risk={currentResult.risk} elevated />
           </View>
         </Row>
         <Stack gap="xs">
@@ -268,22 +288,28 @@ function ResultScreen() {
             {t("result.reportThis")}
           </Button>
         )}
-        <Button
-          variant="ghost"
-          size="sm"
-          icon="share-outline"
-          onPress={() => void handleShare()}
-        >
-          {t("result.shareAsText")}
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          icon="image-outline"
-          onPress={() => void handleShareCard()}
-        >
-          {t("result.shareAsImage")}
-        </Button>
+        <Row gap="xs">
+          <Box flex={1}>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon="share-outline"
+              onPress={() => void handleShare()}
+            >
+              {t("result.shareAsText")}
+            </Button>
+          </Box>
+          <Box flex={1}>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon="image-outline"
+              onPress={() => void handleShareCard()}
+            >
+              {t("result.shareAsImage")}
+            </Button>
+          </Box>
+        </Row>
       </Stack>
 
       <Meta color={themeColors.textMuted} align="center" style={{ marginTop: 8 }}>
