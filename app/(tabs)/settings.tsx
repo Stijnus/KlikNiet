@@ -185,7 +185,9 @@ export default function SettingsScreen() {
           text: t(target === "beta" ? "settings.beta.switchToBeta" : "settings.beta.switchToStable"),
           onPress: () => {
             setChannelBusy(true);
-            void switchToReleaseChannel(target)
+            void switchToReleaseChannel(target, {
+              onBeforeReload: () => updateConfig({ releaseChannel: target }),
+            })
               .then(async (result) => {
                 if (!result.ok) {
                   Alert.alert(t("settings.beta.errorTitle"), t("settings.beta.errorBody"));

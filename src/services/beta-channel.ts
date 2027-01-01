@@ -16,6 +16,7 @@ export interface ReleaseChannelDeps {
   platformOs?: string;
   isDev?: boolean;
   appEnv?: string;
+  onBeforeReload?: () => Promise<void> | void;
 }
 
 export interface ReleaseChannelInfo {
@@ -125,19 +126,40 @@ export async function switchToReleaseChannel(
     };
   }
 
+  const isNativeBeta = updates.channel === "beta";
   const headers: Record<string, string> | null =
     target === "beta"
       ? { "expo-channel-name": "beta" }
-      : updates.channel === "beta"
+      : isNativeBeta
         ? { "expo-channel-name": "production" }
         : null;
   try {
-    updates.setUpdateRequestHeadersOverride(headers);
+    try {
+      updates.setUpdateRequestHeadersOverride(headers);
+    } catch (overrideError) {
+      const msg = overrideError instanceof Error ? overrideError.message : String(overrideError);
+      if (msg.includes("disableAntiBrickingMeasures")) {
+        return {
+          ok: true,
+          mode: "local_preference",
+          channel: target,
+        };
+      }
+      throw overrideError;
+    }
     const check = await updates.checkForUpdateAsync();
     if (!check.isAvailable) {
       if (headers !== null) {
         // Revert header override so the device remains cleanly on its embedded channel until an OTA exists.
         updates.setUpdateRequestHeadersOverride(null);
+      }
+      if (target === "stable" && !isNativeBeta) {
+        // Already running the embedded production/stable binary with no newer OTA needed; persist local switch.
+        return {
+          ok: true,
+          mode: "local_preference",
+          channel: "stable",
+        };
       }
       return {
         ok: true,
@@ -146,6 +168,9 @@ export async function switchToReleaseChannel(
       };
     }
     await updates.fetchUpdateAsync();
+    if (deps?.onBeforeReload) {
+      await deps.onBeforeReload();
+    }
     await updates.reloadAsync();
     return {
       ok: true,

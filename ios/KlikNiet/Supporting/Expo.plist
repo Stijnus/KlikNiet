@@ -6,6 +6,8 @@
     <string>ALWAYS</string>
     <key>EXUpdatesEnabled</key>
     <true/>
+    <key>EXUpdatesDisableAntiBrickingMeasures</key>
+    <true/>
     <key>EXUpdatesLaunchWaitMs</key>
     <integer>0</integer>
     <key>EXUpdatesRuntimeVersion</key>

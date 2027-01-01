@@ -159,3 +159,57 @@ test("switchToReleaseChannel uses local_preference mode in dev/web/disabled upda
   });
   assert.deepEqual(resultDisabled, { ok: true, mode: "local_preference", channel: "beta" });
 });
+
+test("switchToReleaseChannel persists local stable switch on production binary when no OTA is available", async () => {
+  const { adapter, calls } = createFakeUpdates({
+    channel: "production",
+    checkForUpdateAsync: async () => {
+      calls.push({ method: "check" });
+      return { isAvailable: false };
+    },
+  });
+  const result = await switchToReleaseChannel("stable", {
+    updates: adapter,
+    platformOs: "ios",
+    isDev: false,
+  });
+  assert.deepEqual(result, { ok: true, mode: "local_preference", channel: "stable" });
+  assert.deepEqual(calls, [
+    { method: "override", arg: null },
+    { method: "check" },
+  ]);
+});
+
+test("switchToReleaseChannel invokes onBeforeReload before reloading OTA update", async () => {
+  const { adapter, calls } = createFakeUpdates({ channel: "beta" });
+  const result = await switchToReleaseChannel("stable", {
+    updates: adapter,
+    platformOs: "ios",
+    isDev: false,
+    onBeforeReload: async () => {
+      calls.push({ method: "beforeReload" });
+    },
+  });
+  assert.deepEqual(result, { ok: true, mode: "ota_reloaded", channel: "stable" });
+  assert.deepEqual(calls, [
+    { method: "override", arg: { "expo-channel-name": "production" } },
+    { method: "check" },
+    { method: "fetch" },
+    { method: "beforeReload" },
+    { method: "reload" },
+  ]);
+});
+
+test("switchToReleaseChannel falls back to local_preference if anti-bricking blocks header override", async () => {
+  const { adapter } = createFakeUpdates({
+    setUpdateRequestHeadersOverride: () => {
+      throw new Error("Must set disableAntiBrickingMeasures configuration to use updates overriding");
+    },
+  });
+  const result = await switchToReleaseChannel("stable", {
+    updates: adapter,
+    platformOs: "ios",
+    isDev: false,
+  });
+  assert.deepEqual(result, { ok: true, mode: "local_preference", channel: "stable" });
+});

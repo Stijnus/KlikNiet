@@ -109,6 +109,7 @@
     "owner": "stijnus",
     "updates": {
       "url": "https://u.expo.dev/cc44a9a0-79be-41a5-9c5a-1e8164006503",
+      "disableAntiBrickingMeasures": true,
       "requestHeaders": {
         "expo-channel-name": "production"
       }
