@@ -101,7 +101,7 @@ export async function fetchDomainAge(
       body: { hostname },
     });
 
-    if (error) {
+    if (error || !data || typeof data !== "object") {
       return { registeredDays: null, registrationDate: null, error: "rdap_unavailable" };
     }
 

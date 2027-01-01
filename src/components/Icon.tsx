@@ -30,6 +30,9 @@ export const Icon: React.FC<IconProps> = ({
       size={iconSizes[size]}
       color={resolvedColor}
       style={style}
+      accessible={!!accessibilityLabel}
+      accessibilityElementsHidden={!accessibilityLabel}
+      importantForAccessibility={accessibilityLabel ? "auto" : "no"}
       accessibilityLabel={accessibilityLabel}
     />
   );

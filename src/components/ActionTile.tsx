@@ -4,7 +4,7 @@ import { Pressable, type StyleProp, type ViewStyle } from "react-native";
 import { opacity, radii, spacing } from "../theme/tokens";
 import { useThemeColors } from "../theme/ThemeContext";
 import { Icon, type IconName } from "./Icon";
-import { Stack } from "./ui/Layout";
+import { Box, Row, Stack } from "./ui/Layout";
 import { Title, Meta } from "./ui/Typography";
 
 type ActionTileTone = "default" | "quiet" | "caution";
@@ -41,13 +41,13 @@ export const ActionTile: React.FC<ActionTileProps> = ({
 
   const background = {
     default: colors.surfaceRaised,
-    quiet: colors.surfaceContainerLow,
-    caution: colors.suspiciousTint,
+    quiet: colors.surfaceQuiet,
+    caution: colors.tertiaryFixed,
   }[resolvedTone];
 
   const accent = resolvedTone === "caution" ? colors.tertiary : colors.primary;
-  const titleColor = resolvedTone === "caution" ? colors.tertiary : colors.text;
-  const descriptionColor = resolvedTone === "caution" ? colors.suspiciousMuted : colors.textSoft;
+  const titleColor = resolvedTone === "caution" ? colors.onTertiaryFixed : colors.text;
+  const descriptionColor = resolvedTone === "caution" ? colors.tertiary : colors.textSoft;
 
   return (
     <Pressable
@@ -56,19 +56,33 @@ export const ActionTile: React.FC<ActionTileProps> = ({
       accessibilityLabel={accessibilityLabel}
       style={({ pressed }) => [
         {
-          minHeight: 120,
-          borderRadius: radii.xl,
+          minHeight: 88,
+          borderRadius: radii.lg,
           backgroundColor: background,
+          borderWidth: 1,
+          borderColor: colors.borderSoft,
           paddingHorizontal: spacing.md,
-          paddingVertical: spacing.lg,
+          paddingVertical: spacing.md,
         },
         compact && { alignItems: "center", justifyContent: "center" },
         style,
         pressed && { opacity: opacity.pressed },
       ]}
     >
-      <Stack gap="sm" align={compact ? "center" : "flex-start"}>
-        <Icon name={icon} size="xl" color={accent} />
+      <Stack gap="xs" align={compact ? "center" : "flex-start"}>
+        <Row justify="space-between" style={{ width: "100%" }}>
+          <Box
+            width={38}
+            height={38}
+            radius="pill"
+            background={resolvedTone === "caution" ? colors.white : colors.surfaceQuiet}
+            align="center"
+            justify="center"
+          >
+            <Icon name={icon} size="lg" color={accent} />
+          </Box>
+          {!compact ? <Icon name="chevron-forward" size="sm" color={colors.textMuted} /> : null}
+        </Row>
         <Title color={titleColor} align={compact ? "center" : "left"}>
           {title}
         </Title>

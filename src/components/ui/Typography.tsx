@@ -1,5 +1,5 @@
 import React from "react";
-import { Text as RNText, type TextProps as RNTextProps, StyleSheet, type TextStyle } from "react-native";
+import { Text as RNText, type TextProps as RNTextProps, type TextStyle } from "react-native";
 import { typography } from "../../theme/tokens";
 import { useThemeColors } from "../../theme/ThemeContext";
 
@@ -28,6 +28,7 @@ export const Typography: React.FC<TypographyProps> = ({
     ? colors.textSoft
     : colors.text;
   const customStyle: TextStyle = {
+    flexShrink: 1,
     color: color ?? defaultColor,
     ...(color && { color }),
     ...(align && { textAlign: align }),

@@ -3,7 +3,7 @@ import {
   log,
   jsonResponse,
   errorResponse,
-  checkRateLimit,
+  checkClientRateLimit,
 } from "../_shared/hardening.ts";
 
 const allowedEvents = new Set([
@@ -67,7 +67,7 @@ Deno.serve(async (req) => {
       headers: {
         "Access-Control-Allow-Origin": "*",
         "Access-Control-Allow-Methods": "POST, OPTIONS",
-        "Access-Control-Allow-Headers": "Content-Type, Authorization, apikey",
+        "Access-Control-Allow-Headers": "Content-Type, Authorization, apikey, x-client-info",
       },
     });
   }
@@ -76,7 +76,7 @@ Deno.serve(async (req) => {
     return errorResponse("method_not_allowed", 405);
   }
 
-  const rate = checkRateLimit("analytics", 120, 60_000);
+  const rate = checkClientRateLimit(req, "analytics", 60, 300, 60_000);
   if (!rate.allowed) {
     log("warn", "analytics rate limited", { requestId });
     return errorResponse("rate_limited", 429, `Retry after ${rate.retryAfterSec}s`);

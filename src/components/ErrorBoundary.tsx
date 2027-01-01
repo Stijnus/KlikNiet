@@ -44,9 +44,6 @@ export class ErrorBoundary extends React.Component<PropsWithChildren, State> {
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
     captureException(error, { componentStack: info.componentStack ?? "" });
-    if (__DEV__) {
-      console.error("[ErrorBoundary]", error, info.componentStack);
-    }
   }
 
   reset = () => {

@@ -1,10 +1,9 @@
 import React from "react";
-import { Pressable, View, type StyleProp, type ViewStyle } from "react-native";
+import { Pressable, Text, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { opacity, radii, spacing } from "../theme/tokens";
 import { useThemeColors } from "../theme/ThemeContext";
 import { Icon, type IconName } from "./Icon";
-import { Meta } from "./ui/Typography";
 
 export type ChipVariant = "default" | "active" | "risk";
 export type ChipSize = "sm" | "md";
@@ -35,20 +34,26 @@ export const Chip: React.FC<ChipProps> = ({
   const colors = useThemeColors();
 
   const background = {
-    default: colors.surfaceContainerHigh,
+    default: colors.surfaceRaised,
     active: colors.primary,
-    risk: colors.tertiaryContainer,
+    risk: colors.tertiaryFixed,
+  }[variant];
+
+  const borderColor = {
+    default: colors.borderSoft,
+    active: colors.primary,
+    risk: colors.tertiaryFixed,
   }[variant];
 
   const labelColor = {
     default: colors.textSoft,
-    active: colors.textInverse,
+    active: colors.onPrimary,
     risk: colors.onTertiaryFixed,
   }[variant];
 
-  const minHeight = size === "sm" ? 32 : 44;
-  const paddingY = size === "sm" ? spacing.xxs : spacing.xs;
-  const paddingX = size === "sm" ? spacing.sm : spacing.md;
+  const minHeight = size === "sm" ? 34 : 38;
+  const paddingY = size === "sm" ? 6 : 8;
+  const paddingX = size === "sm" ? 13 : 15;
 
   const inner = (
     <View
@@ -59,16 +64,28 @@ export const Chip: React.FC<ChipProps> = ({
           paddingVertical: paddingY,
           borderRadius: radii.pill,
           backgroundColor: background,
+          borderWidth: 1,
+          borderColor,
           alignItems: "center",
           justifyContent: "center",
           flexDirection: "row",
-          gap: spacing.xxs,
+          gap: 6,
         },
         style,
       ]}
     >
-      {icon ? <Icon name={icon} size="sm" color={labelColor} /> : null}
-      <Meta color={labelColor}>{label}</Meta>
+      {icon ? <Icon name={icon} size="xs" color={labelColor} /> : null}
+      <Text
+        style={{
+          fontFamily: variant === "active" ? "Inter_600SemiBold" : "Inter_500Medium",
+          fontSize: size === "sm" ? 12.5 : 13,
+          lineHeight: 17,
+          color: labelColor,
+        }}
+        numberOfLines={1}
+      >
+        {label}
+      </Text>
     </View>
   );
 
@@ -81,7 +98,7 @@ export const Chip: React.FC<ChipProps> = ({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={accessibilityState ?? { selected: variant === "active", disabled }}
-      hitSlop={spacing.xs}
+      hitSlop={{ top: spacing.xs, bottom: spacing.xs, left: 2, right: 2 }}
       style={({ pressed }) => [
         pressed && { opacity: opacity.pressed },
         disabled && { opacity: opacity.disabled },

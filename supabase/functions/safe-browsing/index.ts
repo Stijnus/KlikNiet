@@ -4,7 +4,7 @@ import {
   validateStringField,
   jsonResponse,
   errorResponse,
-  checkRateLimit,
+  checkClientRateLimit,
 } from "../_shared/hardening.ts";
 
 Deno.serve(async (req) => {
@@ -15,17 +15,16 @@ Deno.serve(async (req) => {
       headers: {
         "Access-Control-Allow-Origin": "*",
         "Access-Control-Allow-Methods": "POST, OPTIONS",
-        "Access-Control-Allow-Headers": "Content-Type, Authorization, apikey",
+        "Access-Control-Allow-Headers": "Content-Type, Authorization, apikey, x-client-info",
       },
     });
   }
 
-  const corsHeaders = {
-    "Access-Control-Allow-Origin": "*",
-    "Content-Type": "application/json",
-  };
+  if (req.method !== "POST") {
+    return errorResponse("method_not_allowed", 405);
+  }
 
-  const rate = checkRateLimit("safe-browsing", 60, 60_000);
+  const rate = checkClientRateLimit(req, "safe-browsing", 30, 180, 60_000);
   if (!rate.allowed) {
     log("warn", "safe-browsing rate limited", { requestId });
     return errorResponse("rate_limited", 429, `Retry after ${rate.retryAfterSec}s`);
@@ -78,7 +77,12 @@ Deno.serve(async (req) => {
     clearTimeout(timeout);
 
     if (!response.ok) {
-      log("warn", "safe-browsing API non-ok", { requestId, status: response.status });
+      const failure = await response.json().catch(() => null);
+      const reason = failure?.error?.details?.find((detail: { reason?: string }) => detail.reason)?.reason;
+      log("warn", "safe-browsing API non-ok", {
+        requestId, status: response.status,
+        reason: typeof reason === "string" && /^[A-Z_]{1,80}$/.test(reason) ? reason : "UNKNOWN",
+      });
       return jsonResponse({ threats: [], error: "safe_browsing_unavailable" }, 200);
     }
 

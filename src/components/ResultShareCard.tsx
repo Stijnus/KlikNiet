@@ -5,7 +5,7 @@ import { radii, spacing } from "../theme/tokens";
 import { useThemeColors } from "../theme/ThemeContext";
 import { useT } from "../i18n/index";
 import type { TranslationKey } from "../i18n/types";
-import { Icon } from "./Icon";
+import { BrandMark } from "./BrandMark";
 import { RiskBadge } from "./RiskBadge";
 import { Body, Headline, Meta } from "./ui/Typography";
 import { Stack, Row } from "./ui/Layout";
@@ -30,8 +30,7 @@ export function ResultShareCard({ result }: Props) {
     <View style={[styles.card, { backgroundColor: themeColors.surfaceRaised }]} collapsable={false}>
       <Row justify="space-between" align="center" style={styles.header}>
         <Row gap="xs" align="center" style={styles.brandGroup}>
-          <Icon name="shield-checkmark" size="sm" color={themeColors.primary} />
-          <Meta color={themeColors.primary}>KlikNiet</Meta>
+          <BrandMark size={20} />
         </Row>
         <Meta color={themeColors.textSoft} align="right" style={styles.kindLabel}>
           {t(KIND_LABEL_KEYS[result.kind] as TranslationKey)}
@@ -44,26 +43,27 @@ export function ResultShareCard({ result }: Props) {
       </Stack>
 
       {result.evidence.length > 0 ? (
-        <Stack gap="xs" style={styles.section}>
+        <Stack gap="xs" style={[styles.section, { borderTopColor: themeColors.borderSubtle }]}>
           <Meta color={themeColors.textMuted} style={styles.sectionTitle}>
             {t("components.shareCard.observedDetails")}
           </Meta>
           {result.evidence.slice(0, 4).map((item) => (
-            <Row key={item.label} justify="space-between" style={styles.evidenceRow}>
+            <Stack key={item.label} gap={2}>
               <Meta color={themeColors.textSoft}>{item.label}</Meta>
               <Meta
                 color={item.highlighted ? themeColors.error : themeColors.text}
                 weight={item.highlighted ? "600" : undefined}
+                style={{ flexShrink: 1 }}
               >
                 {item.value}
               </Meta>
-            </Row>
+            </Stack>
           ))}
         </Stack>
       ) : null}
 
       {result.reasons.length > 0 ? (
-        <Stack gap="xs" style={styles.section}>
+        <Stack gap="xs" style={[styles.section, { borderTopColor: themeColors.borderSubtle }]}>
           <Meta color={themeColors.textMuted} style={styles.sectionTitle}>
             {t("components.shareCard.reasons")}
           </Meta>
@@ -102,15 +102,11 @@ const styles = StyleSheet.create({
   body: {},
   section: {
     borderTopWidth: 1,
-    borderTopColor: "rgba(0,0,0,0.08)",
     paddingTop: spacing.sm,
   },
   sectionTitle: {
     textTransform: "uppercase",
     letterSpacing: 0.5,
-  },
-  evidenceRow: {
-    gap: spacing.sm,
   },
   footer: {
     marginTop: spacing.xs,

@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { BackHandler } from "react-native";
+import { Alert, BackHandler, Linking } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 
 import { Button } from "../src/components/Button";
@@ -14,16 +14,28 @@ import { Body, Label, Meta, Title } from "../src/components/ui/Typography";
 import { Surface } from "../src/components/ui/Surface";
 import { ValidatingSkeleton } from "../src/components/ValidatingSkeleton";
 import { useAppState } from "../src/state/app-state";
-import { iconContainers, radii } from "../src/theme/tokens";
+import { useConfig } from "../src/state/ConfigContext";
+import { iconContainers } from "../src/theme/tokens";
 import { useThemeColors } from "../src/theme/ThemeContext";
 import { useT } from "../src/i18n/index";
 import type { MessageSource } from "../src/domain/scan";
 
 function MessageCheckScreen() {
-  const { messageFlow, setMessageInput, setMessageSource, loadExampleMessage, analyzeMessageFlow } = useAppState();
+  const { messageFlow, setMessageInput, setMessageSource, pasteMessageFromClipboard, loadExampleMessage, analyzeMessageFlow } = useAppState();
+  const config = useConfig();
   const themeColors = useThemeColors();
   const t = useT();
   const isValidating = messageFlow.status === "validating";
+  const whatsappBotNumber = (process.env.EXPO_PUBLIC_WHATSAPP_BOT_NUMBER ?? "").replace(/[^\d]/g, "");
+
+  function handleOpenWhatsAppBot() {
+    if (!whatsappBotNumber) {
+      Alert.alert(t("whatsappBot.notConfiguredTitle"), t("whatsappBot.notConfiguredBody"));
+      return;
+    }
+    const url = `https://wa.me/${whatsappBotNumber}?text=${encodeURIComponent(t("whatsappBot.prefill"))}`;
+    void Linking.openURL(url).catch(() => {});
+  }
 
   const sourceOptions = [
     { value: "sms" as MessageSource, label: "SMS" },
@@ -53,8 +65,8 @@ function MessageCheckScreen() {
     >
       <Surface tone="default" variant="editorial" gap="md">
         <Row gap="sm">
-          <Box background={themeColors.primary} radius="xs" width={iconContainers.lg} height={iconContainers.lg} align="center" justify="center">
-            <Icon name="chatbubble-outline" size="xl" color={themeColors.textInverse} />
+          <Box background={themeColors.surfaceQuiet} radius="pill" width={iconContainers.lg} height={iconContainers.lg} align="center" justify="center">
+            <Icon name="chatbubble-outline" size="xl" color={themeColors.jade} />
           </Box>
           <Stack flex={1} gap={2}>
             <Title>{t("messageCheck.card.title")}</Title>
@@ -85,6 +97,9 @@ function MessageCheckScreen() {
         />
 
         <Stack gap="xs">
+          <Button variant="secondary" size="sm" icon="clipboard-outline" onPress={() => void pasteMessageFromClipboard()}>
+            {t("messageCheck.btn.paste")}
+          </Button>
           <Button variant="ghost" size="sm" onPress={loadExampleMessage}>
             {t("messageCheck.btn.example")}
           </Button>
@@ -114,10 +129,32 @@ function MessageCheckScreen() {
         </Stack>
       </Surface>
 
+      {config.featureFlags.enableWhatsAppBot ? (
+        <Surface tone="accent" variant="panel" gap="sm">
+          <Row gap="sm" align="center">
+            <Box background={themeColors.surfaceRaised} radius="pill" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
+              <Icon name="logo-whatsapp" size="md" color={themeColors.jade} />
+            </Box>
+            <Stack flex={1} gap={1}>
+              <Title>{t("whatsappBot.title")}</Title>
+              <Meta color={themeColors.textSoft}>{t("whatsappBot.subtitle")}</Meta>
+            </Stack>
+          </Row>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon="logo-whatsapp"
+            onPress={handleOpenWhatsAppBot}
+          >
+            {t("whatsappBot.btn.open")}
+          </Button>
+        </Surface>
+      ) : null}
+
       <Surface tone="muted" variant="panel" gap="md">
         <Row gap="sm" align="center">
-          <Box background={themeColors.primary} radius="xs" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
-            <Icon name="eye-outline" size="md" color={themeColors.textInverse} />
+          <Box background={themeColors.surfaceRaised} radius="pill" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
+            <Icon name="eye-outline" size="md" color={themeColors.jade} />
           </Box>
           <Title>{t("messageCheck.eyePanel.title")}</Title>
         </Row>
@@ -129,8 +166,8 @@ function MessageCheckScreen() {
             t("messageCheck.eyePanel.item4"),
           ].map((item) => (
             <Row key={item} gap="sm" align="center">
-              <Box background={themeColors.primary} radius="xs" width={iconContainers.sm} height={iconContainers.sm} align="center" justify="center">
-                <Icon name="checkmark" size="xs" color={themeColors.textInverse} />
+              <Box background={themeColors.surfaceRaised} radius="pill" width={iconContainers.sm} height={iconContainers.sm} align="center" justify="center">
+                <Icon name="checkmark" size="xs" color={themeColors.jade} />
               </Box>
               <Body color={themeColors.textSoft} style={{ flex: 1 }}>{item}</Body>
             </Row>

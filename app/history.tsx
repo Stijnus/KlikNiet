@@ -3,6 +3,7 @@ import { FlatList, Pressable, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 
 import { ErrorBoundary } from "../src/components/ErrorBoundary";
+import { EditorialHeading } from "../src/components/EditorialHeading";
 import { FlowHeader } from "../src/components/FlowHeader";
 import { Icon } from "../src/components/Icon";
 import { RiskBadge } from "../src/components/RiskBadge";
@@ -11,12 +12,13 @@ import { Button } from "../src/components/Button";
 import { getScanHistory } from "../src/repositories/scan-history";
 import { useAppState } from "../src/state/app-state";
 import { useThemeColors } from "../src/theme/ThemeContext";
-import { layout, radii, spacing, iconContainers, opacity } from "../src/theme/tokens";
+import { layout, spacing, iconContainers, opacity } from "../src/theme/tokens";
 import { Box, Row, Stack } from "../src/components/ui/Layout";
-import { Body, Headline, Label, Meta, Title } from "../src/components/ui/Typography";
+import { Body, Label, Meta } from "../src/components/ui/Typography";
 import { Surface } from "../src/components/ui/Surface";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { formatTimeAgo } from "../src/utils/time";
+import { getLocalizedScanHeadline } from "../src/services/scan-localization";
 import type { ScanResult } from "../src/domain/scan";
 import { useT } from "../src/i18n/index";
 import type { TranslationKey } from "../src/i18n/types";
@@ -94,9 +96,17 @@ function HistoryScreen() {
   }, []);
 
   const groups = groupByDate(history);
-  const flatData = groups.flatMap((group) =>
-    group.items.map((item) => ({ type: "item" as const, item, group: group.label }))
-  );
+  type HistoryRow =
+    | { type: "header"; label: string; key: string }
+    | { type: "item"; item: ScanResult; key: string };
+  const flatData: HistoryRow[] = groups.flatMap((group) => [
+    { type: "header" as const, label: group.label, key: `header-${group.label}` },
+    ...group.items.map((item, idx) => ({
+      type: "item" as const,
+      item,
+      key: `item-${group.label}-${item.kind}-${item.createdAt}-${idx}`,
+    })),
+  ]);
 
   const handleItemPress = (item: ScanResult) => {
     loadHistoryResult(item);
@@ -110,11 +120,11 @@ function HistoryScreen() {
       </View>
       <FlatList
         data={flatData}
-        keyExtractor={(d) => `${d.item.createdAt}-${d.group}`}
+        keyExtractor={(d) => d.key}
         contentContainerStyle={styles.content}
         ListHeaderComponent={
           <Stack gap="xs" style={styles.titleBlock}>
-            <Headline>{t("history.headline")}</Headline>
+            <EditorialHeading>{t("history.headline")}</EditorialHeading>
             <Body color={themeColors.textSoft}>
               {loaded && history.length === 0
                 ? t("history.empty.body")
@@ -128,7 +138,7 @@ function HistoryScreen() {
               icon="search-outline"
               title={t("history.empty.title")}
               body={t("history.empty.bodyLong")}
-              tone="quiet"
+              tone="default"
               action={
                 <Button variant="secondary" size="sm" onPress={() => router.replace("/")}>
                   {t("history.goHome")}
@@ -138,20 +148,29 @@ function HistoryScreen() {
           ) : null
         }
         renderItem={({ item: row }) => {
+          if (row.type === "header") {
+            return (
+              <Label color={themeColors.textSoft} style={styles.groupHeader}>
+                {row.label}
+              </Label>
+            );
+          }
+
           const item = row.item;
+          const localizedHeadline = getLocalizedScanHeadline(item, t);
 
           return (
             <Pressable
               onPress={() => handleItemPress(item)}
               accessibilityRole="button"
-              accessibilityLabel={`${t(KIND_LABELS[item.kind])}: ${item.headline}`}
+              accessibilityLabel={`${t(KIND_LABELS[item.kind])}: ${localizedHeadline}`}
               style={({ pressed }) => pressed && { opacity: opacity.pressed }}
             >
               <Surface tone="default" variant="panel" gap="sm" style={styles.card}>
                 <Row gap="sm" justify="space-between" align="flex-start" style={styles.cardHeader}>
                   <Row gap="sm" align="center" style={styles.historyMeta}>
-                    <Box background={themeColors.surfaceContainerHigh} radius="xs" width={iconContainers.sm} height={iconContainers.sm} align="center" justify="center">
-                      <Icon name={KIND_ICONS[item.kind] as any} size="sm" color={themeColors.primary} />
+                    <Box background={themeColors.surfaceQuiet} radius="pill" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
+                      <Icon name={KIND_ICONS[item.kind] as any} size="md" color={themeColors.jade} />
                     </Box>
                     <Stack gap={2}>
                       <Label color={themeColors.textSoft}>{t(KIND_LABELS[item.kind])}</Label>
@@ -162,7 +181,7 @@ function HistoryScreen() {
                     <RiskBadge risk={item.risk} />
                   </View>
                 </Row>
-                <Body>{item.headline}</Body>
+                <Body>{localizedHeadline}</Body>
               </Surface>
             </Pressable>
           );
@@ -189,6 +208,11 @@ const styles = StyleSheet.create({
   titleBlock: {
     paddingTop: spacing.lg,
     paddingBottom: spacing.sm,
+  },
+  groupHeader: {
+    paddingTop: spacing.xs,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
   },
   card: {
   },

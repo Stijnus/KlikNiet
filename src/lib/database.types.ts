@@ -19,6 +19,10 @@ export type Database = {
           source: string | null;
           created_at: string;
           published: boolean | null;
+          country: string;
+          locale: string;
+          source_url: string | null;
+          category: string;
         };
         Insert: never;
         Update: never;

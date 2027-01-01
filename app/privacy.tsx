@@ -4,7 +4,7 @@ import { Screen } from "../src/components/Screen";
 import { Surface } from "../src/components/ui/Surface";
 import { Box, Stack } from "../src/components/ui/Layout";
 import { Body, Title } from "../src/components/ui/Typography";
-import { iconContainers, radii } from "../src/theme/tokens";
+import { iconContainers } from "../src/theme/tokens";
 import { useThemeColors } from "../src/theme/ThemeContext";
 import { useT } from "../src/i18n/index";
 import type { TranslationKey } from "../src/i18n/types";
@@ -61,14 +61,14 @@ export default function PrivacyScreen() {
           <Surface key={section.id} tone="default" variant="panel" gap="sm">
             <Stack gap="xs">
               <Box
-                background={colors.primary}
-                radius="xs"
+                background={colors.surfaceQuiet}
+                radius="pill"
                 width={iconContainers.md}
                 height={iconContainers.md}
                 align="center"
                 justify="center"
               >
-                <Icon name={section.icon} size="md" color={colors.textInverse} />
+                <Icon name={section.icon} size="md" color={colors.jade} />
               </Box>
               <Title>{t(section.title as TranslationKey)}</Title>
               <Body color={colors.textSoft}>{t(section.body as TranslationKey, { reportTarget })}</Body>

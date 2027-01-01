@@ -22,22 +22,22 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   title,
   body,
   action,
-  tone = "quiet",
+  tone = "default",
   iconColor,
 }) => {
   const colors = useThemeColors();
-  const accent = iconColor ?? colors.primary;
+  const accent = iconColor ?? colors.jade;
   const containerSize = iconContainers.lg;
 
   return (
     <Surface tone={tone} variant="panel" gap="md">
-      <Stack align="center" gap="md" paddingY="md">
+      <Stack align="center" gap="sm" paddingY="md">
         <View
           style={{
             width: containerSize,
             height: containerSize,
             borderRadius: radii.pill,
-            backgroundColor: colors.surfaceContainerHighest,
+            backgroundColor: colors.primaryContainer,
             alignItems: "center",
             justifyContent: "center",
           }}

@@ -5,14 +5,50 @@ import { getCountryProfile } from "../domain/country";
 import { buildRecommendedActions, deriveRiskFromReasons } from "./analysis-helpers";
 import { t } from "../i18n/index";
 
-const GENERIC_BRAND_KEYWORDS = ["bank", "visa", "mastercard"];
-const SUSPICIOUS_TERMS = ["verify", "secure", "update", "wallet", "gift", "reward", "login", "account", "unlock"];
-const SHORTENER_HOSTS = ["bit.ly", "tinyurl.com", "t.co", "shorturl.at", "tiny.cc", "cutt.ly"];
-const SUSPICIOUS_TLDS = [".click", ".top", ".xyz", ".ru", ".zip"];
+const GENERIC_BRAND_KEYWORDS = ["bank", "visa", "mastercard", "paypal"];
+const SUSPICIOUS_TERMS = [
+  "verify", "secure", "update", "wallet", "gift", "reward", "login", "account", "unlock",
+  "bevestig", "verifieer", "heractiveer", "deblokkeer", "betaling", "terugbetaling", "pakket", "levering", "boete",
+  "verifier", "securite", "remboursement", "colis", "facture",
+  "bestaetigen", "entsperren", "zahlung",
+];
+export const SHORTENER_HOSTS = [
+  "bit.ly", "tinyurl.com", "t.co", "shorturl.at", "tiny.cc", "cutt.ly",
+  "qrco.de", "me-qr.com", "qr.io", "linktr.ee", "rebrand.ly", "rb.gy", "is.gd", "s.id", "t.ly", "ow.ly",
+];
+const ABUSED_HOSTING_SUFFIXES = [
+  "pages.dev", "workers.dev", "vercel.app", "netlify.app", "web.app",
+  "firebaseapp.com", "github.io", "sites.google.com", "notion.site", "canva.site", "typeform.com",
+];
+const SUSPICIOUS_TLDS = [
+  ".click", ".top", ".xyz", ".ru", ".zip",
+  ".cfd", ".sbs", ".shop", ".online", ".site", ".icu", ".vip", ".buzz", ".cc", ".mov",
+];
 const MAX_LINK_LENGTH = 2048;
 
 function normalizeHostname(hostname: string) {
   return hostname.toLowerCase().replace(/\.$/, "");
+}
+
+function normalizeLeetspeak(value: string, oneAs: "i" | "l" = "i"): string {
+  return value
+    .replace(/0/g, "o")
+    .replace(/1/g, oneAs)
+    .replace(/3/g, "e")
+    .replace(/4/g, "a")
+    .replace(/5/g, "s");
+}
+
+export function isShortenerHost(hostname: string): boolean {
+  const host = normalizeHostname(hostname);
+  return SHORTENER_HOSTS.some((item) => host === item || host.endsWith(`.${item}`));
+}
+
+function isAbusedHosting(hostname: string, pathname: string): boolean {
+  if (hostname === "docs.google.com" && pathname.toLowerCase().startsWith("/forms/")) {
+    return true;
+  }
+  return ABUSED_HOSTING_SUFFIXES.some((suffix) => hostname === suffix || hostname.endsWith(`.${suffix}`));
 }
 
 function isTrustedDomain(hostname: string, trustedDomains: string[]) {
@@ -21,7 +57,24 @@ function isTrustedDomain(hostname: string, trustedDomains: string[]) {
 
 function hasBrandKeyword(hostname: string, config: AppConfig) {
   const countryKeywords = getCountryProfile(config.country).brandKeywords;
-  return [...countryKeywords, ...GENERIC_BRAND_KEYWORDS].some((keyword) => hostname.includes(keyword));
+  const hostVariants = [
+    hostname,
+    normalizeLeetspeak(hostname, "i"),
+    normalizeLeetspeak(hostname, "l"),
+  ];
+  return hostVariants.some((variant) => {
+    const tokens = variant.split(/[.-]+/).filter(Boolean);
+    return [...countryKeywords, ...GENERIC_BRAND_KEYWORDS].some((keyword) => {
+      const kw = keyword.toLowerCase().trim();
+      if (kw.includes(" ")) {
+        return variant.includes(kw.replace(/\s+/g, "-")) || variant.includes(kw.replace(/\s+/g, ""));
+      }
+      if (kw.length <= 4) {
+        return tokens.includes(kw);
+      }
+      return tokens.includes(kw) || variant.includes(kw);
+    });
+  });
 }
 
 function hasSuspiciousTerm(value: string) {
@@ -77,6 +130,7 @@ export function prepareLinkInput(raw: string): LinkScanInput {
 
   try {
     const parsed = new URL(candidate);
+    if (!["http:", "https:"].includes(parsed.protocol)) throw new Error("Unsupported protocol");
     const hostname = normalizeHostname(parsed.hostname);
 
     if (!hostname || !hostname.includes(".")) {
@@ -118,7 +172,6 @@ export function analyzeLink(input: LinkScanInput, config: AppConfig = defaultCon
   const parsed = new URL(input.normalized);
   const host = input.hostname;
   const trustedDomain = isTrustedDomain(host, config.trustedDomains);
-  const rawLower = input.raw.toLowerCase();
   const pathAndQuery = `${parsed.pathname}${parsed.search}`.toLowerCase();
   const reasons: ScanReason[] = [];
   const evidence = [
@@ -136,7 +189,7 @@ export function analyzeLink(input: LinkScanInput, config: AppConfig = defaultCon
     });
   }
 
-  if (SHORTENER_HOSTS.some((item) => host === item || host.endsWith(`.${item}`))) {
+  if (isShortenerHost(host)) {
     reasons.push({
       id: "shortener",
       label: t("link.reason.shortener.label"),
@@ -145,7 +198,16 @@ export function analyzeLink(input: LinkScanInput, config: AppConfig = defaultCon
     });
   }
 
-  if (hasSuspiciousTld(host) || isIpHost(host) || host.startsWith("xn--")) {
+  if (isAbusedHosting(host, parsed.pathname)) {
+    reasons.push({
+      id: "abused-hosting",
+      label: t("link.reason.abusedHosting.label"),
+      detail: t("link.reason.abusedHosting.detail"),
+      severity: "caution",
+    });
+  }
+
+  if (hasSuspiciousTld(host) || isIpHost(host) || host.split(".").some((label) => label.startsWith("xn--"))) {
     reasons.push({
       id: "host-shape",
       label: t("link.reason.hostShape.label"),
@@ -154,7 +216,7 @@ export function analyzeLink(input: LinkScanInput, config: AppConfig = defaultCon
     });
   }
 
-  if (parsed.username || parsed.password || rawLower.includes("@")) {
+  if (parsed.username || parsed.password) {
     reasons.push({
       id: "at-sign",
       label: t("link.reason.atSign.label"),

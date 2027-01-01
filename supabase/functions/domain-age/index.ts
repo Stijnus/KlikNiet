@@ -4,7 +4,7 @@ import {
   validateStringField,
   jsonResponse,
   errorResponse,
-  checkRateLimit,
+  checkClientRateLimit,
 } from "../_shared/hardening.ts";
 
 const MULTI_PART_TLDS = [
@@ -15,9 +15,14 @@ const MULTI_PART_TLDS = [
   "com.tr", "com.sg", "com.hk", "com.my",
 ];
 
+const NO_PUBLIC_RDAP_TLDS = [".be", ".lu"];
+
+const HOSTNAME_REGEX = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i;
+
 function extractRegistrableDomain(hostname: string): string | null {
   const host = hostname.toLowerCase().replace(/\.$/, "");
   if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return null;
+  if (!HOSTNAME_REGEX.test(host)) return null;
   const parts = host.split(".");
   if (parts.length < 2) return null;
   for (const tld of MULTI_PART_TLDS) {
@@ -29,6 +34,14 @@ function extractRegistrableDomain(hostname: string): string | null {
   return parts.slice(-2).join(".");
 }
 
+function getRdapUrl(domain: string): string {
+  const encoded = encodeURIComponent(domain);
+  if (domain.endsWith(".nl")) {
+    return `https://rdap.sidn.nl/domain/${encoded}`;
+  }
+  return `https://rdap.org/domain/${encoded}`;
+}
+
 Deno.serve(async (req) => {
   const requestId = createRequestId();
 
@@ -37,17 +50,16 @@ Deno.serve(async (req) => {
       headers: {
         "Access-Control-Allow-Origin": "*",
         "Access-Control-Allow-Methods": "POST, OPTIONS",
-        "Access-Control-Allow-Headers": "Content-Type, Authorization, apikey",
+        "Access-Control-Allow-Headers": "Content-Type, Authorization, apikey, x-client-info",
       },
     });
   }
 
-  const corsHeaders = {
-    "Access-Control-Allow-Origin": "*",
-    "Content-Type": "application/json",
-  };
+  if (req.method !== "POST") {
+    return errorResponse("method_not_allowed", 405);
+  }
 
-  const rate = checkRateLimit("domain-age", 120, 60_000);
+  const rate = checkClientRateLimit(req, "domain-age", 60, 300, 60_000);
   if (!rate.allowed) {
     log("warn", "domain-age rate limited", { requestId });
     return errorResponse("rate_limited", 429, `Retry after ${rate.retryAfterSec}s`);
@@ -75,7 +87,7 @@ Deno.serve(async (req) => {
 
     let rdapResponse: Response;
     try {
-      rdapResponse = await fetch(`https://rdap.org/domain/${domain}`, {
+      rdapResponse = await fetch(getRdapUrl(domain), {
         signal: controller.signal,
         headers: { Accept: "application/rdap+json" },
       });
@@ -88,6 +100,9 @@ Deno.serve(async (req) => {
 
     if (!rdapResponse.ok) {
       log("warn", "domain-age RDAP non-ok", { requestId, domain, status: rdapResponse.status });
+      if (rdapResponse.status === 404 && NO_PUBLIC_RDAP_TLDS.some((tld) => domain.endsWith(tld))) {
+        return jsonResponse({ registeredDays: null, registrationDate: null, error: null }, 200);
+      }
       return jsonResponse({ registeredDays: null, registrationDate: null, error: "domain_not_found" }, 200);
     }
 
@@ -101,6 +116,10 @@ Deno.serve(async (req) => {
     }
 
     const registrationDate = new Date(registrationEvent.eventDate);
+    if (Number.isNaN(registrationDate.getTime())) {
+      log("warn", "domain-age invalid registration date", { requestId, domain });
+      return jsonResponse({ registeredDays: null, registrationDate: null, error: "parse_error" }, 200);
+    }
     const registeredDays = Math.floor((Date.now() - registrationDate.getTime()) / 86_400_000);
 
     log("info", "domain-age success", { requestId, domain, registeredDays });

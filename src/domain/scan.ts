@@ -1,5 +1,6 @@
 import type { RiskLevel } from "./risk";
 import type { CountryCode } from "./country";
+import type { TranslationKey } from "../i18n/types";
 
 export type ScanKind = "link" | "phone" | "screenshot" | "message" | "qr" | "email-header";
 export type MessageSource = "sms" | "whatsapp" | "email" | "messenger" | "other";
@@ -29,7 +30,9 @@ export interface ScanResult {
   kind: ScanKind;
   risk: RiskLevel;
   headline: string;
+  headlineKey?: TranslationKey;
   summary: string;
+  summaryKey?: TranslationKey;
   reasons: ScanReason[];
   recommendedActions: ScanAction[];
   evidence: EvidenceItem[];
@@ -51,7 +54,7 @@ export interface PhoneScanInput {
   digits: string;
   countryCode: string | null;
   nationalNumber: string;
-  isBelgianFormat: boolean;
+  isLocalFormat: boolean;
   localCountry: CountryCode;
   validationError: string | null;
 }
@@ -87,6 +90,8 @@ export type ScreenshotSignalSelection = Record<ScreenshotSignalKey, boolean>;
 export interface ScreenshotScanInput {
   asset: ScreenshotAsset | null;
   signalSelections: ScreenshotSignalSelection;
+  extractedText?: string | null;
+  detectedChannel?: MessageSource | null;
   validationError: string | null;
 }
 
@@ -94,13 +99,14 @@ export interface MessageScanInput {
   raw: string;
   source: MessageSource;
   extractedLinks: LinkScanInput[];
+  extractedPhones?: string[];
   validationError: string | null;
 }
 
 export interface QrScanInput {
   raw: string;
   decodedUrl: LinkScanInput | null;
-  contentType: "url" | "text" | "wifi" | "vcard" | "other";
+  contentType: "url" | "epc" | "phone" | "sms" | "wifi" | "vcard" | "text" | "other";
   validationError: string | null;
 }
 
@@ -108,6 +114,8 @@ export interface EmailHeaderScanInput {
   raw: string;
   validationError: string | null;
 }
+
+export type AlertCategory = "phishing" | "data_breach" | "banking" | "delivery" | "outage" | "other";
 
 export interface AlertItem {
   id: string;
@@ -119,6 +127,8 @@ export interface AlertItem {
   source: string;
   country: CountryCode;
   sourceUrl?: string;
+  evergreen?: boolean;
+  category?: AlertCategory;
 }
 
 export interface EmergencyAction {

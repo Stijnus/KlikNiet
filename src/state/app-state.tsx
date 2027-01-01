@@ -8,7 +8,6 @@ import { useConfig } from "./ConfigContext";
 import type {
   MessageSource,
   ScanKind,
-  ScanReason,
   ScanResult,
   ScreenshotAsset,
   ScreenshotSignalKey,
@@ -18,12 +17,9 @@ import {
   initialState,
   createEmptyLinkInput,
   createEmptyPhoneInput,
-  createEmptyScreenshotInput,
   createEmptyMessageInput,
   createEmptyQrInput,
   createEmptyEmailHeaderInput,
-  type AppState,
-  type AppAction,
   type LinkFlowState,
   type PhoneFlowState,
   type ScreenshotFlowState,
@@ -31,35 +27,28 @@ import {
   type QrFlowState,
   type EmailHeaderFlowState,
 } from "./app-state-reducer";
-import { exampleLink, exampleMessage, examplePhoneNumber, exampleQrUrl } from "../repositories/examples";
+import { getExampleLink, getExampleMessage, getExamplePhoneNumber, getExampleQrUrl } from "../repositories/examples";
 import { addScanResult } from "../repositories/scan-history";
-import { analyzeLink, prepareLinkInput } from "../services/link-analysis";
+import { prepareLinkInput } from "../services/link-analysis";
 import { analyzeMessage, prepareMessageInput } from "../services/message-analysis";
 import { analyzePhone, preparePhoneInput } from "../services/phone-analysis";
 import {
-  analyzeScreenshotChecklist,
-  createInitialScreenshotSignalSelection,
+  analyzeScreenshotCombined,
   validateScreenshotInput,
 } from "../services/screenshot-analysis";
 import { analyzeQr, prepareQrInput } from "../services/qr-analysis";
-import { fetchDomainAge, buildDomainAgeReasons, buildDomainAgeEvidence } from "../services/domain-age";
-import {
-  fetchSafeBrowsing,
-  buildSafeBrowsingReasons,
-  buildSafeBrowsingEvidence,
-  fetchVirusTotal,
-  buildVirusTotalReasons,
-  buildVirusTotalEvidence,
-} from "../services/url-reputation";
+import { analyzeLinkWithReputation } from "../services/link-reputation-analysis";
 import { fetchTellows, buildTellowsReasons, buildTellowsEvidence } from "../services/phone-reputation";
 import {
   fetchEmailHeaderAnalysis,
-  buildEmailHeaderReasons,
-  buildEmailHeaderEvidence,
+  buildEmailHeaderResult,
+  analyzeCombinedEml,
   prepareEmailHeaderInput,
 } from "../services/email-header-analysis";
+import { fetchIpReputation } from "../services/ip-reputation";
+import { splitRawEml } from "../services/input-classifier";
 import { deriveRiskFromReasons, buildRecommendedActions } from "../services/analysis-helpers";
-import { t } from "../i18n/index";
+import { getLocale, t } from "../i18n/index";
 
 type AppStateValue = {
   activeKind: ScanKind;
@@ -83,9 +72,12 @@ type AppStateValue = {
   captureScreenshotWithCamera: () => Promise<void>;
   clearScreenshotSelection: () => void;
   toggleScreenshotSignal: (signal: ScreenshotSignalKey) => void;
+  setScreenshotSignal: (signal: ScreenshotSignalKey, value: boolean) => void;
+  setScreenshotExtractedText: (text: string | null, detectedChannel?: MessageSource | null) => void;
   analyzeScreenshotFlow: () => Promise<boolean>;
-  setMessageInput: (value: string) => void;
+  setMessageInput: (value: string, source?: MessageSource) => void;
   setMessageSource: (source: MessageSource) => void;
+  pasteMessageFromClipboard: () => Promise<void>;
   loadExampleMessage: () => void;
   analyzeMessageFlow: () => Promise<boolean>;
   setQrInput: (value: string) => void;
@@ -93,6 +85,7 @@ type AppStateValue = {
   analyzeQrFlow: () => Promise<boolean>;
   clearQr: () => void;
   setEmailHeaderInput: (value: string) => void;
+  pasteEmailHeaderFromClipboard: () => Promise<void>;
   analyzeEmailHeaderFlow: () => Promise<boolean>;
   loadHistoryResult: (result: ScanResult) => void;
   setScreenshotAssetFromUri: (uri: string) => Promise<void>;
@@ -159,7 +152,7 @@ export function AppStateProvider({ children }: PropsWithChildren) {
           dispatch({ type: "SET_LINK_ERROR", error: t("error.clipboard.failed") });
         }
       },
-      loadExampleLink: () => dispatch({ type: "SET_LINK_RAW", input: prepareLinkInput(exampleLink) }),
+      loadExampleLink: () => dispatch({ type: "SET_LINK_RAW", input: prepareLinkInput(getExampleLink(config.country)) }),
       analyzeLinkFlow: async () => {
         const prepared = prepareLinkInput(state.link.input.raw);
         if (prepared.validationError) {
@@ -169,59 +162,7 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         dispatch({ type: "SET_LINK_VALIDATING" });
         await new Promise<void>((resolve) => setTimeout(resolve, 0));
         try {
-          const localResult = analyzeLink(prepared, config);
-
-          // Fetch domain age and Safe Browsing in parallel — never blocks or throws
-          const [domainAgeResponse, safeBrowsingResponse] = await Promise.all([
-            fetchDomainAge(prepared.hostname, config.featureFlags),
-            fetchSafeBrowsing(prepared.normalized, config.featureFlags),
-          ]);
-
-          const domainAgeReasons = buildDomainAgeReasons(domainAgeResponse);
-          const domainAgeEvidence = buildDomainAgeEvidence(domainAgeResponse);
-          const sbReasons = buildSafeBrowsingReasons(safeBrowsingResponse);
-          const sbEvidence = buildSafeBrowsingEvidence(safeBrowsingResponse);
-
-          // Conditional VirusTotal: only if Safe Browsing clean AND local risk >= caution
-          let vtReasons: ScanReason[] = [];
-          let vtEvidence: import("../domain/scan").EvidenceItem | null = null; // EvidenceItem not in top-level import yet
-          const sbClean = safeBrowsingResponse.threats.length === 0 && !safeBrowsingResponse.error;
-
-          if (sbClean && (localResult.risk === "caution" || localResult.risk === "suspicious" || localResult.risk === "high_risk")) {
-            const vtResponse = await fetchVirusTotal(prepared.normalized, config.featureFlags);
-            vtReasons = buildVirusTotalReasons(vtResponse);
-            vtEvidence = buildVirusTotalEvidence(vtResponse);
-          }
-
-          // Merge reasons and re-derive risk
-          const mergedReasons = [
-            ...localResult.reasons,
-            ...domainAgeReasons,
-            ...sbReasons,
-            ...vtReasons,
-          ];
-          const mergedRisk = deriveRiskFromReasons(mergedReasons, "low");
-          const mergedEvidence = [
-            ...localResult.evidence,
-            ...(domainAgeEvidence ? [domainAgeEvidence] : []),
-            ...(sbEvidence ? [sbEvidence] : []),
-            ...(vtEvidence ? [vtEvidence] : []),
-          ];
-
-          const linkResult: ScanResult = {
-            ...localResult,
-            reasons: mergedReasons,
-            risk: mergedRisk,
-            evidence: mergedEvidence,
-            recommendedActions: buildRecommendedActions(mergedRisk, "link"),
-            headline:
-              mergedRisk === "high_risk" ? t("link.headline.high_risk")
-              : mergedRisk === "suspicious" ? t("link.headline.suspicious")
-              : mergedRisk === "caution" ? t("link.headline.caution")
-              : t("link.headline.low"),
-            summary:
-              mergedRisk === "low" ? t("link.summary.low") : t("link.summary.nonLow"),
-          };
+          const linkResult = await analyzeLinkWithReputation(prepared, config);
 
           dispatch({ type: "SET_LINK_RESULT", result: linkResult });
           void addScanResult(linkResult);
@@ -235,7 +176,7 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         const prepared = value.trim() ? preparePhoneInput(value, config.country) : createEmptyPhoneInput();
         dispatch({ type: "SET_PHONE_RAW", input: prepared });
       },
-      loadExamplePhoneNumber: () => dispatch({ type: "SET_PHONE_RAW", input: preparePhoneInput(examplePhoneNumber, config.country) }),
+      loadExamplePhoneNumber: () => dispatch({ type: "SET_PHONE_RAW", input: preparePhoneInput(getExamplePhoneNumber(config.country), config.country) }),
       analyzePhoneFlow: async () => {
         const prepared = preparePhoneInput(state.phone.input.raw, config.country);
         if (prepared.validationError) {
@@ -252,8 +193,12 @@ export function AppStateProvider({ children }: PropsWithChildren) {
           const tellowsReasons = buildTellowsReasons(tellowsResponse);
           const tellowsEvidence = buildTellowsEvidence(tellowsResponse);
 
-          // Merge reasons and re-derive risk
-          const mergedReasons = [...localResult.reasons, ...tellowsReasons];
+          // Merge reasons and re-derive risk; drop neutral-phone when real reputation reasons exist.
+          const hasRealTellowsReason = tellowsReasons.some((r) => !r.id.endsWith("-unavailable"));
+          const baseReasons = hasRealTellowsReason
+            ? localResult.reasons.filter((r) => r.id !== "neutral-phone")
+            : localResult.reasons;
+          const mergedReasons = [...baseReasons, ...tellowsReasons];
           const mergedRisk = deriveRiskFromReasons(mergedReasons, "caution");
           const mergedEvidence = tellowsEvidence
             ? [...localResult.evidence, tellowsEvidence]
@@ -283,52 +228,63 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         }
       },
       pickScreenshotFromLibrary: async () => {
-        const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-        if (!permission.granted) {
-          const message = permission.canAskAgain
-            ? t("error.library.permission")
-            : t("error.library.denied");
-          dispatch({ type: "SET_SCREENSHOT_ERROR", error: message });
-          if (!permission.canAskAgain) {
-            dispatch({ type: "SET_SCREENSHOT_PERMISSION_DENIED_PERMANENTLY" });
+        try {
+          const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+          if (!permission.granted) {
+            const message = permission.canAskAgain
+              ? t("error.library.permission")
+              : t("error.library.denied");
+            dispatch({ type: "SET_SCREENSHOT_ERROR", error: message });
+            if (!permission.canAskAgain) {
+              dispatch({ type: "SET_SCREENSHOT_PERMISSION_DENIED_PERMANENTLY" });
+            }
+            return;
           }
-          return;
-        }
 
-        const result = await ImagePicker.launchImageLibraryAsync({
-          mediaTypes: ["images"],
-          quality: 0.9,
-          allowsEditing: false,
-        });
+          const result = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ["images"],
+            quality: 0.9,
+            allowsEditing: false,
+          });
 
-        if (!result.canceled) {
-          dispatch({ type: "SET_SCREENSHOT_ASSET", asset: createScreenshotAsset(result.assets[0]) });
+          if (!result.canceled && result.assets?.[0]) {
+            dispatch({ type: "SET_SCREENSHOT_ASSET", asset: createScreenshotAsset(result.assets[0]) });
+          }
+        } catch {
+          dispatch({ type: "SET_SCREENSHOT_ERROR", error: t("error.analysis.failed") });
         }
       },
       captureScreenshotWithCamera: async () => {
-        const permission = await ImagePicker.requestCameraPermissionsAsync();
-        if (!permission.granted) {
-          const message = permission.canAskAgain
-            ? t("error.camera.permission")
-            : t("error.camera.denied");
-          dispatch({ type: "SET_SCREENSHOT_ERROR", error: message });
-          if (!permission.canAskAgain) {
-            dispatch({ type: "SET_SCREENSHOT_PERMISSION_DENIED_PERMANENTLY" });
+        try {
+          const permission = await ImagePicker.requestCameraPermissionsAsync();
+          if (!permission.granted) {
+            const message = permission.canAskAgain
+              ? t("error.camera.permission")
+              : t("error.camera.denied");
+            dispatch({ type: "SET_SCREENSHOT_ERROR", error: message });
+            if (!permission.canAskAgain) {
+              dispatch({ type: "SET_SCREENSHOT_PERMISSION_DENIED_PERMANENTLY" });
+            }
+            return;
           }
-          return;
-        }
 
-        const result = await ImagePicker.launchCameraAsync({
-          mediaTypes: ["images"],
-          quality: 0.85,
-        });
+          const result = await ImagePicker.launchCameraAsync({
+            mediaTypes: ["images"],
+            quality: 0.85,
+          });
 
-        if (!result.canceled) {
-          dispatch({ type: "SET_SCREENSHOT_ASSET", asset: createScreenshotAsset(result.assets[0]) });
+          if (!result.canceled && result.assets?.[0]) {
+            dispatch({ type: "SET_SCREENSHOT_ASSET", asset: createScreenshotAsset(result.assets[0]) });
+          }
+        } catch {
+          dispatch({ type: "SET_SCREENSHOT_ERROR", error: t("error.analysis.failed") });
         }
       },
       clearScreenshotSelection: () => dispatch({ type: "CLEAR_SCREENSHOT" }),
       toggleScreenshotSignal: (signal) => dispatch({ type: "TOGGLE_SCREENSHOT_SIGNAL", signal }),
+      setScreenshotSignal: (signal, value) => dispatch({ type: "SET_SCREENSHOT_SIGNAL", signal, value }),
+      setScreenshotExtractedText: (text, detectedChannel) =>
+        dispatch({ type: "SET_SCREENSHOT_EXTRACTED_TEXT", text, detectedChannel }),
       analyzeScreenshotFlow: async () => {
         const validationError = validateScreenshotInput(state.screenshot.input);
         if (validationError) {
@@ -338,7 +294,16 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         dispatch({ type: "SET_SCREENSHOT_VALIDATING" });
         await new Promise<void>((resolve) => setTimeout(resolve, 0));
         try {
-          const screenshotResult = analyzeScreenshotChecklist(state.screenshot.input);
+          const extracted = (state.screenshot.input.extractedText ?? "").trim();
+          const linkResults: ScanResult[] = [];
+          if (extracted) {
+            const preparedMsg = prepareMessageInput(extracted, state.screenshot.input.detectedChannel ?? "whatsapp");
+            const links = preparedMsg.extractedLinks.filter((link) => !link.validationError);
+            for (let index = 0; index < links.length; index += 3) {
+              linkResults.push(...await Promise.all(links.slice(index, index + 3).map((link) => analyzeLinkWithReputation(link, config))));
+            }
+          }
+          const screenshotResult = analyzeScreenshotCombined(state.screenshot.input, config, linkResults);
           dispatch({ type: "SET_SCREENSHOT_RESULT", result: screenshotResult });
           void addScanResult(screenshotResult);
           return true;
@@ -347,15 +312,29 @@ export function AppStateProvider({ children }: PropsWithChildren) {
           return false;
         }
       },
-      setMessageInput: (value) => {
-        const source = state.message.input.source;
-        const prepared = value.trim() ? prepareMessageInput(value, source) : createEmptyMessageInput();
-        dispatch({ type: "SET_MESSAGE_RAW", input: prepared });
+      setMessageInput: (value, source) => {
+        const resolvedSource = source ?? state.message.input.source;
+        const prepared = value.trim()
+          ? prepareMessageInput(value, resolvedSource)
+          : { ...createEmptyMessageInput(), source: resolvedSource };
+        dispatch({ type: "SET_MESSAGE_RAW", input: prepared, explicitSource: source });
       },
       setMessageSource: (source) => dispatch({ type: "SET_MESSAGE_SOURCE", source }),
+      pasteMessageFromClipboard: async () => {
+        try {
+          const text = await Clipboard.getStringAsync();
+          if (!text.trim()) {
+            dispatch({ type: "SET_MESSAGE_ERROR", error: t("error.clipboard.empty") });
+            return;
+          }
+          dispatch({ type: "SET_MESSAGE_RAW", input: prepareMessageInput(text, state.message.input.source) });
+        } catch {
+          dispatch({ type: "SET_MESSAGE_ERROR", error: t("error.clipboard.failed") });
+        }
+      },
       loadExampleMessage: () => {
         const source = state.message.input.source;
-        dispatch({ type: "SET_MESSAGE_RAW", input: prepareMessageInput(exampleMessage, source) });
+        dispatch({ type: "SET_MESSAGE_RAW", input: prepareMessageInput(getExampleMessage(config.country, getLocale()), source) });
       },
       analyzeMessageFlow: async () => {
         const prepared = prepareMessageInput(state.message.input.raw, state.message.input.source);
@@ -366,7 +345,12 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         dispatch({ type: "SET_MESSAGE_VALIDATING" });
         await new Promise<void>((resolve) => setTimeout(resolve, 0));
         try {
-          const messageResult = analyzeMessage(prepared, config);
+          const linkResults: ScanResult[] = [];
+          const links = prepared.extractedLinks.filter((link) => !link.validationError);
+          for (let index = 0; index < links.length; index += 3) {
+            linkResults.push(...await Promise.all(links.slice(index, index + 3).map((link) => analyzeLinkWithReputation(link, config))));
+          }
+          const messageResult = analyzeMessage(prepared, config, linkResults);
           dispatch({ type: "SET_MESSAGE_RESULT", result: messageResult });
           void addScanResult(messageResult);
           return true;
@@ -379,7 +363,7 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         const prepared = value.trim() ? prepareQrInput(value) : createEmptyQrInput();
         dispatch({ type: "SET_QR_RAW", input: prepared });
       },
-      loadExampleQrUrl: () => dispatch({ type: "SET_QR_RAW", input: prepareQrInput(exampleQrUrl) }),
+      loadExampleQrUrl: () => dispatch({ type: "SET_QR_RAW", input: prepareQrInput(getExampleQrUrl(config.country)) }),
       analyzeQrFlow: async () => {
         const prepared = prepareQrInput(state.qr.input.raw);
         if (prepared.validationError) {
@@ -389,7 +373,10 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         dispatch({ type: "SET_QR_VALIDATING" });
         await new Promise<void>((resolve) => setTimeout(resolve, 0));
         try {
-          const qrResult = analyzeQr(prepared, config);
+          const linkResult = prepared.decodedUrl && !prepared.decodedUrl.validationError
+            ? await analyzeLinkWithReputation(prepared.decodedUrl, config)
+            : undefined;
+          const qrResult = analyzeQr(prepared, config, linkResult);
           dispatch({ type: "SET_QR_RESULT", result: qrResult });
           void addScanResult(qrResult);
           return true;
@@ -403,6 +390,18 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         const prepared = value.trim() ? prepareEmailHeaderInput(value) : createEmptyEmailHeaderInput();
         dispatch({ type: "SET_EMAIL_HEADER_RAW", input: prepared });
       },
+      pasteEmailHeaderFromClipboard: async () => {
+        try {
+          const text = await Clipboard.getStringAsync();
+          if (!text.trim()) {
+            dispatch({ type: "SET_EMAIL_HEADER_ERROR", error: t("error.clipboard.empty") });
+            return;
+          }
+          dispatch({ type: "SET_EMAIL_HEADER_RAW", input: prepareEmailHeaderInput(text) });
+        } catch {
+          dispatch({ type: "SET_EMAIL_HEADER_ERROR", error: t("error.clipboard.failed") });
+        }
+      },
       analyzeEmailHeaderFlow: async () => {
         const prepared = prepareEmailHeaderInput(state.emailHeader.input.raw);
         if (prepared.validationError) {
@@ -412,30 +411,41 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         dispatch({ type: "SET_EMAIL_HEADER_VALIDATING" });
         await new Promise<void>((resolve) => setTimeout(resolve, 0));
         try {
+          const eml = splitRawEml(state.emailHeader.input.raw);
+          if (eml) {
+            const headerResponse = await fetchEmailHeaderAnalysis(eml.headers, config.featureFlags);
+            const relayIp = !headerResponse.error && headerResponse.receivedIps?.length
+              ? headerResponse.receivedIps[0]
+              : null;
+            const ipPromise = relayIp && config.featureFlags.enableIpReputation
+              ? fetchIpReputation(relayIp, config.featureFlags)
+              : Promise.resolve(null);
+            const bodyWithSubject = [eml.subject ?? "", eml.body].filter(Boolean).join("\n");
+            const preparedBody = prepareMessageInput(bodyWithSubject, "email");
+            const linkResults: ScanResult[] = [];
+            const links = preparedBody.extractedLinks.filter((link) => !link.validationError);
+            for (let index = 0; index < links.length; index += 3) {
+              linkResults.push(...await Promise.all(links.slice(index, index + 3).map((link) => analyzeLinkWithReputation(link, config))));
+            }
+            const ipReputation = await ipPromise;
+            const combinedResult = analyzeCombinedEml(bodyWithSubject, headerResponse, config, linkResults, ipReputation);
+            dispatch({ type: "SET_EMAIL_HEADER_RESULT", result: combinedResult });
+            void addScanResult(combinedResult);
+            return true;
+          }
           const response = await fetchEmailHeaderAnalysis(state.emailHeader.input.raw, config.featureFlags);
-          const reasons = buildEmailHeaderReasons(response);
-          const evidence = buildEmailHeaderEvidence(response);
-          const risk = deriveRiskFromReasons(reasons, "low");
-          const emailHeaderResult: ScanResult = {
-            kind: "email-header",
-            risk,
-            reasons,
-            evidence,
-            recommendedActions: buildRecommendedActions(risk, "email-header"),
-            headline:
-              risk === "high_risk" ? t("emailHeader.headline.high_risk")
-              : risk === "suspicious" ? t("emailHeader.headline.suspicious")
-              : risk === "caution" ? t("emailHeader.headline.caution")
-              : t("emailHeader.headline.low"),
-            summary:
-              risk === "low" ? t("emailHeader.summary.low") : t("emailHeader.summary.nonLow"),
-            createdAt: new Date().toISOString(),
-          };
+          const relayIp = !response.error && response.receivedIps?.length
+            ? response.receivedIps[0]
+            : null;
+          const ipReputation = relayIp && config.featureFlags.enableIpReputation
+            ? await fetchIpReputation(relayIp, config.featureFlags)
+            : null;
+          const emailHeaderResult = buildEmailHeaderResult(response, ipReputation);
           dispatch({ type: "SET_EMAIL_HEADER_RESULT", result: emailHeaderResult });
           void addScanResult(emailHeaderResult);
           return true;
         } catch {
-          dispatch({ type: "SET_EMAIL_HEADER_ERROR", error: t("error.analysis.failed") });
+          dispatch({ type: "SET_EMAIL_HEADER_ERROR", error: t("emailHeader.error.unavailable") });
           return false;
         }
       },

@@ -393,3 +393,35 @@ test("screenshot asset resets permissionDeniedPermanently", () => {
   state = reducer(state, { type: "SET_SCREENSHOT_ASSET", asset: makeScreenshotAsset(), signalSelections: createInitialScreenshotSignalSelection() });
   assert.equal(state.screenshot.permissionDeniedPermanently, false);
 });
+
+test("email header failure clears a previous low-risk result", () => {
+  let state = reducer(initialState, {
+    type: "SET_EMAIL_HEADER_RESULT",
+    result: makeResult({ kind: "email-header", risk: "low" }),
+  });
+  state = reducer(state, { type: "SET_EMAIL_HEADER_VALIDATING" });
+  state = reducer(state, { type: "SET_EMAIL_HEADER_ERROR", error: "Service unavailable" });
+  assert.equal(state.emailHeader.status, "error");
+  assert.equal(state.emailHeader.result, null);
+});
+
+test("replacing screenshot resets previous signals and SET_SCREENSHOT_SIGNAL is idempotent", () => {
+  let state = reducer(initialState, { type: "SET_SCREENSHOT_ASSET", asset: makeScreenshotAsset() });
+  state = reducer(state, { type: "SET_SCREENSHOT_SIGNAL", signal: "credential_request", value: true });
+  state = reducer(state, { type: "SET_SCREENSHOT_SIGNAL", signal: "credential_request", value: true });
+  assert.equal(state.screenshot.input.signalSelections.credential_request, true);
+
+  state = reducer(state, { type: "SET_SCREENSHOT_ASSET", asset: makeScreenshotAsset({ fileName: "next.png" }) });
+  assert.equal(state.screenshot.input.signalSelections.credential_request, false);
+});
+
+test("LOAD_HISTORY_RESULT resets prior draft input and error actions clear prior results", () => {
+  let state = reducer(initialState, { type: "SET_LINK_RAW", input: prepareLinkInput("https://site-a.example") });
+  state = reducer(state, { type: "SET_LINK_RESULT", result: makeResult({ kind: "link", risk: "low" }) });
+  state = reducer(state, { type: "LOAD_HISTORY_RESULT", result: makeResult({ kind: "link", risk: "high_risk" }) });
+  assert.equal(state.link.input.raw, "");
+  assert.equal(state.link.result?.risk, "high_risk");
+
+  state = reducer(state, { type: "SET_LINK_ERROR", error: "Failed" });
+  assert.equal(state.link.result, null);
+});

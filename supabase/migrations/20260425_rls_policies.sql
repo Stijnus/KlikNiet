@@ -1,3 +1,32 @@
+-- Baseline for fresh environments. Existing deployments keep their data and schema.
+create table if not exists public.alerts (
+  id uuid primary key default gen_random_uuid(),
+  title text not null, summary text not null, tag text,
+  risk text not null check (risk in ('low', 'caution', 'suspicious', 'high_risk')),
+  source text, source_url text, country text not null default 'BE',
+  created_at timestamptz not null default now(), published boolean not null default false
+);
+create table if not exists public.config (
+  key text primary key, value jsonb not null
+);
+create table if not exists public.reports (
+  id uuid primary key default gen_random_uuid(),
+  scan_kind text not null check (scan_kind in ('link', 'phone', 'message', 'qr', 'screenshot', 'email-header')),
+  risk_level text not null check (risk_level in ('low', 'caution', 'suspicious', 'high_risk')),
+  headline text not null, summary text not null, reasons jsonb not null,
+  input_raw text not null check (length(input_raw) <= 50000),
+  created_at timestamptz not null default now()
+);
+create table if not exists public.push_tokens (
+  id uuid primary key default gen_random_uuid(), token text not null unique,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.analytics (
+  id uuid primary key default gen_random_uuid(), install_id text not null,
+  app_version text not null, timestamp timestamptz not null default now(),
+  event text not null, kind text, risk text, provider text, error text
+);
+
 -- KlikNiet beta RLS policies
 -- Run this migration on the Supabase SQL editor or via supabase db push
 
@@ -9,7 +38,7 @@ DROP POLICY IF EXISTS "Anyone can read alerts" ON alerts;
 CREATE POLICY "Anyone can read alerts" ON alerts
   FOR SELECT
   TO anon
-  USING (true);
+  USING (published = true);
 
 DROP POLICY IF EXISTS "Only service role can modify alerts" ON alerts;
 CREATE POLICY "Only service role can modify alerts" ON alerts

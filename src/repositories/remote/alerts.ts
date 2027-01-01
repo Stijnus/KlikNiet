@@ -1,60 +1,71 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import type { AlertItem } from "../../domain/scan";
+import type { AlertCategory, AlertItem } from "../../domain/scan";
 import type { CountryCode } from "../../domain/country";
+import { getLocale } from "../../i18n/index";
+import type { SupportedLocale } from "../../i18n/types";
 import type { IAlertRepository } from "../interfaces/IAlertRepository";
 import { LocalAlertRepository } from "../local/alerts";
-import {
-  CountryAlertRepository,
-  FraudehelpdeskAlertRepository,
-  GovcertLuAlertRepository,
-  SafeonwebAlertRepository,
-} from "../safeonweb-rss";
+import { createLiveAlertRepository } from "../safeonweb-rss";
 import { getSupabaseClient } from "../../lib/supabase";
 
 const CACHE_KEY = "@klikniet/cache/alerts";
+const VALID_CATEGORIES = new Set<AlertCategory>(["phishing", "data_breach", "banking", "delivery", "outage", "other"]);
 
 type AlertCacheStorage = Pick<typeof AsyncStorage, "getItem" | "setItem">;
 
-function createLiveCountryFallbackRepository(): IAlertRepository {
-  const localFallback = new LocalAlertRepository();
-  return new CountryAlertRepository(
-    {
-      BE: new SafeonwebAlertRepository(),
-      NL: new FraudehelpdeskAlertRepository(),
-      LU: new GovcertLuAlertRepository(),
-    },
-    localFallback,
-  );
+function allowedDbLocales(country: CountryCode, locale: SupportedLocale): string[] | null {
+  if (country === "BE") {
+    if (locale === "fr") return ["fr"];
+    if (locale === "en") return ["en"];
+    return ["nl"];
+  }
+  if (country === "NL") {
+    return null;
+  }
+  // LU
+  if (locale === "de") return ["de", "en"];
+  return ["fr", "en"];
 }
 
+let alertChannelSeq = 0;
+
 function mapRow(row: Record<string, unknown>, country: CountryCode): AlertItem {
+  const rawCategory = row.category;
+  const category: AlertCategory | undefined =
+    typeof rawCategory === "string" && VALID_CATEGORIES.has(rawCategory as AlertCategory)
+      ? (rawCategory as AlertCategory)
+      : undefined;
+
   return {
     id: String(row.id),
     title: String(row.title),
     summary: String(row.summary),
-    tag: String(row.tag),
+    tag: String(row.tag ?? "Phishing"),
     risk: (["low", "caution", "suspicious", "high_risk"] as const).includes(row.risk as AlertItem["risk"])
       ? (row.risk as AlertItem["risk"])
       : "caution",
-    createdAt: String(row.created_at),
-    source: String(row.source),
+    createdAt: typeof row.created_at === "string" && row.created_at ? row.created_at : new Date(0).toISOString(),
+    source: String(row.source ?? "KlikNiet"),
     country,
     sourceUrl: typeof row.source_url === "string" ? row.source_url : undefined,
+    category,
   };
 }
 
 export class RemoteAlertRepository implements IAlertRepository {
   constructor(
     private readonly supabaseClient: ReturnType<typeof getSupabaseClient> | null = null,
-    private readonly fallbackRepository: IAlertRepository = createLiveCountryFallbackRepository(),
+    private readonly fallbackRepository: IAlertRepository = createLiveAlertRepository(),
     private readonly storage: AlertCacheStorage = AsyncStorage,
   ) {}
 
-  async getAlerts(country: CountryCode = "BE"): Promise<AlertItem[]> {
+  async getAlerts(country: CountryCode = "BE", locale?: SupportedLocale): Promise<AlertItem[]> {
+    const effectiveLocale: SupportedLocale = locale ?? getLocale();
+    const cacheKey = `${CACHE_KEY}/${country}/${effectiveLocale}`;
     let cached: AlertItem[] | null = null;
 
     try {
-      const raw = await this.storage.getItem(`${CACHE_KEY}/${country}`);
+      const raw = await this.storage.getItem(cacheKey);
       if (raw) {
         cached = JSON.parse(raw) as AlertItem[];
       }
@@ -62,34 +73,93 @@ export class RemoteAlertRepository implements IAlertRepository {
       // cache unreadable — proceed without it
     }
 
-    try {
-      const alertsTable = (this.supabaseClient ?? getSupabaseClient()).from("alerts") as any;
-      const { data, error } = await alertsTable
-        .select("id, title, summary, tag, risk, source, source_url, created_at")
-        .eq("country", country)
-        .eq("published", true)
-        .order("created_at", { ascending: false });
+    const allowed = allowedDbLocales(country, effectiveLocale);
 
-      if (error || !data) {
-        throw new Error(error?.message ?? "No data");
-      }
-
-      const fresh = (data as Record<string, unknown>[]).map((row) => mapRow(row, country));
-      if (fresh.length === 0) {
-        return this.fallbackRepository.getAlerts(country);
-      }
-      await this.storage.setItem(`${CACHE_KEY}/${country}`, JSON.stringify(fresh));
-      return fresh;
-    } catch {
+    // Always check official feeds; a nonempty editorial table is not a freshness signal.
+    const [database, feed] = await Promise.allSettled([
+      (async () => {
+        let query = (this.supabaseClient ?? getSupabaseClient()).from("alerts")
+          .select("id, title, summary, tag, risk, source, source_url, category, locale, created_at")
+          .eq("country", country).eq("published", true);
+        if (allowed && typeof (query as unknown as { in?: unknown }).in === "function") {
+          query = (query as unknown as { in: (col: string, vals: string[]) => typeof query }).in("locale", allowed);
+        }
+        const { data, error } = await query.order("created_at", { ascending: false }).limit(60);
+        if (error || !data) throw new Error("Alerts unavailable");
+        return (data as Record<string, unknown>[])
+          .filter((row) => {
+            const rowLocale = typeof row.locale === "string" ? row.locale : null;
+            return !allowed || !rowLocale || allowed.includes(rowLocale);
+          })
+          .map((row) => mapRow(row, country));
+      })(),
+      this.fallbackRepository.getAlerts(country, effectiveLocale),
+    ]);
+    const databaseAlerts = database.status === "fulfilled" ? database.value : [];
+    const feedAlerts = feed.status === "fulfilled" ? feed.value : [];
+    const liveFeedAlerts = feedAlerts.filter((alert) => !alert.evergreen);
+    const live = [...liveFeedAlerts, ...databaseAlerts];
+    if (live.length > 0) {
+      const fresh = [...new Map(live.map((alert) => [alert.sourceUrl ?? alert.id, alert])).values()]
+        .sort((a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0)).slice(0, 24);
       try {
-        const fallback = await this.fallbackRepository.getAlerts(country);
-        if (fallback.length > 0) return fallback;
+        await this.storage.setItem(cacheKey, JSON.stringify(fresh));
       } catch {
-        // fall through to cache if the live fallback is unavailable too
+        // A failed cache write must not hide successfully fetched news.
       }
-
-      if (cached && cached.length > 0) return cached;
-      return this.fallbackRepository.getAlerts(country);
+      return fresh;
     }
+    if (Array.isArray(cached) && cached.length > 0) {
+      const news = cached.filter((alert) => !alert.evergreen && alert.source !== "KlikNiet redactie");
+      if (news.length > 0) return news;
+    }
+    return feedAlerts.length > 0 ? feedAlerts : new LocalAlertRepository().getAlerts(country);
   }
+}
+
+export function subscribeToAlerts(country: CountryCode, onChange: () => void): () => void {
+  if (process.env.EXPO_PUBLIC_USE_REMOTE !== "true") {
+    return () => {};
+  }
+
+  let client: ReturnType<typeof getSupabaseClient>;
+  try {
+    client = getSupabaseClient();
+  } catch {
+    return () => {};
+  }
+
+  if (typeof client.channel !== "function") {
+    return () => {};
+  }
+
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const channelName = `alerts-${country}-${++alertChannelSeq}`;
+  const channel = client
+    .channel(channelName)
+    .on(
+      "postgres_changes",
+      {
+        event: "*",
+        schema: "public",
+        table: "alerts",
+        filter: `country=eq.${country}`,
+      },
+      () => {
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(() => {
+          timer = null;
+          onChange();
+        }, 500);
+      },
+    )
+    .subscribe();
+
+  return () => {
+    if (timer) {
+      clearTimeout(timer);
+      timer = null;
+    }
+    void client.removeChannel(channel);
+  };
 }

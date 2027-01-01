@@ -8,14 +8,23 @@ import {
   Inter_600SemiBold,
 } from "@expo-google-fonts/inter";
 import {
+  PublicSans_400Regular,
+  PublicSans_500Medium,
   PublicSans_600SemiBold,
   PublicSans_700Bold,
 } from "@expo-google-fonts/public-sans";
+import {
+  Newsreader_400Regular_Italic,
+  Newsreader_500Medium_Italic,
+  Newsreader_600SemiBold,
+  Newsreader_700Bold,
+} from "@expo-google-fonts/newsreader";
 
 import { AppLoadingSplash } from "../src/components/AppLoadingSplash";
 import { ErrorBoundary } from "../src/components/ErrorBoundary";
 import { AppStateProvider } from "../src/state/app-state";
 import { ConfigProvider } from "../src/state/ConfigContext";
+import { ProfileProvider } from "../src/state/ProfileContext";
 import { ThemeProvider, useTheme } from "../src/theme/ThemeContext";
 import {
   hasSeenOnboarding,
@@ -25,11 +34,10 @@ import {
   initializeCrashReporting,
   markCrashReportingAppLoaded,
   registerCrashReportingNavigationContainer,
-  withCrashReporting,
 } from "../src/services/crash-reporting";
-import { useShareIntent } from "./useShareIntent";
+import { useShareIntent } from "../src/utils/use-share-intent";
 
-initializeCrashReporting();
+void initializeCrashReporting().catch(() => {});
 
 function ShareIntentHandler() {
   useShareIntent();
@@ -61,8 +69,14 @@ function RootLayout() {
     Inter_400Regular,
     Inter_500Medium,
     Inter_600SemiBold,
+    PublicSans_400Regular,
+    PublicSans_500Medium,
     PublicSans_600SemiBold,
     PublicSans_700Bold,
+    Newsreader_400Regular_Italic,
+    Newsreader_500Medium_Italic,
+    Newsreader_600SemiBold,
+    Newsreader_700Bold,
   });
 
   const [onboardingReady, setOnboardingReady] = useState(false);
@@ -92,23 +106,28 @@ function RootLayout() {
   }, []);
 
   useEffect(() => {
-    if ((!fontsLoaded && !fontError) || !onboardingReady) {
-      return;
-    }
+    const redirect = () => {
+      if ((!fontsLoaded && !fontError) || !onboardingReady || !navigationRef.isReady()) {
+        return;
+      }
 
-    markCrashReportingAppLoaded();
+      markCrashReportingAppLoaded();
 
-    const onOnboardingScreen = segments[0] === "onboarding";
+      const onOnboardingScreen = segments[0] === "onboarding";
 
-    if (needsOnboarding && !onOnboardingScreen) {
-      router.replace("/onboarding");
-      return;
-    }
+      if (needsOnboarding && !onOnboardingScreen) {
+        router.replace("/onboarding");
+        return;
+      }
 
-    if (!needsOnboarding && onOnboardingScreen) {
-      router.replace("/");
-    }
-  }, [fontError, fontsLoaded, needsOnboarding, onboardingReady, router, segments]);
+      if (!needsOnboarding && onOnboardingScreen) {
+        router.replace("/");
+      }
+    };
+    const unsubscribe = navigationRef.addListener("ready", redirect);
+    redirect();
+    return unsubscribe;
+  }, [fontError, fontsLoaded, navigationRef, needsOnboarding, onboardingReady, router, segments]);
 
   if ((!fontsLoaded && !fontError) || !onboardingReady) {
     return (
@@ -122,14 +141,16 @@ function RootLayout() {
 
   return (
     <ConfigProvider>
-      <AppStateProvider>
-        <ShareIntentHandler />
-        <ThemeProvider>
-          <ThemedRootStack />
-        </ThemeProvider>
-      </AppStateProvider>
+      <ProfileProvider>
+        <AppStateProvider>
+          <ShareIntentHandler />
+          <ThemeProvider>
+            <ThemedRootStack />
+          </ThemeProvider>
+        </AppStateProvider>
+      </ProfileProvider>
     </ConfigProvider>
   );
 }
 
-export default withCrashReporting(RootLayout);
+export default RootLayout;

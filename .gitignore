@@ -17,6 +17,12 @@ pnpm-debug.log*
 .env.*
 !.env.example
 
+# Android signing material (never commit)
+*.keystore
+*.jks
+android/app/debug.keystore
+android/keystore.properties
+
 # Local editor/OS files
 .DS_Store
 .idea/
@@ -38,3 +44,14 @@ expo-env.d.ts
 i18n.cache
 
 .env.local
+
+# Local tool config that carries credentials (never commit)
+opencode.json
+opencode.local.json
+
+# Supabase local connection metadata
+supabase/.temp/
+
+# Promo video local outputs and nested dependencies
+promo-demo/remotion/node_modules/
+promo-demo/out/

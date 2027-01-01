@@ -5,7 +5,7 @@
 - Host the privacy policy before beta submission.
 - Use the hosted URL in App Store Connect and Google Play Console.
 - Disclose local storage for onboarding state, scan history, language, theme, and cached config.
-- Disclose optional remote calls for URL reputation, phone reputation, email-header parsing, anonymous reports, crash metadata, and app configuration.
+- Disclose optional remote calls for URL reputation, IP reputation (public email relay IPs and raw-IP URLs when `enableIpReputation` is enabled), phone reputation, email-header parsing, anonymous reports, crash metadata, and app configuration.
 - Disclose anonymous analytics events if enabled. Analytics must not include raw URLs, phone numbers, messages, screenshots, or email headers.
 
 ## App Store Privacy Labels
@@ -26,7 +26,7 @@
 
 ## Sentry Setup
 
-Sentry is installed in the app. Configure `EXPO_PUBLIC_SENTRY_DSN` in beta builds and verify the in-app Sentry smoke test:
+Sentry is installed in the app. Configure `EXPO_PUBLIC_SENTRY_DSN` in beta builds, enable Technical diagnostics in Settings, and verify the in-app Sentry smoke test. Diagnostics default to off; the DSN alone never grants consent:
 
 ```bash
 npm run typecheck

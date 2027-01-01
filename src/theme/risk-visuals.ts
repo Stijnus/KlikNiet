@@ -23,7 +23,7 @@ export const riskVisuals: Record<RiskLevel, RiskVisual> = {
     icon: "checkmark-circle-outline",
     iconLead: "shield-checkmark-outline",
     accent: "success",
-    surface: "secondaryContainer",
+    surface: "successSoft",
     isSafe: true,
   },
   caution: {
@@ -44,8 +44,8 @@ export const riskVisuals: Record<RiskLevel, RiskVisual> = {
   },
   high_risk: {
     tone: "critical",
-    icon: "flame-outline",
-    iconLead: "flame",
+    icon: "alert-circle-outline",
+    iconLead: "alert-circle",
     accent: "error",
     surface: "errorContainer",
     isSafe: false,

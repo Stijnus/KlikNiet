@@ -13,10 +13,19 @@ export class LocalConfigRepository implements IConfigRepository {
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<AppConfig>;
         const country = isCountryCode(parsed.country) ? parsed.country : defaultConfig.country;
+        const releaseChannel =
+          parsed.releaseChannel === "beta" || parsed.releaseChannel === "stable"
+            ? parsed.releaseChannel
+            : defaultConfig.releaseChannel;
         return {
           ...defaultConfig,
           ...parsed,
           country,
+          releaseChannel,
+          betaNativeBuildUrls: {
+            ios: typeof parsed.betaNativeBuildUrls?.ios === "string" ? parsed.betaNativeBuildUrls.ios : defaultConfig.betaNativeBuildUrls.ios,
+            android: typeof parsed.betaNativeBuildUrls?.android === "string" ? parsed.betaNativeBuildUrls.android : defaultConfig.betaNativeBuildUrls.android,
+          },
           featureFlags: {
             ...defaultConfig.featureFlags,
             ...(parsed.featureFlags ?? {}),

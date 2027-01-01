@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 
-import { iconSizes, radii, shadows, spacing, typography } from "../theme/tokens";
+import { radii, spacing, typography } from "../theme/tokens";
 import { useThemeColors } from "../theme/ThemeContext";
 import { Icon } from "./Icon";
 
@@ -41,7 +41,7 @@ export function InputField({
       <TextInput
         multiline={multiline}
         placeholder={placeholder}
-        placeholderTextColor={colors.textSoft}
+        placeholderTextColor={colors.textMuted}
         value={value}
         onChangeText={onChangeText}
         onFocus={() => setFocused(true)}
@@ -56,13 +56,13 @@ export function InputField({
         style={[
           styles.input,
           {
-            backgroundColor: colors.surfaceContainerHighest,
+            backgroundColor: colors.surfaceRaised,
             color: colors.text,
-            borderColor: "transparent",
+            borderColor: colors.borderSoft,
           },
-          focused && { borderColor: colors.focusRing, ...shadows.glow },
+          focused && { borderColor: colors.primary, borderWidth: 1.5 },
           multiline && styles.multiline,
-          error ? { borderColor: colors.danger } : null,
+          error ? { borderColor: colors.danger, borderWidth: 1.5 } : null,
         ]}
       />
       {error ? (
@@ -72,7 +72,7 @@ export function InputField({
         </View>
       ) : helperText ? (
         <View style={styles.feedback}>
-          <Text style={[styles.feedbackText, { color: colors.textSoft, marginLeft: iconSizes.sm + spacing.xxs }]}>
+          <Text style={[styles.feedbackText, { color: colors.textSoft }]}>
             {helperText}
           </Text>
         </View>
@@ -83,21 +83,21 @@ export function InputField({
 
 const styles = StyleSheet.create({
   wrapper: {
-    gap: spacing.sm,
+    gap: spacing.xs,
   },
   label: {
     ...typography.label,
   },
   input: {
-    minHeight: 48,
-    borderRadius: radii.lg,
+    minHeight: 50,
+    borderRadius: radii.md,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    borderWidth: 2,
+    borderWidth: 1,
     ...typography.body,
   },
   multiline: {
-    minHeight: 100,
+    minHeight: 140,
     textAlignVertical: "top",
   },
   feedback: {

@@ -7,6 +7,7 @@ import { LocalAlertRepository } from "./local/alerts";
 import { RemoteAlertRepository } from "./remote/alerts";
 import { CountryAlertRepository, GovcertLuAlertRepository } from "./safeonweb-rss";
 import type { IAlertRepository } from "./interfaces/IAlertRepository";
+import { t } from "../i18n/index";
 
 class RecordingRepository implements IAlertRepository {
   calls: CountryCode[] = [];
@@ -54,7 +55,9 @@ class EmptySupabaseBuilder {
     return this;
   }
 
-  async order() {
+  order() { return this; }
+
+  async limit() {
     return { data: [], error: null };
   }
 }
@@ -76,7 +79,9 @@ class ErrorSupabaseBuilder {
     return this;
   }
 
-  async order() {
+  order() { return this; }
+
+  async limit() {
     return { data: null, error: { message: "schema cache missing country column" } };
   }
 }
@@ -176,7 +181,7 @@ test("GOVCERT Luxembourg repository maps official announcements to LU alerts", a
   assert.equal(alerts[0].title, "CCSS (Phishing)");
   assert.equal(
     alerts[0].summary,
-    "The objective of this phishing campaign is to obtain personal information and credit card credentials.",
+    t("alerts.govcert.summary"),
   );
   assert.equal(alerts[0].sourceUrl, "https://govcert.lu/articles/phishing-threats/20260123-1/");
 });
@@ -195,7 +200,7 @@ test("remote alert repository uses the injected fallback when Supabase returns a
 
 test("remote alert repository ignores stale empty cache when Supabase errors", async () => {
   const storage = new MemoryStorage();
-  await storage.setItem("@klikniet/cache/alerts/LU", JSON.stringify([]));
+  await storage.setItem("@klikniet/cache/alerts/LU/nl", JSON.stringify([]));
   const repo = new RemoteAlertRepository(new ErrorSupabaseClient() as any, new LocalAlertRepository(), storage);
 
   const alerts = await repo.getAlerts("LU");
@@ -215,9 +220,9 @@ test("remote alert repository falls back to live country alerts before local edi
       <rss version="2.0">
         <channel>
           <item>
-            <title>Safeonweb live warning</title>
+            <title>FOD Economie phishing warning</title>
             <description>Fraudulent message warning from the official feed.</description>
-            <link>https://safeonweb.be/nl/news/live-warning</link>
+            <link>https://news.economie.fgov.be/live-warning/</link>
             <pubDate>Mon, 01 Jan 2024 10:00:00 GMT</pubDate>
           </item>
         </channel>
@@ -228,7 +233,7 @@ test("remote alert repository falls back to live country alerts before local edi
 
     const alerts = await repo.getAlerts("BE");
 
-    assert.equal(alerts[0].source, "Safeonweb");
+    assert.equal(alerts[0].source, "FOD Economie");
     assert.equal(alerts[0].country, "BE");
   } finally {
     globalThis.fetch = originalFetch;
@@ -264,7 +269,7 @@ test("remote alert repository prefers live fallback over stale cached alerts whe
 test("remote alert repository keeps cached alerts when Supabase and live fallback both fail", async () => {
   const storage = new MemoryStorage();
   await storage.setItem(
-    "@klikniet/cache/alerts/LU",
+    "@klikniet/cache/alerts/LU/nl",
     JSON.stringify([
       {
         id: "cached-lu",
@@ -283,4 +288,56 @@ test("remote alert repository keeps cached alerts when Supabase and live fallbac
   const alerts = await repo.getAlerts("LU");
 
   assert.equal(alerts[0].id, "cached-lu");
+});
+
+test("remote alert repository filters DB rows by locale and caches per locale", async () => {
+  const storage = new MemoryStorage();
+  const makeClient = (rows: Record<string, unknown>[]) => ({
+    from: () => ({
+      select() { return this; },
+      eq() { return this; },
+      order() { return this; },
+      async limit() { return { data: rows, error: null }; },
+    }),
+  });
+
+  const beRepo = new RemoteAlertRepository(
+    makeClient([
+      { id: "be-nl", title: "NL alert", summary: "s", tag: "FSMA", risk: "high_risk", source: "FSMA", created_at: "2026-12-20T00:00:00Z", source_url: null, locale: "nl" },
+      { id: "be-fr", title: "FR alert", summary: "s", tag: "FSMA", risk: "high_risk", source: "FSMA", created_at: "2026-12-20T00:00:00Z", source_url: null, locale: "fr" },
+    ]) as any,
+    new EmptyRepository(),
+    storage,
+  );
+  const beFr = await beRepo.getAlerts("BE", "fr");
+  assert.deepEqual(beFr.map((a) => a.id), ["be-fr"]);
+  assert.ok(await storage.getItem("@klikniet/cache/alerts/BE/fr"));
+  assert.equal(await storage.getItem("@klikniet/cache/alerts/BE/nl"), null);
+
+  const luRepo = new RemoteAlertRepository(
+    makeClient([
+      { id: "lu-fr", title: "FR", summary: "s", tag: "BEE SECURE", risk: "high_risk", source: "BEE SECURE", created_at: "2026-12-20T00:00:00Z", source_url: null, locale: "fr" },
+      { id: "lu-de", title: "DE", summary: "s", tag: "BEE SECURE", risk: "high_risk", source: "BEE SECURE", created_at: "2026-12-20T00:00:00Z", source_url: null, locale: "de" },
+      { id: "lu-en", title: "EN", summary: "s", tag: "GOVCERT.LU", risk: "high_risk", source: "GOVCERT.LU", created_at: "2026-12-20T00:00:00Z", source_url: null, locale: "en" },
+    ]) as any,
+    new EmptyRepository(),
+    storage,
+  );
+  const luDe = await luRepo.getAlerts("LU", "de");
+  assert.deepEqual(luDe.map((a) => a.id).sort(), ["lu-de", "lu-en"]);
+});
+
+test("database articles never prevent live feed refresh", async () => {
+  const feed = new RecordingRepository("official-latest");
+  const client = { from: () => ({ select() { return this; }, eq() { return this; }, order() { return this; },
+    async limit() { return { data: [{ id: "old-editorial", title: "Old", summary: "Old", tag: "News", risk: "caution", source: "Editorial", created_at: "2020-01-01", source_url: null }], error: null }; } }) };
+  const result = await new RemoteAlertRepository(client as any, feed, new MemoryStorage()).getAlerts("BE");
+  assert.deepEqual(feed.calls, ["BE"]);
+  assert.ok(result.some((alert) => alert.id === "official-latest"));
+  assert.ok(result.some((alert) => alert.id === "old-editorial"));
+});
+
+test("offline examples do not pretend to be freshly published news", async () => {
+  const result = await new LocalAlertRepository().getAlerts("BE");
+  assert.ok(result.every((alert) => alert.evergreen && alert.createdAt === ""));
 });

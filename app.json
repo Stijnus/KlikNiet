@@ -5,12 +5,12 @@
     "scheme": "klikniet",
     "version": "1.0.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "light",
-    "icon": "./assets/icon-v2.png",
+    "userInterfaceStyle": "automatic",
+    "icon": "./assets/icon.png",
     "splash": {
-      "image": "./assets/splash-v2.png",
+      "image": "./assets/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#F7F9FB"
+      "backgroundColor": "#EDF3EF"
     },
     "ios": {
       "bundleIdentifier": "be.klikniet.app",
@@ -21,16 +21,9 @@
         "NSCameraUsageDescription": "KlikNiet gebruikt je camera om foto's te maken en QR-codes te scannen.",
         "NSPhotoLibraryAddUsageDescription": "KlikNiet slaat nooit foto's op in je bibliotheek."
       },
-      "runtimeVersion": {
-        "policy": "appVersion"
-      }
+      "runtimeVersion": "1.0.0"
     },
     "android": {
-      "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon-v2.png",
-        "backgroundColor": "#F7F9FB",
-        "monochromeImage": "./assets/adaptive-icon-monochrome-v2.png"
-      },
       "package": "be.klikniet.app",
       "permissions": [
         "android.permission.READ_MEDIA_IMAGES",
@@ -39,21 +32,43 @@
       "intentFilters": [
         {
           "action": "android.intent.action.SEND",
-          "data": [{ "mimeType": "text/plain" }],
-          "category": ["android.intent.category.DEFAULT"]
+          "data": [
+            {
+              "mimeType": "text/plain"
+            }
+          ],
+          "category": [
+            "android.intent.category.DEFAULT"
+          ]
         },
         {
           "action": "android.intent.action.SEND",
-          "data": [{ "mimeType": "text/uri-list" }],
-          "category": ["android.intent.category.DEFAULT"]
+          "data": [
+            {
+              "mimeType": "text/uri-list"
+            }
+          ],
+          "category": [
+            "android.intent.category.DEFAULT"
+          ]
         },
         {
           "action": "android.intent.action.SEND",
-          "data": [{ "mimeType": "image/*" }],
-          "category": ["android.intent.category.DEFAULT"]
+          "data": [
+            {
+              "mimeType": "image/*"
+            }
+          ],
+          "category": [
+            "android.intent.category.DEFAULT"
+          ]
         }
       ],
-      "runtimeVersion": "1.0.0"
+      "runtimeVersion": "1.0.0",
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
     },
     "plugins": [
       "expo-router",
@@ -93,7 +108,10 @@
     },
     "owner": "stijnus",
     "updates": {
-      "url": "https://u.expo.dev/cc44a9a0-79be-41a5-9c5a-1e8164006503"
+      "url": "https://u.expo.dev/cc44a9a0-79be-41a5-9c5a-1e8164006503",
+      "requestHeaders": {
+        "expo-channel-name": "production"
+      }
     }
   }
 }
