@@ -213,3 +213,38 @@ test("switchToReleaseChannel falls back to local_preference if anti-bricking blo
   });
   assert.deepEqual(result, { ok: true, mode: "local_preference", channel: "stable" });
 });
+
+test("switchToReleaseChannel falls back to local_preference when EAS channel does not exist (404)", async () => {
+  const { adapter, calls } = createFakeUpdates({
+    channel: "production",
+    checkForUpdateAsync: async () => {
+      calls.push({ method: "check" });
+      throw new Error("There is no channel named production for the app");
+    },
+  });
+  const stableRes = await switchToReleaseChannel("stable", {
+    updates: adapter,
+    platformOs: "ios",
+    isDev: false,
+  });
+  assert.deepEqual(stableRes, { ok: true, mode: "local_preference", channel: "stable" });
+
+  const betaCalls: Array<{ method: string; arg?: unknown }> = [];
+  const { adapter: betaAdapter } = createFakeUpdates({
+    channel: "production",
+    setUpdateRequestHeadersOverride: (h) => {
+      betaCalls.push({ method: "override", arg: h });
+    },
+    checkForUpdateAsync: async () => {
+      betaCalls.push({ method: "check" });
+      throw new Error("HTTP 404: There is no channel named beta");
+    },
+  });
+  const betaRes = await switchToReleaseChannel("beta", {
+    updates: betaAdapter,
+    platformOs: "ios",
+    isDev: false,
+  });
+  assert.deepEqual(betaRes, { ok: true, mode: "local_preference", channel: "beta" });
+  assert.deepEqual(betaCalls.at(-1), { method: "override", arg: null });
+});

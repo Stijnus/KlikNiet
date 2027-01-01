@@ -147,7 +147,28 @@ export async function switchToReleaseChannel(
       }
       throw overrideError;
     }
-    const check = await updates.checkForUpdateAsync();
+    let check: { isAvailable: boolean };
+    try {
+      check = await updates.checkForUpdateAsync();
+    } catch (checkError) {
+      if (headers !== null) {
+        try {
+          updates.setUpdateRequestHeadersOverride(null);
+        } catch {
+          // ignore rollback error
+        }
+      }
+      const msg = checkError instanceof Error ? checkError.message : String(checkError);
+      const isMissingChannel = /no channel named|status\s*code\s*404|\b404\b/i.test(msg);
+      if (isMissingChannel || (target === "stable" && !isNativeBeta)) {
+        return {
+          ok: true,
+          mode: "local_preference",
+          channel: target,
+        };
+      }
+      throw checkError;
+    }
     if (!check.isAvailable) {
       if (headers !== null) {
         // Revert header override so the device remains cleanly on its embedded channel until an OTA exists.
