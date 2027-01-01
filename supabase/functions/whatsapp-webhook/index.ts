@@ -38,9 +38,12 @@ async function sendWhatsAppReply(to: string, body: string): Promise<boolean> {
   const phoneNumberId = Deno.env.get("WHATSAPP_PHONE_NUMBER_ID");
   if (!accessToken || !phoneNumberId || !to) return false;
 
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
   try {
     const res = await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(phoneNumberId)}/messages`, {
       method: "POST",
+      signal: controller.signal,
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${accessToken}`,
@@ -55,6 +58,8 @@ async function sendWhatsAppReply(to: string, body: string): Promise<boolean> {
     return res.ok;
   } catch {
     return false;
+  } finally {
+    clearTimeout(timeout);
   }
 }
 
@@ -84,11 +89,6 @@ Deno.serve(async (req) => {
     return errorResponse("method_not_allowed", 405);
   }
 
-  const rate = checkClientRateLimit(req, "whatsapp-webhook", 60, 300, 60_000);
-  if (!rate.allowed) {
-    return errorResponse("rate_limited", 429, `Retry after ${rate.retryAfterSec}s`);
-  }
-
   try {
     const rawBody = await req.text();
     if (rawBody.length > 256_000) {
@@ -102,14 +102,30 @@ Deno.serve(async (req) => {
       return errorResponse("unauthorized", 401);
     }
 
-    const payload = JSON.parse(rawBody) as WhatsAppWebhookPayload;
+    const rate = checkClientRateLimit(req, "whatsapp-webhook", 60, 300, 60_000);
+    if (!rate.allowed) {
+      return errorResponse("rate_limited", 429, `Retry after ${rate.retryAfterSec}s`);
+    }
+
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(rawBody);
+    } catch {
+      return errorResponse("invalid_input", 400);
+    }
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return errorResponse("invalid_input", 400);
+    }
+    const payload = parsed as WhatsAppWebhookPayload;
     const messages = (payload.entry ?? [])
       .flatMap((e) => e.changes ?? [])
       .flatMap((c) => c.value?.messages ?? []);
 
     const replies: Array<{ to: string; risk: RiskLevel | "info"; text: string; sent: boolean }> = [];
+    const IGNORED_TYPES = new Set(["reaction", "system", "unsupported", "order"]);
 
     for (const message of messages.slice(0, 10)) {
+      if (message.type && IGNORED_TYPES.has(message.type)) continue;
       const sender = message.from ?? "";
       const textContent =
         message.type === "text"

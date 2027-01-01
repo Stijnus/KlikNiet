@@ -203,7 +203,7 @@ export async function fetchTellows(
       body: { phone },
     });
 
-    if (error) {
+    if (error || !data || typeof data !== "object") {
       return { score: null, callType: null, numComments: null, error: "tellows_unavailable" };
     }
 

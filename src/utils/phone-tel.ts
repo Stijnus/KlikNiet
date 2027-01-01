@@ -8,7 +8,8 @@ export function toTelHref(raw: string): string | null {
   if (!trimmed) return null;
 
   const hasLeadingPlus = /^\(?\+/.test(trimmed);
-  const digits = trimmed.replace(/\D/g, "");
+  const withoutTrunkZero = trimmed.replace(/^(\(?\+|00)(\d{1,3})[\s.-]*\(0\)/, "$1$2");
+  const digits = withoutTrunkZero.replace(/\D/g, "");
   if (digits.length < 3) return null;
 
   return `tel:${hasLeadingPlus ? "+" : ""}${digits}`;

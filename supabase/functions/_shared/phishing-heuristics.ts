@@ -89,13 +89,19 @@ const BRAND_KEYWORDS = [
 const TRUSTED_DOMAINS = [
   "belfius.be", "kbc.be", "ing.be", "bnpparibasfortis.be", "argenta.be", "beobank.be",
   "itsme.be", "bancontact.com", "bpost.be", "safeonweb.be", "myminfin.be", "doccle.be",
-  "ing.nl", "rabobank.nl", "abnamro.nl", "digid.nl", "postnl.nl", "luxtrust.lu", "govcert.lu",
+  "ebox.be", "politie.be", "justitie.be", "dhl.com", "dpd.com", "dpd.be", "paypal.com",
+  "bol.com", "vinted.be", "vinted.nl", "vinted.com", "2dehands.be", "mondialrelay.be",
+  "visa.com", "mastercard.com",
+  "ing.nl", "rabobank.nl", "abnamro.nl", "digid.nl", "postnl.nl", "politie.nl",
+  "luxtrust.lu", "govcert.lu",
 ];
+
+const MULTI_PART_TLDS = ["co.uk", "org.uk", "net.uk", "com.au", "co.za", "co.jp", "com.br"];
 
 const SHORTENER_DOMAINS = ["bit.ly", "tinyurl.com", "t.co", "rb.gy", "cutt.ly", "is.gd", "shorturl.at"];
 const SUSPICIOUS_TLDS = [".xyz", ".top", ".click", ".cfd", ".sbs", ".icu", ".vip", ".buzz", ".zip", ".mov"];
 
-const URL_REGEX = /https?:\/\/[^\s)]+|www\.[^\s)]+/gi;
+const URL_REGEX = /https?:\/\/[^\s)<>"'\]]+|www\.[^\s)<>"'\]]+/gi;
 
 function containsAny(text: string, keywords: string[]): boolean {
   const lower = text.toLowerCase();
@@ -112,14 +118,14 @@ function isTrustedDomain(hostname: string): boolean {
 
 export function extractUrlsFromText(text: string): string[] {
   const matches = text.match(URL_REGEX) ?? [];
-  return [...new Set(matches.map((u) => u.replace(/[.,;:!?)]+$/, "")))];
+  return [...new Set(matches.map((u) => u.replace(/[.,;:!?)"'>\]]+$/, "")))];
 }
 
 export function detectLanguageFromText(text: string): SupportedLocale {
-  const lower = text.toLowerCase();
-  if (/\b(bonjour|merci|compte|veuillez|votre|bloqué|paiement|nouveau numéro)\b/.test(lower)) return "fr";
-  if (/\b(bitte|sofort|konto|ihre|zahlung|gesperrt|passwort|neue nummer)\b/.test(lower)) return "de";
-  if (/\b(urgent|please|your account|click here|password|blocked|payment|new number)\b/.test(lower) && !/\b(uw|je|dringend|rekening|pincode|overschrijven|hoi mam)\b/.test(lower)) {
+  if (containsAny(text, ["bonjour", "merci", "compte", "veuillez", "votre", "bloqué", "paiement", "nouveau numéro"])) return "fr";
+  if (containsAny(text, ["bitte", "sofort", "konto", "ihre", "zahlung", "gesperrt", "passwort", "neue nummer"])) return "de";
+  if (containsAny(text, ["urgent", "please", "your account", "click here", "password", "blocked", "payment", "new number"]) &&
+      !containsAny(text, ["uw", "je", "dringend", "rekening", "pincode", "overschrijven", "hoi mam"])) {
     return "en";
   }
   return "nl";
@@ -135,8 +141,15 @@ function deriveRisk(reasons: BackendReason[]): RiskLevel {
 }
 
 function rootDomain(domain: string): string {
-  const parts = domain.toLowerCase().replace(/\.$/, "").split(".");
-  return parts.length <= 2 ? parts.join(".") : parts.slice(-2).join(".");
+  const normalized = domain.toLowerCase().replace(/\.$/, "");
+  const parts = normalized.split(".");
+  if (parts.length <= 2) return normalized;
+  for (const tld of MULTI_PART_TLDS) {
+    if (normalized.endsWith(`.${tld}`)) {
+      return parts.slice(-(tld.split(".").length + 1)).join(".");
+    }
+  }
+  return parts.slice(-2).join(".");
 }
 
 function headlineFor(risk: RiskLevel, locale: SupportedLocale): string {
@@ -322,7 +335,15 @@ export function analyzeTextPhishing(
       severity: "high_risk",
     });
   }
-  if (brandMention && urls.length > 0) {
+  const hasUntrustedUrl = urls.some((rawUrl) => {
+    const normalized = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
+    try {
+      return !isTrustedDomain(new URL(normalized).hostname.toLowerCase());
+    } catch {
+      return false;
+    }
+  });
+  if (brandMention && hasUntrustedUrl) {
     reasons.push({
       id: "brand_impersonation",
       label: locale === "nl" ? "Bekend merk met link" : "Known brand with link",
@@ -332,7 +353,7 @@ export function analyzeTextPhishing(
   }
 
   for (const rawUrl of urls.slice(0, 5)) {
-    const normalized = rawUrl.startsWith("http") ? rawUrl : `https://${rawUrl}`;
+    const normalized = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
     let host = "";
     try {
       host = new URL(normalized).hostname.toLowerCase();
@@ -340,6 +361,13 @@ export function analyzeTextPhishing(
       continue;
     }
     if (isTrustedDomain(host)) continue;
+    const hostTokens = host.split(/[.-]+/).filter(Boolean);
+    const hasBrandSpoof = BRAND_KEYWORDS.some((kw) => {
+      const compact = kw.replace(/\s+/g, "");
+      if (compact.length < 3) return false;
+      if (compact.length <= 4) return hostTokens.includes(compact);
+      return host.includes(compact);
+    });
     if (SHORTENER_DOMAINS.some((s) => host === s || host.endsWith(`.${s}`))) {
       reasons.push({
         id: "shortener_url",
@@ -354,7 +382,7 @@ export function analyzeTextPhishing(
         detail: `${host} uses a high-abuse top-level domain.`,
         severity: brandMention ? "high_risk" : "suspicious",
       });
-    } else if (BRAND_KEYWORDS.some((kw) => kw.length >= 3 && host.includes(kw.replace(/\s+/g, "")))) {
+    } else if (hasBrandSpoof) {
       reasons.push({
         id: "brand_spoof_url",
         label: locale === "nl" ? "Valse merklink" : "Lookalike brand domain",

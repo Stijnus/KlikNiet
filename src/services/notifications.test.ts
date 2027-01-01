@@ -39,3 +39,14 @@ test("buildSafeAlertNotification: truncates long body cleanly to 160 chars", () 
   assert.ok(payload.body.endsWith("…"));
   assert.equal(payload.category, "other");
 });
+
+test("buildSafeAlertNotification: strips shortener/new TLDs without corrupting emails or longer TLDs", () => {
+  const payload = buildSafeAlertNotification({
+    ...baseAlert,
+    title: "Pas op voor bit.ly/phish en evil.cfd",
+    summary: "Mail naar verdacht@safeonweb.be of bekijk example.community voor meer info.",
+  });
+  assert.doesNotMatch(payload.title, /bit\.ly|evil\.cfd/i);
+  assert.match(payload.body, /verdacht@safeonweb\.be/);
+  assert.match(payload.body, /example\.community/);
+});

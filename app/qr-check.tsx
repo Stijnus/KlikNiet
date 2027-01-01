@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { BackHandler, Linking, StyleSheet } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { CameraView, useCameraPermissions } from "expo-camera";
@@ -23,6 +23,7 @@ function QrCheckScreen() {
   const themeColors = useThemeColors();
   const [permission, requestPermission] = useCameraPermissions();
   const [showCamera, setShowCamera] = useState(false);
+  const scanLockedRef = useRef(false);
   const t = useT();
   const isValidating = qrFlow.status === "validating";
   const canAnalyze = !!qrFlow.input.raw.trim() && !isValidating;
@@ -42,11 +43,16 @@ function QrCheckScreen() {
   );
 
   const handleScanQr = async () => {
-    if (!permission?.granted) {
-      const result = await requestPermission();
-      if (!result.granted) return;
+    try {
+      if (!permission?.granted) {
+        const result = await requestPermission();
+        if (!result.granted) return;
+      }
+      scanLockedRef.current = false;
+      setShowCamera(true);
+    } catch {
+      // Permission request unavailable on this device
     }
-    setShowCamera(true);
   };
 
   return (
@@ -62,6 +68,8 @@ function QrCheckScreen() {
             style={[styles.camera, { backgroundColor: themeColors.surfaceContainerHigh }]}
             barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
             onBarcodeScanned={(scanned) => {
+              if (scanLockedRef.current) return;
+              scanLockedRef.current = true;
               setShowCamera(false);
               setQrInput(scanned.data);
             }}
@@ -94,7 +102,7 @@ function QrCheckScreen() {
               <Button
                 variant="secondary"
                 icon="settings-outline"
-                onPress={() => void Linking.openSettings()}
+                onPress={() => void Linking.openSettings().catch(() => {})}
                 accessibilityLabel={t("qrCheck.openSettingsA11y")}
               >
                 {t("qrCheck.openSettings")}

@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 
 class ShareViewController: UIViewController {
   private let appGroupId = "group.be.klikniet.app"
-  private let maxTextBytes = 128 * 1024
+  private let maxTextBytes = 32 * 1024
   private var didStartHandling = false
 
   override func viewDidAppear(_ animated: Bool) {
@@ -20,19 +20,6 @@ class ShareViewController: UIViewController {
     }
 
     let providers = items.compactMap { $0.attachments }.flatMap { $0 }
-    if let urlProvider = providers.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.url.identifier) }) {
-      urlProvider.loadItem(forTypeIdentifier: UTType.url.identifier, options: nil) { [weak self] item, _ in
-        if let url = item as? URL {
-          self?.openHostApp(key: "url", value: url.absoluteString)
-        } else if let str = item as? String {
-          self?.openHostApp(key: "url", value: str)
-        } else {
-          self?.finish()
-        }
-      }
-      return
-    }
-
     if let imageProvider = providers.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.image.identifier) }) {
       imageProvider.loadItem(forTypeIdentifier: UTType.image.identifier, options: nil) { [weak self] item, _ in
         self?.handleImageItem(item)
@@ -54,10 +41,27 @@ class ShareViewController: UIViewController {
           return
         }
         let clipped = data.prefix(self.maxTextBytes)
-        if let text = String(data: clipped, encoding: .utf8), !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        let text = String(decoding: clipped, as: UTF8.self)
+        if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
           self.openHostApp(key: "text", value: text)
         } else {
           self.finish()
+        }
+      }
+      return
+    }
+
+    if let urlProvider = providers.first(where: {
+      $0.hasItemConformingToTypeIdentifier(UTType.url.identifier) &&
+      !$0.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier)
+    }) {
+      urlProvider.loadItem(forTypeIdentifier: UTType.url.identifier, options: nil) { [weak self] item, _ in
+        if let url = item as? URL, !url.isFileURL {
+          self?.openHostApp(key: "url", value: url.absoluteString)
+        } else if let str = item as? String, !str.lowercased().hasPrefix("file://") {
+          self?.openHostApp(key: "url", value: str)
+        } else {
+          self?.finish()
         }
       }
       return
@@ -70,7 +74,8 @@ class ShareViewController: UIViewController {
           self.openHostApp(key: "text", value: self.clipUtf8(text))
         } else if let url = item as? URL, let data = try? Data(contentsOf: url) {
           let clipped = data.prefix(self.maxTextBytes)
-          if let text = String(data: clipped, encoding: .utf8) {
+          let text = String(decoding: clipped, as: UTF8.self)
+          if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             self.openHostApp(key: "text", value: text)
           } else {
             self.finish()
@@ -135,8 +140,18 @@ class ShareViewController: UIViewController {
 
     DispatchQueue.main.async { [weak self] in
       guard let self = self else { return }
-      let selector = NSSelectorFromString("openURL:")
       var responder: UIResponder? = self
+      while let current = responder {
+        if let application = current as? UIApplication {
+          application.open(deepLink, options: [:]) { [weak self] _ in
+            self?.finish()
+          }
+          return
+        }
+        responder = current.next
+      }
+      let selector = NSSelectorFromString("openURL:")
+      responder = self
       while let current = responder {
         if current.responds(to: selector) {
           current.perform(selector, with: deepLink)

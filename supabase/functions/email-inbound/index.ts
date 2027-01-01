@@ -8,6 +8,7 @@ import {
   CORS_ALLOW_HEADERS,
 } from "../_shared/hardening.ts";
 import {
+  extractHeaderValue,
   extractInboxTokenFromAddress,
   parseEmailHeaders,
   sha256Hex,
@@ -79,17 +80,50 @@ async function storeForwardedScan(
   }
 }
 
-async function sendEmailVerdictReply(toAddress: string, result: BackendScanResult): Promise<boolean> {
+function extractSingleEmailAddress(raw: string): string | null {
+  const angleMatches = [...raw.matchAll(/<([^>]+)>/g)];
+  const candidate = (
+    angleMatches.length > 0
+      ? angleMatches[angleMatches.length - 1][1]
+      : raw.match(/[^\s<>,;]+@[^\s<>,;]+/)?.[0] ?? ""
+  ).trim().toLowerCase();
+  if (!candidate || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(candidate)) return null;
+  return candidate;
+}
+
+function shouldSkipAutoReply(rawHeaders: string, toAddress: string, fromAddress: string): boolean {
+  const autoSubmitted = extractHeaderValue(rawHeaders, "Auto-Submitted");
+  if (autoSubmitted && autoSubmitted.toLowerCase() !== "no") return true;
+  const precedence = extractHeaderValue(rawHeaders, "Precedence");
+  if (precedence && /\b(bulk|junk|list|auto_reply)\b/i.test(precedence)) return true;
+
+  const targetDomain = toAddress.split("@")[1]?.toLowerCase() ?? "";
+  const ourAddr = extractSingleEmailAddress(fromAddress);
+  const ourDomain = ourAddr?.split("@")[1]?.toLowerCase() ?? "";
+  if (targetDomain && ourDomain && targetDomain === ourDomain) return true;
+  return false;
+}
+
+async function sendEmailVerdictReply(
+  rawToAddress: string,
+  rawHeaders: string,
+  result: BackendScanResult,
+): Promise<boolean> {
   const apiKey = Deno.env.get("EMAIL_REPLY_API_KEY");
   const fromAddress = Deno.env.get("EMAIL_REPLY_FROM") ?? "KlikNiet <check@klikniet.be>";
-  if (!apiKey || !toAddress.includes("@")) return false;
+  const toAddress = extractSingleEmailAddress(rawToAddress);
+  if (!apiKey || !toAddress) return false;
+  if (shouldSkipAutoReply(rawHeaders, toAddress, fromAddress)) return false;
 
   const reasonsText = result.reasons.slice(0, 4).map((r) => `- ${r.label}: ${r.detail}`).join("\n");
   const body = `${result.headline}\n\n${result.summary}\n\n${reasonsText}\n`;
 
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
   try {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
+      signal: controller.signal,
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${apiKey}`,
@@ -104,6 +138,8 @@ async function sendEmailVerdictReply(toAddress: string, result: BackendScanResul
     return res.ok;
   } catch {
     return false;
+  } finally {
+    clearTimeout(timeout);
   }
 }
 
@@ -124,11 +160,6 @@ Deno.serve(async (req) => {
     return errorResponse("method_not_allowed", 405);
   }
 
-  const rate = checkClientRateLimit(req, "email-inbound", 30, 180, 60_000);
-  if (!rate.allowed) {
-    return errorResponse("rate_limited", 429, `Retry after ${rate.retryAfterSec}s`);
-  }
-
   try {
     const rawBody = await req.text();
     if (rawBody.length > 256_000) {
@@ -141,6 +172,11 @@ Deno.serve(async (req) => {
       return errorResponse("unauthorized", 401);
     }
 
+    const rate = checkClientRateLimit(req, "email-inbound", 30, 180, 60_000);
+    if (!rate.allowed) {
+      return errorResponse("rate_limited", 429, `Retry after ${rate.retryAfterSec}s`);
+    }
+
     let rawHeaders = "";
     let emailBody = "";
     let recipient = "";
@@ -148,7 +184,16 @@ Deno.serve(async (req) => {
 
     const contentType = req.headers.get("content-type") ?? "";
     if (contentType.includes("application/json")) {
-      const payload = JSON.parse(rawBody) as InboundEmailPayload;
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(rawBody);
+      } catch {
+        return errorResponse("invalid_input", 400);
+      }
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        return errorResponse("invalid_input", 400);
+      }
+      const payload = parsed as InboundEmailPayload;
       recipient = Array.isArray(payload.to) ? payload.to.join(", ") : (payload.to ?? "");
       sender = payload.from ?? "";
       if (typeof payload.raw === "string" && payload.raw.trim()) {
@@ -168,6 +213,13 @@ Deno.serve(async (req) => {
       rawHeaders = split.headers;
       emailBody = split.body;
       recipient = req.headers.get("x-recipient") ?? "";
+    }
+
+    if (!recipient.trim()) {
+      recipient =
+        extractHeaderValue(rawHeaders, "Delivered-To") ??
+        extractHeaderValue(rawHeaders, "To") ??
+        "";
     }
 
     if (!rawHeaders.trim() && !emailBody.trim()) {
@@ -200,7 +252,7 @@ Deno.serve(async (req) => {
       stored = await storeForwardedScan(tokenHash, result);
     }
 
-    const replied = sender ? await sendEmailVerdictReply(sender, result) : false;
+    const replied = sender ? await sendEmailVerdictReply(sender, rawHeaders, result) : false;
 
     // Raw email contents are discarded immediately; only anonymized risk metadata is logged.
     log("info", "email-inbound processed", { requestId, risk: result.risk, stored, replied });

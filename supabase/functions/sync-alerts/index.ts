@@ -93,16 +93,17 @@ function isGbaRelevant(title: string, summary: string): boolean {
   return /(datalek|inbreuk|phishing|fraude|fuite|violation|scam|oplicht|waarschuwing|alerte|breach|cyber|hack|kraken|beveiliging|sécurité|rijksregisternummer|persoonsgegevens|données personnelles|sanctie|boete|amende|klacht|plainte|camerabewaking|surveillance)/i.test(`${title} ${summary}`);
 }
 
-function parseDmy(raw: string): string {
+function parseDmy(raw: string): string | null {
   const m = raw.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-  if (!m) return new Date().toISOString();
+  if (!m) return null;
   const d = new Date(`${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}T00:00:00.000Z`);
-  return Number.isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
-function parseIso(raw: string): string {
+function parseIso(raw: string): string | null {
+  if (!raw.trim()) return null;
   const d = new Date(raw);
-  return Number.isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
 async function fetchText(url: string, accept: string): Promise<string> {
@@ -151,8 +152,10 @@ function parseRssItems(
     const dateRaw = block.match(/<(?:pubDate|published|updated)[^>]*>([\s\S]*?)<\/(?:pubDate|published|updated)>/i)?.[1] ?? "";
     const title = cleanText(titleRaw);
     const summary = cleanText(descRaw);
-    const sourceUrl = (linkText || linkAlt || "").trim();
-    if (!title || !summary || !sourceUrl.startsWith("https://")) continue;
+    const rawLink = (linkText || linkAlt || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1");
+    const sourceUrl = decodeEntities(rawLink).trim();
+    const createdAt = parseIso(cleanText(dateRaw));
+    if (!title || !summary || !createdAt || !sourceUrl.startsWith("https://")) continue;
     if (filterFraud && !isFraudText(title, summary)) continue;
     rows.push({
       title,
@@ -164,7 +167,7 @@ function parseRssItems(
       source_url: sourceUrl,
       country,
       locale,
-      created_at: parseIso(cleanText(dateRaw)),
+      created_at: createdAt,
       published: true,
     });
     if (rows.length >= 12) break;
@@ -189,6 +192,8 @@ function parseSafeonweb(html: string, locale: "nl" | "fr" | "en"): AlertRow[] {
       : `https://safeonweb.be${href.startsWith("/") ? "" : "/"}${href}`;
     if (!sourceUrl.startsWith("https://")) continue;
     const summary = cleanText(summaryRaw).slice(0, 500) || SAFEONWEB_DEFAULT_SUMMARY[locale];
+    const createdAt = parseIso(datetime);
+    if (!createdAt) continue;
 
     rows.push({
       title,
@@ -200,7 +205,7 @@ function parseSafeonweb(html: string, locale: "nl" | "fr" | "en"): AlertRow[] {
       source_url: sourceUrl,
       country: "BE",
       locale,
-      created_at: parseIso(datetime),
+      created_at: createdAt,
       published: true,
     });
     if (rows.length >= 12) break;
@@ -271,6 +276,8 @@ function parseFraudehelpdesk(jsonText: string): AlertRow[] {
     const rawDate = item.date_gmt
       ? (/[zZ]|[+-]\d{2}:?\d{2}$/.test(item.date_gmt) ? item.date_gmt : `${item.date_gmt}Z`)
       : (item.date ?? "");
+    const createdAt = parseIso(rawDate);
+    if (!createdAt) continue;
 
     rows.push({
       title,
@@ -282,7 +289,7 @@ function parseFraudehelpdesk(jsonText: string): AlertRow[] {
       source_url: sourceUrl,
       country: "NL",
       locale: "nl",
-      created_at: parseIso(rawDate),
+      created_at: createdAt,
       published: true,
     });
     if (rows.length >= 12) break;
@@ -292,11 +299,16 @@ function parseFraudehelpdesk(jsonText: string): AlertRow[] {
 
 function parseFsma(html: string, locale: "nl" | "fr" | "en"): AlertRow[] {
   const rows: AlertRow[] = [];
-  const pattern = /<tr[^>]*>[\s\S]*?views-field-field-ct-date-time[\s\S]*?<div[^>]*>([\s\S]*?)<\/div>[\s\S]*?views-field-title[\s\S]*?<a\s+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>[\s\S]*?<\/tr>/gi;
-  for (const m of html.matchAll(pattern)) {
-    const title = cleanText(m[3]);
-    const href = m[2].trim();
-    if (!title || !href) continue;
+  const chunks = html.split(/<tr(?:\s|>)/i).slice(1);
+  for (const rawChunk of chunks) {
+    const chunk = rawChunk.split(/<\/tr>/i)[0] ?? rawChunk;
+    const dateMatch = chunk.match(/views-field-field-ct-date-time[\s\S]*?<div[^>]*>([\s\S]*?)<\/div>/i);
+    const linkMatch = chunk.match(/views-field-title[\s\S]*?<a\s+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
+    if (!dateMatch || !linkMatch) continue;
+    const title = cleanText(linkMatch[2]);
+    const href = decodeEntities(linkMatch[1]).trim();
+    const createdAt = parseDmy(cleanText(dateMatch[1]));
+    if (!title || !href || !createdAt) continue;
     const sourceUrl = href.startsWith("http") ? href : `https://www.fsma.be${href.startsWith("/") ? "" : "/"}${href}`;
     const summary = FSMA_DEFAULT_SUMMARY[locale];
     rows.push({
@@ -309,7 +321,7 @@ function parseFsma(html: string, locale: "nl" | "fr" | "en"): AlertRow[] {
       source_url: sourceUrl,
       country: "BE",
       locale,
-      created_at: parseDmy(cleanText(m[1])),
+      created_at: createdAt,
       published: true,
     });
     if (rows.length >= 12) break;
@@ -342,15 +354,24 @@ function parseGba(
   baseOrigin: string,
 ): AlertRow[] {
   const rows: AlertRow[] = [];
-  const pattern = /<div class="media">[\s\S]*?<div class="text text-lg">\s*(\d{1,2})\s+([a-zA-Zéûäöü.]+)\s*<br\s*\/?>\s*(\d{4})\s*<\/div>[\s\S]*?<h3 class="media-title[^"]*">\s*<a href="([^"]+)"[^>]*>([\s\S]*?)<\/a>[\s\S]*?<p class="media-description">([\s\S]*?)<\/div>\s*<\/div>/gi;
-  for (const m of html.matchAll(pattern)) {
-    const title = cleanText(m[5]);
-    const summary = cleanText(m[6]).slice(0, 300);
-    const href = m[4].trim();
+  const chunks = html.split(/<div class="media">/i).slice(1);
+  for (const rawChunk of chunks) {
+    const chunk = rawChunk.split(/<div class="media-footer">|<\/article>|<\/li>/i)[0] ?? rawChunk;
+    const dateRaw = chunk.match(/<div class="text text-lg">([\s\S]*?)<\/div>/i)?.[1] ?? "";
+    const dateText = cleanText(dateRaw);
+    const dateMatch = dateText.match(/(\d{1,2})\s+([a-zA-Zéûäöü.]+)\s+(\d{4})/);
+    const linkMatch = chunk.match(/<h3 class="media-title[^"]*">\s*<a href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
+    if (!dateMatch || !linkMatch) continue;
+    const descRaw = chunk.match(/<p class="media-description">([\s\S]*?)<\/p>/i)?.[1] ?? "";
+    const title = cleanText(linkMatch[2]);
+    const summary = cleanText(descRaw).slice(0, 300);
+    const href = decodeEntities(linkMatch[1]).trim();
     if (!title || !href) continue;
     if (!isGbaRelevant(title, summary)) continue;
-    const month = parseMonthNumber(m[2]);
+    const month = parseMonthNumber(dateMatch[2]);
     if (!month) continue;
+    const createdAt = parseIso(`${dateMatch[3]}-${month}-${dateMatch[1].padStart(2, "0")}T00:00:00.000Z`);
+    if (!createdAt) continue;
     const sourceUrl = href.startsWith("http") ? href : `${baseOrigin}${href.startsWith("/") ? "" : "/"}${href}`;
     rows.push({
       title,
@@ -362,7 +383,7 @@ function parseGba(
       source_url: sourceUrl,
       country: "BE",
       locale,
-      created_at: parseIso(`${m[3]}-${month}-${m[1].padStart(2, "0")}T00:00:00.000Z`),
+      created_at: createdAt,
       published: true,
     });
     if (rows.length >= 10) break;
@@ -372,23 +393,29 @@ function parseGba(
 
 function parseGovcert(html: string): AlertRow[] {
   const rows: AlertRow[] = [];
-  const pattern = /<a\s+class="teaser[^"]*"\s+href=(?:"([^"]+)"|([^\s>]+))\s+data-category="([^"]+)"[\s\S]*?<span class=teaser__meta-date>([^<]+)<\/span>[\s\S]*?<h3 class=teaser__headline>([^<]+)<\/h3>/g;
-  for (const m of html.matchAll(pattern)) {
-    const sourceUrl = (m[1] ?? m[2] ?? "").trim();
-    const title = cleanText(m[5]);
-    const date = cleanText(m[4]);
-    if (!sourceUrl.startsWith("https://") || !title || !date) continue;
+  const chunks = html.split(/<a\s+class="teaser/i).slice(1);
+  for (const rawChunk of chunks) {
+    const chunk = rawChunk.split(/<\/a>/i)[0] ?? rawChunk;
+    const href = chunk.match(/href=(?:"([^"]+)"|([^\s>]+))/i);
+    const category = chunk.match(/data-category="([^"]+)"/i)?.[1] ?? "";
+    const dateRaw = chunk.match(/<span class=teaser__meta-date>([^<]+)<\/span>/i)?.[1] ?? "";
+    const titleRaw = chunk.match(/<h3 class=teaser__headline>([^<]+)<\/h3>/i)?.[1] ?? "";
+    const sourceUrl = decodeEntities(href?.[1] ?? href?.[2] ?? "").trim();
+    const title = cleanText(titleRaw);
+    const date = cleanText(dateRaw);
+    const createdAt = parseIso(`${date}T00:00:00.000Z`);
+    if (!sourceUrl.startsWith("https://") || !title || !date || !createdAt) continue;
     rows.push({
       title,
       summary: "Official phishing warning published by GOVCERT.LU.",
-      tag: cleanText(m[3]) || "Phishing threat",
+      tag: cleanText(category) || "Phishing threat",
       risk: "high_risk",
       category: inferCategory(title, "", "GOVCERT.LU"),
       source: "GOVCERT.LU",
       source_url: sourceUrl,
       country: "LU",
       locale: "en",
-      created_at: parseIso(`${date}T00:00:00.000Z`),
+      created_at: createdAt,
       published: true,
     });
     if (rows.length >= 12) break;
@@ -468,7 +495,7 @@ Deno.serve(async (req) => {
         "Content-Type": "application/json",
         apikey: serviceRoleKey,
         Authorization: `Bearer ${serviceRoleKey}`,
-        Prefer: "resolution=merge-duplicates,return=minimal",
+        Prefer: "resolution=ignore-duplicates,return=minimal",
       },
       body: JSON.stringify(deduped),
     },

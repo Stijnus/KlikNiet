@@ -37,7 +37,7 @@ class MainActivity : ReactActivity() {
     } ?: return null
 
     return try {
-      val maxBytes = 256 * 1024
+      val maxBytes = 32 * 1024
       contentResolver.openInputStream(uri)?.use { stream ->
         val buffer = ByteArray(maxBytes)
         var total = 0

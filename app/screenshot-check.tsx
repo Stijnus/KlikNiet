@@ -31,6 +31,7 @@ function ScreenshotCheckScreen() {
     captureScreenshotWithCamera,
     clearScreenshotSelection,
     toggleScreenshotSignal,
+    setScreenshotSignal,
     setScreenshotExtractedText,
     analyzeScreenshotFlow,
     setQrInput,
@@ -41,7 +42,6 @@ function ScreenshotCheckScreen() {
   const [ocrStatus, setOcrStatus] = useState<"idle" | "running" | "found" | "unavailable">("idle");
 
   const assetUri = screenshotFlow.input.asset?.uri ?? null;
-  const qrSignalChecked = screenshotFlow.input.signalSelections.short_link_or_qr;
   const ocrEnabled = config.featureFlags.enableScreenshotOcr;
 
   useEffect(() => {
@@ -57,9 +57,7 @@ function ScreenshotCheckScreen() {
       if (!active) return;
       if (decoded) {
         setDetectedQr(decoded);
-        if (!qrSignalChecked) {
-          toggleScreenshotSignal("short_link_or_qr");
-        }
+        setScreenshotSignal("short_link_or_qr", true);
       }
       if (ocrEnabled) {
         if (extracted) {
@@ -67,8 +65,8 @@ function ScreenshotCheckScreen() {
           setScreenshotExtractedText(extracted, channel);
           const inferred = inferScreenshotSignalsFromText(extracted);
           for (const key of Object.keys(inferred) as ScreenshotSignalKey[]) {
-            if (inferred[key] && !screenshotFlow.input.signalSelections[key] && !(key === "short_link_or_qr" && decoded)) {
-              toggleScreenshotSignal(key);
+            if (inferred[key]) {
+              setScreenshotSignal(key, true);
             }
           }
           setOcrStatus("found");
@@ -135,7 +133,7 @@ function ScreenshotCheckScreen() {
           <Button
             variant="secondary"
             icon="settings-outline"
-            onPress={() => void Linking.openSettings()}
+            onPress={() => void Linking.openSettings().catch(() => {})}
             accessibilityLabel={t("screenshotCheck.openSettingsA11y")}
           >
             {t("screenshotCheck.openSettings")}

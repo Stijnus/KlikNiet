@@ -67,22 +67,39 @@ class PhishingNotificationListenerService : NotificationListenerService() {
     val source = ALLOWLISTED_PACKAGES[sbn.packageName] ?: return
     val extras = sbn.notification?.extras ?: return
     val title = extras.getCharSequence("android.title")?.toString().orEmpty()
-    val body = extras.getCharSequence("android.text")?.toString().orEmpty()
+    val bigText = extras.getCharSequence("android.bigText")?.toString().orEmpty()
+    val text = extras.getCharSequence("android.text")?.toString().orEmpty()
+    val textLines = extras.getCharSequenceArray("android.textLines")
+      ?.joinToString("\n") { it.toString() }
+      .orEmpty()
+    val body = when {
+      bigText.isNotBlank() -> bigText
+      textLines.isNotBlank() -> textLines
+      else -> text
+    }
     val combined = "$title\n$body".trim()
     if (combined.length < 8) return
 
     val dedupKey = "${sbn.key}:${combined.hashCode()}"
-    if (!seenKeys.add(dedupKey)) return
-    if (seenKeys.size > MAX_DEDUP_SIZE) {
-      val iterator = seenKeys.iterator()
-      if (iterator.hasNext()) {
-        iterator.next()
-        iterator.remove()
+    val shouldSkip = synchronized(seenKeys) {
+      if (!seenKeys.add(dedupKey)) {
+        true
+      } else {
+        if (seenKeys.size > MAX_DEDUP_SIZE) {
+          val iterator = seenKeys.iterator()
+          if (iterator.hasNext()) {
+            iterator.next()
+            iterator.remove()
+          }
+        }
+        false
       }
     }
+    if (shouldSkip) return
 
     if (!isLikelyPhishing(combined)) return
-    postCalmAlert(combined, source, sbn.id)
+    val alertId = "${sbn.packageName}:${sbn.id}:${sbn.tag.orEmpty()}".hashCode()
+    postCalmAlert(combined, source, alertId)
   }
 
   private fun isLikelyPhishing(text: String): Boolean {
@@ -151,6 +168,6 @@ class PhishingNotificationListenerService : NotificationListenerService() {
       .setContentIntent(pendingIntent)
       .build()
 
-    manager.notify(notificationId + 10000, notification)
+    manager.notify(notificationId, notification)
   }
 }

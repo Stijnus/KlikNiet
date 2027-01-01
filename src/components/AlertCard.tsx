@@ -123,7 +123,7 @@ export function AlertCard({ alert, variant = "brief" }: AlertCardProps) {
     return (
       <Pressable
         onPress={() => {
-          void Linking.openURL(openUrl);
+          void Linking.openURL(openUrl).catch(() => {});
         }}
         accessibilityRole="link"
         accessibilityLabel={`${displayAlert.title} — ${displayAlert.source}`}

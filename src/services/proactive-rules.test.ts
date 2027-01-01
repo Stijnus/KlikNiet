@@ -32,3 +32,13 @@ test("evaluateProactiveSnippet keeps benign everyday messages quiet", () => {
   assert.equal(benign.isHighRisk, false);
   assert.equal(benign.score, 0);
 });
+
+test("evaluateProactiveSnippet detects uppercase HTTPS URLs and trailing punctuation", () => {
+  const upper = evaluateProactiveSnippet("Dringend check HTTPS://evil.xyz/login!", "BE");
+  assert.equal(upper.isHighRisk, true);
+  assert.ok(upper.matchedRules.includes("suspicious_tld"));
+
+  const trailingDot = evaluateProactiveSnippet("Dringend check https://evil.xyz.", "BE");
+  assert.equal(trailingDot.isHighRisk, true);
+  assert.ok(trailingDot.matchedRules.includes("suspicious_tld"));
+});

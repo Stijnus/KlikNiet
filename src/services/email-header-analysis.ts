@@ -48,7 +48,6 @@ function domainsAligned(a: string, b: string): boolean {
 function isDisplayNameSpoof(displayName: string, fromDomain: string): boolean {
   const nameLower = displayName.toLowerCase();
   const domainLower = fromDomain.toLowerCase();
-  const domainTokens = domainLower.split(/[.-]+/).filter(Boolean);
   const trustedDomains = getAllTrustedDomains();
 
   if (trustedDomains.some((td) => domainLower === td || domainLower.endsWith(`.${td}`))) {
@@ -60,12 +59,7 @@ function isDisplayNameSpoof(displayName: string, fromDomain: string): boolean {
     if (kw.length < 3 || kw === "bank" || kw === "post") continue;
     const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const matchedInName = new RegExp(`(?:^|[^\\p{L}\\p{N}])${escaped}(?:$|[^\\p{L}\\p{N}])`, "u").test(nameLower);
-    if (!matchedInName) continue;
-    const kwCompact = kw.replace(/\s+/g, "");
-    const matchesDomain = kw.length <= 4
-      ? domainTokens.includes(kw)
-      : domainLower.includes(kwCompact);
-    if (!matchesDomain) return true;
+    if (matchedInName) return true;
   }
 
   return false;
@@ -272,6 +266,14 @@ export function analyzeCombinedEml(
   ];
 
   const mergedReasons: ScanReason[] = [...headerReasons];
+  if (!hasValidHeader && headerResponse?.error && headerResponse.error !== "email_header_disabled") {
+    mergedReasons.push({
+      id: "email-header-unavailable",
+      label: t("emailHeader.reason.noAuth.label"),
+      detail: t("components.serviceBanner.unavailable"),
+      severity: "low",
+    });
+  }
   for (const reason of bodyResult?.reasons ?? []) {
     if (reason.id === "neutral_message" && mergedReasons.length > 0) continue;
     if (!mergedReasons.some((existing) => existing.id === reason.id)) {
@@ -379,7 +381,7 @@ export async function fetchEmailHeaderAnalysis(
       body: { headers: raw },
     });
 
-    if (error) {
+    if (error || !data || typeof data !== "object") {
       return unavailable;
     }
 

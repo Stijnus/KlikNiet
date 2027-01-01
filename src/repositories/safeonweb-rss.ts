@@ -82,7 +82,9 @@ function stripInvisibleChars(value: string): string {
 }
 
 function normalizeText(value: string): string {
-  return stripFeedBoilerplate(stripHtml(stripInvisibleChars(decodeHtmlEntities(value))).replace(/\s+/g, " ").trim());
+  return stripFeedBoilerplate(
+    decodeHtmlEntities(stripHtml(stripInvisibleChars(value))).replace(/\s+/g, " ").trim(),
+  );
 }
 
 function normalizeHtmlText(value: string): string {
@@ -401,11 +403,19 @@ export function parseFsmaWarningsHtml(html: string, limit = 12): AlertItem[] {
 
 export function parseGbaNewsHtml(html: string, baseOrigin = "https://www.gegevensbeschermingsautoriteit.be", limit = 12): AlertItem[] {
   const alerts: AlertItem[] = [];
-  const mediaPattern = /<div class="media">[\s\S]*?<div class="text text-lg">\s*(\d{1,2})\s+([a-zA-Zéûäöü.]+)\s*<br\s*\/?>\s*(\d{4})\s*<\/div>[\s\S]*?<h3 class="media-title[^"]*">\s*<a href="([^"]+)"[^>]*>([\s\S]*?)<\/a>[\s\S]*?<p class="media-description">([\s\S]*?)<\/div>\s*<\/div>/gi;
+  const chunks = html.split(/<div class="media">/i).slice(1);
 
-  for (const match of html.matchAll(mediaPattern)) {
-    const [, day, month, year, rawHref, rawTitle, rawDesc] = match;
-    const title = normalizeHtmlText(rawTitle);
+  for (const rawChunk of chunks) {
+    const chunk = rawChunk.split(/<div class="media-footer">|<\/article>|<\/li>/i)[0] ?? rawChunk;
+    const dateRaw = chunk.match(/<div class="text text-lg">([\s\S]*?)<\/div>/i)?.[1] ?? "";
+    const dateText = normalizeHtmlText(dateRaw);
+    const dateMatch = dateText.match(/(\d{1,2})\s+([a-zA-Zéûäöü.]+)\s+(\d{4})/);
+    const linkMatch = chunk.match(/<h3 class="media-title[^"]*">\s*<a href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
+    if (!dateMatch || !linkMatch) continue;
+    const rawDesc = chunk.match(/<p class="media-description">([\s\S]*?)<\/p>/i)?.[1] ?? "";
+    const [, day, month, year] = dateMatch;
+    const rawHref = decodeHtmlEntities(linkMatch[1]).trim();
+    const title = normalizeHtmlText(linkMatch[2]);
     const summary = normalizeHtmlText(rawDesc).slice(0, 260);
     if (!title || !rawHref) continue;
     const sourceUrl = rawHref.startsWith("http") ? rawHref : `${baseOrigin}${rawHref.startsWith("/") ? "" : "/"}${rawHref}`;

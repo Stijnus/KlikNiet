@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, BackHandler, Linking, StyleSheet, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import * as Clipboard from "expo-clipboard";
@@ -16,7 +16,7 @@ import { Surface } from "../src/components/ui/Surface";
 import { ValidatingSkeleton } from "../src/components/ValidatingSkeleton";
 import { useAppState } from "../src/state/app-state";
 import { useConfig } from "../src/state/ConfigContext";
-import { addScanResult } from "../src/repositories/scan-history";
+import { addScanResults } from "../src/repositories/scan-history";
 import {
   buildPersonalForwardAddress,
   fetchForwardedEmailScans,
@@ -46,6 +46,13 @@ function EmailHeaderCheckScreen() {
   const [inboxToken, setInboxToken] = useState<string | null>(null);
   const [checkingInbox, setCheckingInbox] = useState(false);
   const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   const isValidating = emailHeaderFlow.status === "validating";
   const canAnalyze = !!emailHeaderFlow.input.raw.trim() && !isValidating;
@@ -82,7 +89,8 @@ function EmailHeaderCheckScreen() {
     if (!forwardAddress) return;
     await Clipboard.setStringAsync(forwardAddress);
     setCopied(true);
-    setTimeout(() => setCopied(false), 2500);
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = setTimeout(() => setCopied(false), 2500);
   }
 
   async function handleOpenMailApp() {
@@ -108,9 +116,7 @@ function EmailHeaderCheckScreen() {
         Alert.alert(t("emailForward.emptyTitle"), t("emailForward.emptyBody"));
         return;
       }
-      for (const scan of scans) {
-        void addScanResult(scan);
-      }
+      await addScanResults(scans);
       loadHistoryResult(scans[0]);
       router.push("/result");
     } finally {

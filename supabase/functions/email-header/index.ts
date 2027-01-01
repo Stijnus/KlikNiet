@@ -21,6 +21,10 @@ Deno.serve(async (req) => {
     });
   }
 
+  if (req.method !== "POST") {
+    return errorResponse("method_not_allowed", 405);
+  }
+
   const unavailable = {
     spf: null, dkim: null, dmarc: null,
     fromDomain: null, fromDisplayName: null, replyToDomain: null, returnPathDomain: null,

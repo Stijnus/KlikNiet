@@ -30,6 +30,10 @@ Deno.serve(async (req) => {
     });
   }
 
+  if (req.method !== "POST") {
+    return errorResponse("method_not_allowed", 405);
+  }
+
   const errorResponseBody = {
     maliciousCount: null,
     suspiciousCount: null,

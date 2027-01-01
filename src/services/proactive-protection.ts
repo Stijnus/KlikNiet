@@ -47,6 +47,26 @@ export async function setNotificationScannerOptIn(enabled: boolean): Promise<boo
     return false;
   }
   try {
+    if (enabled) {
+      const { PermissionsAndroid, Platform } = require("react-native") as {
+        PermissionsAndroid?: {
+          PERMISSIONS: { POST_NOTIFICATIONS?: string };
+          RESULTS: { GRANTED: string };
+          request: (perm: string) => Promise<string>;
+        };
+        Platform?: { OS?: string; Version?: number | string };
+      };
+      if (
+        Platform?.OS === "android" &&
+        Number(Platform.Version) >= 33 &&
+        PermissionsAndroid?.PERMISSIONS?.POST_NOTIFICATIONS
+      ) {
+        const res = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
+        if (res !== PermissionsAndroid.RESULTS.GRANTED) {
+          return false;
+        }
+      }
+    }
     await mod.setOptIn(enabled);
     return true;
   } catch {

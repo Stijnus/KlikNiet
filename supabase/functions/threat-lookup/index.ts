@@ -36,6 +36,10 @@ Deno.serve(async (req) => {
     });
   }
 
+  if (req.method !== "POST") {
+    return errorResponse("method_not_allowed", 405);
+  }
+
   const unavailable = { urlMatch: false, hostMatch: false, source: null, error: "threat_feed_unavailable" };
 
   const rate = checkClientRateLimit(req, "threat-lookup", 60, 300, 60_000);

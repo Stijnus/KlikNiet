@@ -62,7 +62,7 @@ export function TopBar({
               onPress={onProfile}
               style={({ pressed }) => [styles.iconBtn, pressed && { opacity: opacity.pressed }]}
               accessibilityRole="button"
-              accessibilityLabel={t("components.topBar.settings")}
+              accessibilityLabel={t("components.topBar.profile")}
               hitSlop={spacing.xs}
             >
               <Icon name="person-outline" size="md" color={colors.text} />
@@ -128,7 +128,7 @@ export function TopBar({
               onPress={onProfile}
               style={({ pressed }) => [styles.iconBtn, pressed && { opacity: opacity.pressed }]}
               accessibilityRole="button"
-              accessibilityLabel={t("components.topBar.settings")}
+              accessibilityLabel={t("components.topBar.profile")}
               hitSlop={spacing.xs}
             >
               <Icon name="person-outline" size="md" color={colors.text} />

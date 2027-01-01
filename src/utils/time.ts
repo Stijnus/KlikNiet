@@ -1,7 +1,9 @@
 import { t } from "../i18n/index";
 
 export function formatTimeAgo(isoDate: string, now = Date.now()): string {
-  const diffMs = now - new Date(isoDate).getTime();
+  const ts = new Date(isoDate).getTime();
+  if (Number.isNaN(ts)) return "";
+  const diffMs = now - ts;
   const diffSec = Math.floor(diffMs / 1_000);
   const diffMin = Math.floor(diffMs / 60_000);
   const diffHour = Math.floor(diffMs / 3_600_000);

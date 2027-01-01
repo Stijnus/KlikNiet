@@ -4,6 +4,7 @@ import { defaultConfig } from "../../domain/config";
 import type { IConfigRepository } from "../interfaces/IConfigRepository";
 import type { EmergencyAction } from "../../domain/scan";
 import {
+  detectDeviceCountry,
   getDefaultEmergencyContacts,
   getDefaultTrustedDomains,
   isCountryCode,
@@ -127,7 +128,7 @@ export class RemoteConfigRepository implements IConfigRepository {
       const stored = await this.storage.getItem(LANGUAGE_KEY);
       if (stored) language = stored as AppConfig["language"];
       const storedCountry = await this.storage.getItem(COUNTRY_KEY);
-      if (isCountryCode(storedCountry)) country = storedCountry;
+      country = isCountryCode(storedCountry) ? storedCountry : detectDeviceCountry();
     } catch {
       // use default
     }
@@ -135,6 +136,14 @@ export class RemoteConfigRepository implements IConfigRepository {
     const localConfig = {
       ...defaultConfig,
       ...cached,
+      featureFlags: {
+        ...defaultConfig.featureFlags,
+        ...(cached?.featureFlags ?? {}),
+      },
+      betaNativeBuildUrls: {
+        ...defaultConfig.betaNativeBuildUrls,
+        ...(cached?.betaNativeBuildUrls ?? {}),
+      },
       language,
       country,
       ...preferences,

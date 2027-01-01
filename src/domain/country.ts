@@ -74,6 +74,20 @@ const countryProfiles: Record<CountryCode, CountryProfile> = {
       "cm.be",
       "solidaris.be",
       "helan.be",
+      "politie.be",
+      "ebox.be",
+      "justitie.be",
+      "dhl.com",
+      "dpd.be",
+      "dpd.com",
+      "bol.com",
+      "vinted.be",
+      "vinted.com",
+      "2dehands.be",
+      "mondialrelay.be",
+      "paypal.com",
+      "visa.com",
+      "mastercard.com",
     ],
     brandKeywords: [
       "safeonweb",
@@ -225,7 +239,13 @@ const countryProfiles: Record<CountryCode, CountryProfile> = {
       "regiobank.nl",
       "dhl.com",
       "dpd.nl",
+      "dpd.com",
       "bol.com",
+      "vinted.nl",
+      "vinted.com",
+      "paypal.com",
+      "visa.com",
+      "mastercard.com",
     ],
     brandKeywords: [
       "fraudehelpdesk",
@@ -312,6 +332,14 @@ const countryProfiles: Record<CountryCode, CountryProfile> = {
       "tango.lu",
       "orange.lu",
       "raiffeisen.lu",
+      "dhl.com",
+      "dpd.lu",
+      "dpd.com",
+      "vinted.com",
+      "vinted.fr",
+      "paypal.com",
+      "visa.com",
+      "mastercard.com",
     ],
     brandKeywords: [
       "bee secure",
@@ -399,7 +427,7 @@ export function getAllBrandKeywords(): string[] {
 }
 
 export function getAllTrustedDomains(): string[] {
-  const domains = new Set<string>(["paypal.com"]);
+  const domains = new Set<string>(["paypal.com", "visa.com", "mastercard.com"]);
   for (const code of countryCodes) {
     for (const d of countryProfiles[code].trustedDomains) {
       domains.add(d);

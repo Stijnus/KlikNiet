@@ -17,9 +17,12 @@ const MULTI_PART_TLDS = [
 
 const NO_PUBLIC_RDAP_TLDS = [".be", ".lu"];
 
+const HOSTNAME_REGEX = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i;
+
 function extractRegistrableDomain(hostname: string): string | null {
   const host = hostname.toLowerCase().replace(/\.$/, "");
   if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return null;
+  if (!HOSTNAME_REGEX.test(host)) return null;
   const parts = host.split(".");
   if (parts.length < 2) return null;
   for (const tld of MULTI_PART_TLDS) {
@@ -32,10 +35,11 @@ function extractRegistrableDomain(hostname: string): string | null {
 }
 
 function getRdapUrl(domain: string): string {
+  const encoded = encodeURIComponent(domain);
   if (domain.endsWith(".nl")) {
-    return `https://rdap.sidn.nl/domain/${domain}`;
+    return `https://rdap.sidn.nl/domain/${encoded}`;
   }
-  return `https://rdap.org/domain/${domain}`;
+  return `https://rdap.org/domain/${encoded}`;
 }
 
 Deno.serve(async (req) => {
@@ -49,6 +53,10 @@ Deno.serve(async (req) => {
         "Access-Control-Allow-Headers": "Content-Type, Authorization, apikey, x-client-info",
       },
     });
+  }
+
+  if (req.method !== "POST") {
+    return errorResponse("method_not_allowed", 405);
   }
 
   const rate = checkClientRateLimit(req, "domain-age", 60, 300, 60_000);
@@ -108,6 +116,10 @@ Deno.serve(async (req) => {
     }
 
     const registrationDate = new Date(registrationEvent.eventDate);
+    if (Number.isNaN(registrationDate.getTime())) {
+      log("warn", "domain-age invalid registration date", { requestId, domain });
+      return jsonResponse({ registeredDays: null, registrationDate: null, error: "parse_error" }, 200);
+    }
     const registeredDays = Math.floor((Date.now() - registrationDate.getTime()) / 86_400_000);
 
     log("info", "domain-age success", { requestId, domain, registeredDays });

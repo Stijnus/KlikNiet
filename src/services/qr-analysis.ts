@@ -163,9 +163,23 @@ export function analyzeQr(input: QrScanInput, config: AppConfig = defaultConfig,
   }
 
   if (input.contentType === "phone" || input.contentType === "sms") {
-    const stripped = input.raw.trim().replace(/^(smsto|sms|tel):/i, "");
-    const [numberPart, ...bodyParts] = stripped.split(":");
-    const messageBody = bodyParts.join(":").trim();
+    const rawTrimmed = input.raw.trim();
+    const isSmsUri = /^sms:/i.test(rawTrimmed);
+    const stripped = rawTrimmed.replace(/^(smsto|sms|tel):/i, "");
+    let numberPart: string;
+    let messageBody = "";
+    if (isSmsUri) {
+      const qIdx = stripped.indexOf("?");
+      numberPart = qIdx === -1 ? stripped : stripped.slice(0, qIdx);
+      if (qIdx !== -1) {
+        const params = new URLSearchParams(stripped.slice(qIdx + 1));
+        messageBody = (params.get("body") ?? "").trim();
+      }
+    } else {
+      const [num, ...bodyParts] = stripped.split(":");
+      numberPart = num;
+      messageBody = bodyParts.join(":").trim();
+    }
     const preparedPhone = preparePhoneInput(numberPart, config.country);
     const phoneReasons = preparedPhone.validationError
       ? [{ id: "qr_target_unreadable", label: t("qr.reason.phoneSms.label"), detail: t("qr.reason.phoneSms.detail"), severity: "caution" as const }]

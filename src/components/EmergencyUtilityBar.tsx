@@ -42,7 +42,7 @@ export function EmergencyUtilityBar() {
 
   const handlePress = () => {
     if (primaryPhoneContact?.href) {
-      void Linking.openURL(primaryPhoneContact.href);
+      void Linking.openURL(primaryPhoneContact.href).catch(() => {});
       return;
     }
     router.navigate("/nood");

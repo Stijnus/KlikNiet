@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
-import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { router } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Alert, AppState, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { router, useFocusEffect } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "../../src/components/Button";
@@ -116,6 +116,7 @@ export default function SettingsScreen() {
     systemPermissionGranted: false,
   });
   const diagnosticsChanging = useRef(false);
+  const historyClearedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const channelInfo = getReleaseChannelInfo(config.releaseChannel);
   const isBeta = channelInfo.channel === "beta";
   const nativeBetaUrl =
@@ -126,13 +127,30 @@ export default function SettingsScreen() {
         : null;
 
   useEffect(() => {
-    if (!isBeta || Platform.OS !== "android") return;
-    let active = true;
-    void getNotificationScannerStatus().then((status) => {
-      if (active) setScannerStatus(status);
-    });
-    return () => { active = false; };
-  }, [isBeta]);
+    return () => {
+      if (historyClearedTimerRef.current) clearTimeout(historyClearedTimerRef.current);
+    };
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!isBeta || Platform.OS !== "android") return;
+      let active = true;
+      const refreshStatus = () => {
+        void getNotificationScannerStatus().then((status) => {
+          if (active) setScannerStatus(status);
+        });
+      };
+      refreshStatus();
+      const sub = AppState.addEventListener("change", (state) => {
+        if (state === "active") refreshStatus();
+      });
+      return () => {
+        active = false;
+        sub.remove();
+      };
+    }, [isBeta]),
+  );
 
   async function handleNotificationScannerChange(value: string) {
     if (value === "on") {
@@ -186,7 +204,7 @@ export default function SettingsScreen() {
                     nativeBetaUrl
                       ? [
                           { text: t("common.close"), style: "cancel" },
-                          { text: t("settings.beta.openNativeBeta"), onPress: () => { void Linking.openURL(nativeBetaUrl); } },
+                          { text: t("settings.beta.openNativeBeta"), onPress: () => { void Linking.openURL(nativeBetaUrl).catch(() => {}); } },
                         ]
                       : undefined,
                   );
@@ -235,7 +253,8 @@ export default function SettingsScreen() {
     const confirmClear = () => {
       void clearScanHistory().then(() => {
         setHistoryCleared(true);
-        setTimeout(() => setHistoryCleared(false), 3000);
+        if (historyClearedTimerRef.current) clearTimeout(historyClearedTimerRef.current);
+        historyClearedTimerRef.current = setTimeout(() => setHistoryCleared(false), 3000);
       });
     };
     if (Platform.OS === "web" && typeof window !== "undefined") {
@@ -406,14 +425,14 @@ export default function SettingsScreen() {
               variant="ghost"
               size="sm"
               icon="open-outline"
-              onPress={() => { void Linking.openURL(nativeBetaUrl); }}
+              onPress={() => { void Linking.openURL(nativeBetaUrl).catch(() => {}); }}
             >
               {t("settings.beta.openNativeBeta")}
             </Button>
           ) : null}
         </Surface>
 
-        {isBeta && config.featureFlags.enableNotificationScanner ? (
+        {isBeta && config.featureFlags.enableNotificationScanner && Platform.OS !== "web" ? (
           <Surface tone="default" variant="editorial" gap="sm">
             <Row gap="sm" align="center">
               <Box background={colors.surfaceQuiet} radius="pill" width={iconContainers.md} height={iconContainers.md} align="center" justify="center">
@@ -457,7 +476,7 @@ export default function SettingsScreen() {
                   variant="secondary"
                   size="sm"
                   icon="settings-outline"
-                  onPress={() => { void Linking.openSettings(); }}
+                  onPress={() => { void Linking.openSettings().catch(() => {}); }}
                 >
                   {t("settings.proactive.ios.openSettings")}
                 </Button>

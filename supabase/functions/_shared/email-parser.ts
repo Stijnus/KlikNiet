@@ -34,10 +34,19 @@ export function splitRawEmail(raw: string): { headers: string; body: string } {
   };
 }
 
+function unfoldHeaders(rawHeaders: string): string {
+  return rawHeaders.replace(/\r\n/g, "\n").replace(/\n[ \t]+/g, " ");
+}
+
 export function extractHeaderDomain(rawHeaders: string, headerName: string): string | null {
-  const lineMatch = rawHeaders.match(new RegExp(`^${headerName}:(.*)$`, "im"));
+  const unfolded = unfoldHeaders(rawHeaders);
+  const lineMatch = unfolded.match(new RegExp(`^${headerName}:(.*)$`, "im"));
   if (!lineMatch) return null;
-  const emailMatch = lineMatch[1].match(/<([^>]+)>/) || lineMatch[1].match(/\S+@\S+/);
+  const angleMatches = [...lineMatch[1].matchAll(/<([^>]+)>/g)];
+  const emailMatch =
+    angleMatches.length > 0
+      ? angleMatches[angleMatches.length - 1]
+      : lineMatch[1].match(/\S+@\S+/);
   if (!emailMatch) return null;
   const email = (emailMatch[1] ?? emailMatch[0]).trim();
   const atIdx = email.lastIndexOf("@");
@@ -46,21 +55,23 @@ export function extractHeaderDomain(rawHeaders: string, headerName: string): str
 }
 
 export function extractDisplayName(rawHeaders: string): string | null {
-  const lineMatch = rawHeaders.match(/^From:(.*)$/im);
+  const unfolded = unfoldHeaders(rawHeaders);
+  const lineMatch = unfolded.match(/^From:(.*)$/im);
   if (!lineMatch) return null;
-  const bracketIdx = lineMatch[1].indexOf("<");
+  const bracketIdx = lineMatch[1].lastIndexOf("<");
   if (bracketIdx <= 0) return null;
   const rawName = lineMatch[1].slice(0, bracketIdx).trim().replace(/^["']+|["']+$/g, "").trim();
   return rawName.length > 0 ? rawName : null;
 }
 
 export function extractHeaderValue(rawHeaders: string, headerName: string): string | null {
-  const match = rawHeaders.match(new RegExp(`^${headerName}:(.*)$`, "im"));
+  const unfolded = unfoldHeaders(rawHeaders);
+  const match = unfolded.match(new RegExp(`^${headerName}:(.*)$`, "im"));
   return match ? match[1].trim() || null : null;
 }
 
 export function extractPublicRelayIps(rawHeaders: string): string[] {
-  const unfolded = rawHeaders.replace(/\r\n/g, "\n").replace(/\n[ \t]+/g, " ");
+  const unfolded = unfoldHeaders(rawHeaders);
   const receivedLines: string[] = [];
   const receivedRegex = /^Received:(.*)$/gim;
   let lineMatch: RegExpExecArray | null;
@@ -77,12 +88,15 @@ export function extractPublicRelayIps(rawHeaders: string): string[] {
   const ipv6Regex = /(?:IPv6:|\[)([0-9a-fA-F:]{3,45})\]?/gi;
 
   for (const line of receivedLines) {
+    // Prefer the `from ...` clause before ` by ` so receiving server IPs / MTA versions are ignored
+    const fromClauseMatch = line.match(/^\s*from\b([\s\S]*?)(?:\s+by\b|$)/i);
+    const segment = fromClauseMatch ? fromClauseMatch[1] : line;
     const candidates: string[] = [];
-    const v4Matches = line.match(ipv4Regex);
+    const v4Matches = segment.match(ipv4Regex);
     if (v4Matches) candidates.push(...v4Matches);
     let v6Match: RegExpExecArray | null;
     ipv6Regex.lastIndex = 0;
-    while ((v6Match = ipv6Regex.exec(line)) !== null) {
+    while ((v6Match = ipv6Regex.exec(segment)) !== null) {
       candidates.push(v6Match[1]);
     }
     for (const rawCandidate of candidates) {
@@ -99,15 +113,16 @@ export function extractPublicRelayIps(rawHeaders: string): string[] {
 }
 
 export function parseEmailHeaders(rawHeaders: string): ParsedEmailHeaders {
+  const unfolded = unfoldHeaders(rawHeaders);
   // Parse top-most Authentication-Results, falling back to ARC-Authentication-Results
   const authResultsMatch =
-    rawHeaders.match(/^Authentication-Results:[^\n]*(?:\n[ \t][^\n]*)*/im) ??
-    rawHeaders.match(/^ARC-Authentication-Results:[^\n]*(?:\n[ \t][^\n]*)*/im);
-  const authBlock = authResultsMatch ? authResultsMatch[0] : "";
+    unfolded.match(/^Authentication-Results:(.*)$/im) ??
+    unfolded.match(/^ARC-Authentication-Results:(.*)$/im);
+  const authBlock = authResultsMatch ? authResultsMatch[1] : "";
 
   function extractAuth(field: string): string | null {
-    const m = authBlock.match(new RegExp(`${field}=(\\S+)`, "i"));
-    return m ? m[1].toLowerCase().replace(/;$/, "") : null;
+    const m = authBlock.match(new RegExp(`(?:^|[\\s;])${field}=([a-z]+)`, "i"));
+    return m ? m[1].toLowerCase() : null;
   }
 
   const spfRaw = extractAuth("spf");

@@ -20,6 +20,10 @@ Deno.serve(async (req) => {
     });
   }
 
+  if (req.method !== "POST") {
+    return errorResponse("method_not_allowed", 405);
+  }
+
   const noData = { score: null, callType: null, numComments: null, error: null };
   const unavailable = { score: null, callType: null, numComments: null, error: "tellows_unavailable" };
 

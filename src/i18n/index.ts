@@ -65,6 +65,7 @@ export function useLocale(): SupportedLocale {
   useEffect(() => {
     const update = () => setLocaleState(currentLocale);
     listeners.add(update);
+    setLocaleState(currentLocale);
     return () => { listeners.delete(update); };
   }, []);
 

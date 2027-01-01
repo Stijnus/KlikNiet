@@ -132,6 +132,7 @@ const styles = StyleSheet.create({
   },
   question: {
     flex: 1,
+    minWidth: 0,
   },
   answer: {
     paddingTop: 2,

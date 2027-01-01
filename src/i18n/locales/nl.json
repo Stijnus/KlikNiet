@@ -91,6 +91,7 @@
   "components.topBar.alerts.label": "Meldingen",
   "components.topBar.alerts.unread": "{{count}} ongelezen meldingen",
   "components.topBar.back": "Terug",
+  "components.topBar.profile": "Naar profiel",
   "components.topBar.settings": "Naar instellingen",
   "components.validating.a11y": "Bezig met analyseren",
   "country.BE": "België",

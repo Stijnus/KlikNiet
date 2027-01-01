@@ -1,4 +1,6 @@
 import type { ScreenshotSignalSelection } from "../domain/scan";
+import { getAllTrustedDomains } from "../domain/country";
+import { isShortenerHost } from "../services/link-analysis";
 
 export interface OcrResult {
   text: string;
@@ -56,7 +58,20 @@ export function inferScreenshotSignalsFromText(text: string): Partial<Screenshot
   if (/\b(belfius|kbc|ing|bnp paribas|argenta|beobank|bancontact|bpost|postnl|dhl|digid|luxtrust|myminfin|politie|doccle|ebox)\b/i.test(lower)) {
     inferred.spoofed_branding = true;
   }
-  if (/https?:\/\/[^\s]+|www\.[^\s]+|\b(?:bit\.ly|tinyurl\.com|t\.co|rb\.gy|cutt\.ly)\//i.test(lower)) {
+  const urls = text.match(/https?:\/\/[^\s<>[\]"')]+|www\.[^\s<>[\]"')]+/gi) ?? [];
+  const trustedDomains = getAllTrustedDomains();
+  const hasSuspiciousOrShortLink = urls.some((rawUrl) => {
+    const cleaned = rawUrl.replace(/[.,;:!?<>[\]"')]+$/, "");
+    const normalized = /^https?:\/\//i.test(cleaned) ? cleaned : `https://${cleaned}`;
+    try {
+      const host = new URL(normalized).hostname.toLowerCase().replace(/^www\./, "");
+      if (isShortenerHost(host)) return true;
+      return !trustedDomains.some((td) => host === td || host.endsWith(`.${td}`));
+    } catch {
+      return false;
+    }
+  });
+  if (hasSuspiciousOrShortLink) {
     inferred.short_link_or_qr = true;
   }
   if (/\b(nieuw nummer|telefoon stuk|hoi mam|hoi pap|onbekend|unknown sender|nouveau numéro|neue nummer)\b/i.test(lower)) {

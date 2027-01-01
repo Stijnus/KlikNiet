@@ -9,7 +9,7 @@ import { buildRecommendedActions, deriveRiskFromReasons } from "./analysis-helpe
 import { t } from "../i18n/index";
 import type { TranslationKey } from "../i18n/types";
 
-const FULL_URL_REGEX = /https?:\/\/[^\s]+|www\.[^\s]+/gi;
+const FULL_URL_REGEX = /https?:\/\/[^\s<>[\]"')]+|www\.[^\s<>[\]"')]+/gi;
 const BARE_DOMAIN_REGEX = /(?:^|[\s(])([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*\.(?:be|nl|lu|com|net|org|eu|info|xyz|top|click|cfd|sbs|shop|online|site|icu|vip|buzz|cc|de|fr|io|dev|app)(?:\/[^\s)]*)?)/gi;
 
 const URGENCY_KEYWORDS = [
@@ -91,7 +91,7 @@ const REQUEST_KEYWORDS = [
 ];
 
 function stripTrailingPunctuation(url: string): string {
-  return url.replace(/[.,;:!?)]+$/, "");
+  return url.replace(/[.,;:!?)"'>\]]+$/, "");
 }
 
 function extractUrls(text: string): string[] {

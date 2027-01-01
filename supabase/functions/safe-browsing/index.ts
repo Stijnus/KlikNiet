@@ -20,6 +20,10 @@ Deno.serve(async (req) => {
     });
   }
 
+  if (req.method !== "POST") {
+    return errorResponse("method_not_allowed", 405);
+  }
+
   const rate = checkClientRateLimit(req, "safe-browsing", 30, 180, 60_000);
   if (!rate.allowed) {
     log("warn", "safe-browsing rate limited", { requestId });

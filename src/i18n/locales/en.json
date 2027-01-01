@@ -91,6 +91,7 @@
   "components.topBar.alerts.label": "Alerts",
   "components.topBar.alerts.unread": "{{count}} unread alerts",
   "components.topBar.back": "Back",
+  "components.topBar.profile": "Go to profile",
   "components.topBar.settings": "To settings",
   "components.validating.a11y": "Analyzing",
   "country.BE": "Belgium",

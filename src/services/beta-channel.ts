@@ -125,13 +125,18 @@ export async function switchToReleaseChannel(
     };
   }
 
-  const headers = target === "beta" ? { "expo-channel-name": "beta" } : null;
+  const headers: Record<string, string> | null =
+    target === "beta"
+      ? { "expo-channel-name": "beta" }
+      : updates.channel === "beta"
+        ? { "expo-channel-name": "production" }
+        : null;
   try {
     updates.setUpdateRequestHeadersOverride(headers);
     const check = await updates.checkForUpdateAsync();
     if (!check.isAvailable) {
-      if (target === "beta") {
-        // Revert header override so the device remains cleanly on stable until a beta OTA exists.
+      if (headers !== null) {
+        // Revert header override so the device remains cleanly on its embedded channel until an OTA exists.
         updates.setUpdateRequestHeadersOverride(null);
       }
       return {
@@ -148,7 +153,7 @@ export async function switchToReleaseChannel(
       channel: target,
     };
   } catch (error) {
-    if (target === "beta") {
+    if (headers !== null) {
       try {
         updates.setUpdateRequestHeadersOverride(null);
       } catch {

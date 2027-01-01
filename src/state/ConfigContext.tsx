@@ -29,13 +29,16 @@ function resolveLocale(language: AppConfig["language"]): SupportedLocale {
 export function ConfigProvider({ children }: PropsWithChildren) {
   const [config, setConfig] = useState<AppConfig>(defaultConfig);
   const [hydrated, setHydrated] = useState(false);
+  const latestConfig = useRef<AppConfig>(defaultConfig);
   const userUpdates = useRef<Partial<AppConfig>>({});
 
   useEffect(() => {
     let active = true;
     const apply = (loaded: AppConfig) => {
       if (!active) return;
-      setConfig({ ...loaded, ...userUpdates.current });
+      const merged = { ...loaded, ...userUpdates.current };
+      latestConfig.current = merged;
+      setConfig(merged);
       setHydrated(true);
     };
     configRepo.getConfig(apply).then(apply).catch(() => {
@@ -49,7 +52,8 @@ export function ConfigProvider({ children }: PropsWithChildren) {
   }, [config.language]);
 
   const updateConfig = useCallback(async (updates: Partial<AppConfig>) => {
-    const country = updates.country ?? config.country;
+    const base = latestConfig.current;
+    const country = updates.country ?? base.country;
     const changes = {
       ...updates,
       ...(updates.country
@@ -59,10 +63,12 @@ export function ConfigProvider({ children }: PropsWithChildren) {
           }
         : {}),
     };
-    await configRepo.saveConfig({ ...config, ...changes });
+    const next = { ...base, ...changes };
+    latestConfig.current = next;
     userUpdates.current = { ...userUpdates.current, ...changes };
+    await configRepo.saveConfig(next);
     setConfig((current) => ({ ...current, ...changes }));
-  }, [config]);
+  }, []);
 
   return (
     <ConfigContext.Provider value={{ config, updateConfig }}>

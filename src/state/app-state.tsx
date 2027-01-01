@@ -72,6 +72,7 @@ type AppStateValue = {
   captureScreenshotWithCamera: () => Promise<void>;
   clearScreenshotSelection: () => void;
   toggleScreenshotSignal: (signal: ScreenshotSignalKey) => void;
+  setScreenshotSignal: (signal: ScreenshotSignalKey, value: boolean) => void;
   setScreenshotExtractedText: (text: string | null, detectedChannel?: MessageSource | null) => void;
   analyzeScreenshotFlow: () => Promise<boolean>;
   setMessageInput: (value: string, source?: MessageSource) => void;
@@ -192,8 +193,12 @@ export function AppStateProvider({ children }: PropsWithChildren) {
           const tellowsReasons = buildTellowsReasons(tellowsResponse);
           const tellowsEvidence = buildTellowsEvidence(tellowsResponse);
 
-          // Merge reasons and re-derive risk
-          const mergedReasons = [...localResult.reasons, ...tellowsReasons];
+          // Merge reasons and re-derive risk; drop neutral-phone when real reputation reasons exist.
+          const hasRealTellowsReason = tellowsReasons.some((r) => !r.id.endsWith("-unavailable"));
+          const baseReasons = hasRealTellowsReason
+            ? localResult.reasons.filter((r) => r.id !== "neutral-phone")
+            : localResult.reasons;
+          const mergedReasons = [...baseReasons, ...tellowsReasons];
           const mergedRisk = deriveRiskFromReasons(mergedReasons, "caution");
           const mergedEvidence = tellowsEvidence
             ? [...localResult.evidence, tellowsEvidence]
@@ -223,52 +228,61 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         }
       },
       pickScreenshotFromLibrary: async () => {
-        const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-        if (!permission.granted) {
-          const message = permission.canAskAgain
-            ? t("error.library.permission")
-            : t("error.library.denied");
-          dispatch({ type: "SET_SCREENSHOT_ERROR", error: message });
-          if (!permission.canAskAgain) {
-            dispatch({ type: "SET_SCREENSHOT_PERMISSION_DENIED_PERMANENTLY" });
+        try {
+          const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+          if (!permission.granted) {
+            const message = permission.canAskAgain
+              ? t("error.library.permission")
+              : t("error.library.denied");
+            dispatch({ type: "SET_SCREENSHOT_ERROR", error: message });
+            if (!permission.canAskAgain) {
+              dispatch({ type: "SET_SCREENSHOT_PERMISSION_DENIED_PERMANENTLY" });
+            }
+            return;
           }
-          return;
-        }
 
-        const result = await ImagePicker.launchImageLibraryAsync({
-          mediaTypes: ["images"],
-          quality: 0.9,
-          allowsEditing: false,
-        });
+          const result = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ["images"],
+            quality: 0.9,
+            allowsEditing: false,
+          });
 
-        if (!result.canceled) {
-          dispatch({ type: "SET_SCREENSHOT_ASSET", asset: createScreenshotAsset(result.assets[0]) });
+          if (!result.canceled && result.assets?.[0]) {
+            dispatch({ type: "SET_SCREENSHOT_ASSET", asset: createScreenshotAsset(result.assets[0]) });
+          }
+        } catch {
+          dispatch({ type: "SET_SCREENSHOT_ERROR", error: t("error.analysis.failed") });
         }
       },
       captureScreenshotWithCamera: async () => {
-        const permission = await ImagePicker.requestCameraPermissionsAsync();
-        if (!permission.granted) {
-          const message = permission.canAskAgain
-            ? t("error.camera.permission")
-            : t("error.camera.denied");
-          dispatch({ type: "SET_SCREENSHOT_ERROR", error: message });
-          if (!permission.canAskAgain) {
-            dispatch({ type: "SET_SCREENSHOT_PERMISSION_DENIED_PERMANENTLY" });
+        try {
+          const permission = await ImagePicker.requestCameraPermissionsAsync();
+          if (!permission.granted) {
+            const message = permission.canAskAgain
+              ? t("error.camera.permission")
+              : t("error.camera.denied");
+            dispatch({ type: "SET_SCREENSHOT_ERROR", error: message });
+            if (!permission.canAskAgain) {
+              dispatch({ type: "SET_SCREENSHOT_PERMISSION_DENIED_PERMANENTLY" });
+            }
+            return;
           }
-          return;
-        }
 
-        const result = await ImagePicker.launchCameraAsync({
-          mediaTypes: ["images"],
-          quality: 0.85,
-        });
+          const result = await ImagePicker.launchCameraAsync({
+            mediaTypes: ["images"],
+            quality: 0.85,
+          });
 
-        if (!result.canceled) {
-          dispatch({ type: "SET_SCREENSHOT_ASSET", asset: createScreenshotAsset(result.assets[0]) });
+          if (!result.canceled && result.assets?.[0]) {
+            dispatch({ type: "SET_SCREENSHOT_ASSET", asset: createScreenshotAsset(result.assets[0]) });
+          }
+        } catch {
+          dispatch({ type: "SET_SCREENSHOT_ERROR", error: t("error.analysis.failed") });
         }
       },
       clearScreenshotSelection: () => dispatch({ type: "CLEAR_SCREENSHOT" }),
       toggleScreenshotSignal: (signal) => dispatch({ type: "TOGGLE_SCREENSHOT_SIGNAL", signal }),
+      setScreenshotSignal: (signal, value) => dispatch({ type: "SET_SCREENSHOT_SIGNAL", signal, value }),
       setScreenshotExtractedText: (text, detectedChannel) =>
         dispatch({ type: "SET_SCREENSHOT_EXTRACTED_TEXT", text, detectedChannel }),
       analyzeScreenshotFlow: async () => {
@@ -406,14 +420,15 @@ export function AppStateProvider({ children }: PropsWithChildren) {
             const ipPromise = relayIp && config.featureFlags.enableIpReputation
               ? fetchIpReputation(relayIp, config.featureFlags)
               : Promise.resolve(null);
-            const preparedBody = prepareMessageInput(eml.body, "email");
+            const bodyWithSubject = [eml.subject ?? "", eml.body].filter(Boolean).join("\n");
+            const preparedBody = prepareMessageInput(bodyWithSubject, "email");
             const linkResults: ScanResult[] = [];
             const links = preparedBody.extractedLinks.filter((link) => !link.validationError);
             for (let index = 0; index < links.length; index += 3) {
               linkResults.push(...await Promise.all(links.slice(index, index + 3).map((link) => analyzeLinkWithReputation(link, config))));
             }
             const ipReputation = await ipPromise;
-            const combinedResult = analyzeCombinedEml(eml.body, headerResponse, config, linkResults, ipReputation);
+            const combinedResult = analyzeCombinedEml(bodyWithSubject, headerResponse, config, linkResults, ipReputation);
             dispatch({ type: "SET_EMAIL_HEADER_RESULT", result: combinedResult });
             void addScanResult(combinedResult);
             return true;

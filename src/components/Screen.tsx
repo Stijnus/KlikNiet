@@ -1,6 +1,6 @@
 import type { PropsWithChildren, ReactNode } from "react";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { layout, spacing, typography } from "../theme/tokens";
 import { useThemeColors } from "../theme/ThemeContext";
@@ -29,7 +29,7 @@ export function Screen({
   const themeColors = useThemeColors();
   const insets = useSafeAreaInsets();
   const content = (
-    <View style={styles.inner}>
+    <View style={[styles.inner, !scrollable && styles.staticFlex]}>
       {topSlot}
       <View style={styles.headerRow}>
         <View style={styles.headerCopy}>
@@ -39,7 +39,7 @@ export function Screen({
         </View>
         {headerRight ? <View style={styles.headerRight}>{headerRight}</View> : null}
       </View>
-      <View style={styles.content}>{children}</View>
+      <View style={[styles.content, !scrollable && styles.staticFlex]}>{children}</View>
     </View>
   );
 
@@ -49,7 +49,10 @@ export function Screen({
       edges={["top", "left", "right"]}
     >
       {utilityBar}
-      <View style={[styles.bodyWrap, { backgroundColor: themeColors.background }]}>
+      <KeyboardAvoidingView
+        style={[styles.bodyWrap, { backgroundColor: themeColors.background }]}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
         {scrollable ? (
           <ScrollView
             style={styles.scrollView}
@@ -62,7 +65,7 @@ export function Screen({
         ) : (
           <View style={styles.staticContent}>{content}</View>
         )}
-      </View>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -82,6 +85,11 @@ const styles = StyleSheet.create({
   },
   staticContent: {
     flex: 1,
+    minHeight: 0,
+  },
+  staticFlex: {
+    flex: 1,
+    minHeight: 0,
   },
   inner: {
     paddingHorizontal: layout.screenPadding,

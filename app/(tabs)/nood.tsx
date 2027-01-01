@@ -105,7 +105,7 @@ export default function EmergencyScreen() {
           <Pressable
             onPress={() => {
               if (primaryHeroHref) {
-                void Linking.openURL(primaryHeroHref);
+                void Linking.openURL(primaryHeroHref).catch(() => {});
               } else {
                 router.navigate("/profiel");
               }
@@ -126,7 +126,7 @@ export default function EmergencyScreen() {
 
           {savedTrustedHref ? (
             <Pressable
-              onPress={() => void Linking.openURL(savedTrustedHref)}
+              onPress={() => void Linking.openURL(savedTrustedHref).catch(() => {})}
               accessibilityRole="button"
               style={({ pressed }) => [styles.heroSecondaryBtn, pressed && { opacity: opacity.pressed }]}
             >
@@ -212,7 +212,7 @@ export default function EmergencyScreen() {
                   <View key={bank.id}>
                     {idx > 0 ? <View style={[styles.hairline, { backgroundColor: colors.hairline }]} /> : null}
                     <Pressable
-                      onPress={() => void Linking.openURL(bank.href)}
+                      onPress={() => void Linking.openURL(bank.href).catch(() => {})}
                       accessibilityRole="button"
                       accessibilityLabel={t(bank.label as TranslationKey)}
                       style={({ pressed }) => [styles.bankRow, pressed && { opacity: opacity.pressed }]}
@@ -245,7 +245,7 @@ export default function EmergencyScreen() {
                 <View key={action.id}>
                   {idx > 0 ? <View style={[styles.hairline, { backgroundColor: colors.hairline }]} /> : null}
                   <Pressable
-                    onPress={() => void Linking.openURL(action.href)}
+                    onPress={() => void Linking.openURL(action.href).catch(() => {})}
                     accessibilityRole="button"
                     accessibilityLabel={t(action.label as TranslationKey)}
                     style={({ pressed }) => [styles.officialRow, pressed && { opacity: opacity.pressed }]}

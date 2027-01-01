@@ -416,6 +416,49 @@ test("analyzeLink respects custom trustedDomains from config", () => {
   assert.equal(notTrusted.risk, "high_risk");
 });
 
+test("regression: official brand domains are not flagged, (0) trunk prefix & LU landlines & sms QR parse correctly", () => {
+  for (const url of [
+    "https://www.paypal.com",
+    "https://www.bol.com",
+    "https://www.dhl.com",
+    "https://www.vinted.be",
+    "https://www.2dehands.be",
+  ]) {
+    const res = analyzeLink(prepareLinkInput(url), defaultConfig);
+    assert.ok(res.risk !== "high_risk", `${url} should not be high_risk (got ${res.risk})`);
+  }
+
+  const premiumWithTrunk = preparePhoneInput("+32 (0)900 12 345", "BE");
+  assert.equal(premiumWithTrunk.normalized, "+3290012345");
+  assert.equal(analyzePhone(premiumWithTrunk, "BE").risk, "suspicious");
+
+  const luLandline = preparePhoneInput("40123456", "LU");
+  assert.equal(luLandline.isLocalFormat, true);
+  assert.equal(luLandline.countryCode, "352");
+  assert.equal(analyzePhone(luLandline, "LU").risk, "low");
+
+  const smsQr = analyzeQr(prepareQrInput("sms:+3290012345?body=CONFIRM"), defaultConfig);
+  assert.equal(smsQr.risk, "suspicious");
+  assert.ok(smsQr.evidence.some((e) => e.value === "CONFIRM"));
+});
+
+test("regression: lookalike brand sender domain is flagged as display-name spoof", () => {
+  const res = buildEmailHeaderResult({
+    spf: "pass",
+    dkim: "pass",
+    dmarc: "pass",
+    fromDomain: "belfius-verify.xyz",
+    fromDisplayName: "Belfius",
+    replyToDomain: null,
+    returnPathDomain: "belfius-verify.xyz",
+    receivedCountries: [],
+    xMailer: null,
+    error: null,
+  });
+  assert.equal(res.risk, "high_risk");
+  assert.ok(res.reasons.some((r) => r.id === "email-displayname-spoof"));
+});
+
 import { getEmergencyActions } from "../repositories/emergency";
 
 test("getEmergencyActions returns safeonweb contact for low risk", () => {

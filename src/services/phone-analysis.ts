@@ -44,7 +44,9 @@ export function preparePhoneInput(raw: string, country: CountryCode = "BE"): Pho
     return { raw, normalized: "", digits: "", countryCode: null, nationalNumber: "", isLocalFormat: false, localCountry: country, validationError: t("phone.validate.plusPosition") };
   }
 
-  let normalized = trimmed.replace(/[()./\-\s]/g, "");
+  let normalized = trimmed
+    .replace(/^(\+|00)(\d{1,3})[\s.-]*\(0\)/, "$1$2")
+    .replace(/[()./\-\s]/g, "");
   if (normalized.startsWith("00")) {
     normalized = `+${normalized.slice(2)}`;
   }
@@ -71,7 +73,7 @@ export function preparePhoneInput(raw: string, country: CountryCode = "BE"): Pho
     countryCode = profile.phone.countryCode; nationalNumber = digits.slice(profile.phone.countryCode.length); isLocalFormat = true; e164 = `+${digits}`;
   } else if (digits.startsWith("0")) {
     countryCode = profile.phone.countryCode; nationalNumber = digits.slice(1); isLocalFormat = true; e164 = `+${profile.phone.countryCode}${digits.slice(1)}`;
-  } else if (country === "LU" && /^[267]\d{7,8}$/.test(digits)) {
+  } else if (country === "LU" && /^[2-7]\d{7,8}$/.test(digits)) {
     countryCode = profile.phone.countryCode; nationalNumber = digits; isLocalFormat = true; e164 = `+${profile.phone.countryCode}${digits}`;
   }
 

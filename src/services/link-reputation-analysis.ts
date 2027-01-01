@@ -49,6 +49,18 @@ export async function analyzeLinkWithReputation(prepared: LinkScanInput, config:
 
   const redirectReasons: ScanReason[] = [];
   const redirectEvidence: EvidenceItem[] = [];
+  const destExtraReasons: ScanReason[] = [];
+  const destExtraEvidence: EvidenceItem[] = [];
+
+  if (redirectResponse.error === "blocked_redirect_target") {
+    redirectReasons.push({
+      id: "blocked-redirect-target",
+      label: t("link.reason.hostShape.label"),
+      detail: t("link.reason.shortener.detail"),
+      severity: "suspicious",
+    });
+  }
+
   if (redirectResponse.finalUrl && redirectResponse.finalUrl !== prepared.normalized) {
     redirectEvidence.push({
       label: t("link.evidence.resolvedDestination"),
@@ -62,6 +74,32 @@ export async function analyzeLinkWithReputation(prepared: LinkScanInput, config:
         if (reason.severity !== "low" && !localResult.reasons.some((existing) => existing.id === reason.id)) {
           redirectReasons.push(reason);
         }
+      }
+      const [destAge, destSb, destTf, destIp] = await Promise.all([
+        fetchDomainAge(destInput.hostname, config.featureFlags),
+        fetchSafeBrowsing(destInput.normalized, config.featureFlags),
+        fetchThreatFeed(destInput.normalized, destInput.hostname),
+        isPublicIpLiteral(destInput.hostname)
+          ? fetchIpReputation(destInput.hostname, config.featureFlags)
+          : Promise.resolve(null),
+      ]);
+      for (const r of [
+        ...buildDomainAgeReasons(destAge),
+        ...(destIp ? buildIpReputationReasons(destIp, "link") : []),
+        ...buildThreatFeedReasons(destTf),
+        ...buildSafeBrowsingReasons(destSb),
+      ]) {
+        if (r.severity !== "low" && !destExtraReasons.some((e) => e.id === r.id)) {
+          destExtraReasons.push(r);
+        }
+      }
+      for (const ev of [
+        buildDomainAgeEvidence(destAge),
+        destIp ? buildIpReputationEvidence(destIp) : null,
+        buildThreatFeedEvidence(destTf),
+        buildSafeBrowsingEvidence(destSb),
+      ]) {
+        if (ev) destExtraEvidence.push(ev);
       }
     }
   }
@@ -77,19 +115,28 @@ export async function analyzeLinkWithReputation(prepared: LinkScanInput, config:
     vtEvidence = buildVirusTotalEvidence(vtResponse);
   }
 
-  const mergedReasons = [
+  const allReasons = [
     ...localResult.reasons,
     ...redirectReasons,
+    ...destExtraReasons,
     ...domainAgeReasons,
     ...ipRepReasons,
     ...tfReasons,
     ...sbReasons,
     ...vtReasons,
   ];
+  const dedupedReasons = allReasons.filter(
+    (reason, idx, arr) => arr.findIndex((r) => r.id === reason.id) === idx,
+  );
+  const hasNonLow = dedupedReasons.some((r) => r.severity !== "low");
+  const mergedReasons = hasNonLow
+    ? dedupedReasons.filter((r) => r.id !== "neutral-link")
+    : dedupedReasons;
   const mergedRisk = deriveRiskFromReasons(mergedReasons, "low");
   const mergedEvidence = [
     ...localResult.evidence,
     ...redirectEvidence,
+    ...destExtraEvidence,
     ...(domainAgeEvidence ? [domainAgeEvidence] : []),
     ...(ipRepEvidence ? [ipRepEvidence] : []),
     ...(tfEvidence ? [tfEvidence] : []),

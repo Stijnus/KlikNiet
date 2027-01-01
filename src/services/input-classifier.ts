@@ -18,9 +18,11 @@ const URL_ONLY_REGEX = /^(?:https?:\/\/[^\s]+|www\.[^\s]+|[a-z0-9-]+(?:\.[a-z0-9
 
 const PHONE_ONLY_REGEX = /^[+(\d][\d\s().\/-]{5,24}\d$/;
 
-const HEADER_LINE_REGEX = /^(?:Authentication-Results|ARC-Authentication-Results|Received|Return-Path|DKIM-Signature|From|To|Reply-To|Subject|Date|Message-ID|X-Mailer|MIME-Version|Content-Type|Received-SPF):/i;
+const HEADER_LINE_REGEX = /^(?:Authentication-Results|ARC-Authentication-Results|ARC-Seal|ARC-Message-Signature|Delivered-To|X-Received|X-Original-To|Received|Return-Path|DKIM-Signature|From|To|Reply-To|Subject|Date|Message-ID|X-Mailer|MIME-Version|Content-Type|Received-SPF):/i;
 
-const WHATSAPP_LINE_REGEX = /^\[?(\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}[, ]+\d{1,2}:\d{2}(?::\d{2})?)\]?(?:\s*-\s*|\s+)([^:\n]{1,60}):\s*(.+)$/;
+const WHATSAPP_LINE_REGEX = /^\[?(\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}[, ]+\d{1,2}:\d{2}(?::\d{2})?(?:\s*[APap][Mm])?)\]?(?:\s*-\s*|\s+)([^:\n]{1,60}):\s*(.+)$/;
+
+const WHATSAPP_SYSTEM_LINE_REGEX = /^\[?\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}[, ]+\d{1,2}:\d{2}(?::\d{2})?(?:\s*[APap][Mm])?\]?(?:\s*-\s*|\s+)/;
 
 const PHONE_IN_TEXT_REGEX = /(?<![A-Za-z0-9])(?:\+|00)\d{1,3}[\s.-]?(?:\(0\))?[\d\s().-]{6,15}\d|\b0\d(?:[\s./-]?\d){7,9}\b/g;
 
@@ -41,7 +43,10 @@ function isSinglePhone(text: string): boolean {
 }
 
 function parseWhatsAppExport(text: string): WhatsAppParsedMessage[] | null {
-  const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const lines = text
+    .split(/\r?\n/)
+    .map((line) => line.replace(/[\u200E\u200F\u202A-\u202E\uFEFF]/g, "").trim())
+    .filter(Boolean);
   if (lines.length < 2) return null;
   const messages: WhatsAppParsedMessage[] = [];
   for (const line of lines) {
@@ -54,6 +59,9 @@ function parseWhatsAppExport(text: string): WhatsAppParsedMessage[] | null {
       });
     } else if (messages.length > 0) {
       messages[messages.length - 1].body += `\n${line}`;
+    } else if (WHATSAPP_SYSTEM_LINE_REGEX.test(line)) {
+      // Skip leading WhatsApp system/encryption notice lines.
+      continue;
     } else {
       return null;
     }
@@ -64,11 +72,18 @@ function parseWhatsAppExport(text: string): WhatsAppParsedMessage[] | null {
 function countHeaderLines(block: string): number {
   const lines = block.split(/\r?\n/);
   let count = 0;
+  let sawAnyHeader = false;
   for (const line of lines) {
+    if (!line.trim()) break;
     if (HEADER_LINE_REGEX.test(line)) {
       count += 1;
-    } else if (/^[ \t]+\S/.test(line) && count > 0) {
+      sawAnyHeader = true;
+    } else if (/^[ \t]+\S/.test(line) && sawAnyHeader) {
       // RFC 5322 folded header continuation
+      continue;
+    } else if (/^[A-Za-z][A-Za-z0-9-]*:\s*/.test(line)) {
+      // Allow other valid RFC 5322 headers (e.g., X-*, List-Unsubscribe, etc.)
+      sawAnyHeader = true;
       continue;
     } else {
       break;

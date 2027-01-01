@@ -127,7 +127,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    const feedType = body.match(/^\s*(?:<\?xml[\s\S]*?\?>\s*)?(?:<!--[\s\S]*?-->\s*)*<(rss|feed)(?:\s|>)[\s\S]*<\/\1>\s*$/)?.[1];
+    const feedType = body.match(/^\s*(?:<\?xml[\s\S]*?\?>\s*)?(?:<!--[\s\S]*?-->\s*)*(?:<!DOCTYPE[^>]*>\s*)?(?:<!--[\s\S]*?-->\s*)*<(rss|feed)(?:\s|>)[\s\S]*<\/\1>\s*(?:<!--[\s\S]*?-->\s*)*$/i)?.[1]?.toLowerCase();
     if (!feedType) {
       log("warn", "safeonweb-rss invalid upstream feed", { requestId, source });
       return errorResponse("upstream_invalid_feed", 502);

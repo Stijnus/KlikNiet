@@ -51,6 +51,11 @@ test("resolve-redirect SSRF guard blocks loopback, private, CGNAT, metadata, and
     assert.equal(isBlockedTarget(blocked), true, `${blocked} must be blocked`);
   }
   assert.equal(isBlockedIp("::ffff:127.0.0.1"), true);
+  assert.equal(isBlockedIp("::ffff:7f00:1"), true);
+  assert.equal(isBlockedIp("0:0:0:0:0:0:0:1"), true);
+  assert.equal(isBlockedIp("0:0:0:0:0:ffff:a9fe:a9fe"), true);
+  assert.equal(isBlockedIp("64:ff9b::127.0.0.1"), true);
+  assert.equal(isBlockedIp("fc::1"), false);
   assert.equal(isBlockedIp("100.127.255.254"), true);
   assert.equal(isBlockedIp("100.63.255.254"), false);
   assert.equal(isBlockedTarget("https://bit.ly/abc123"), false);

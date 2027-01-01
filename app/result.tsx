@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Share, Pressable, StyleSheet, View } from "react-native";
+import { Platform, Share, Pressable, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
+import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
 import ViewShot from "react-native-view-shot";
 import * as Sharing from "expo-sharing";
@@ -58,13 +59,13 @@ function ResultScreen() {
   }, [activeKind, currentResult]);
 
   useEffect(() => {
-    if (!currentResult || !config.haptics) return;
+    if (!currentResult || !config.haptics || Platform.OS === "web") return;
     if (currentResult.risk === "high_risk") {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
     } else if (currentResult.risk === "suspicious") {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
     } else {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     }
   }, [currentResult, config.haptics]);
 
@@ -107,9 +108,16 @@ function ResultScreen() {
   };
 
   const handleShare = async () => {
-    await Share.share({
-      message: `${getRiskLabel(currentResult.risk)}: ${currentResult.headline}\n\n${currentResult.summary}\n\n${t("result.shareMessage")}`,
-    });
+    const message = `${getRiskLabel(currentResult.risk)}: ${currentResult.headline}\n\n${currentResult.summary}\n\n${t("result.shareMessage")}`;
+    try {
+      if (Platform.OS === "web") {
+        await Clipboard.setStringAsync(message);
+        return;
+      }
+      await Share.share({ message });
+    } catch {
+      await Clipboard.setStringAsync(message).catch(() => {});
+    }
   };
 
   const emergencyActions = getEmergencyActions(currentResult.risk, currentResult.kind, config);
@@ -126,6 +134,7 @@ function ResultScreen() {
           onPress={() => void handleShare()}
           accessibilityRole="button"
           accessibilityLabel={t("result.shareA11y")}
+          hitSlop={6}
           style={({ pressed }) => ({
             opacity: pressed ? 0.7 : 1,
             width: 38,
@@ -299,16 +308,18 @@ function ResultScreen() {
               {t("result.shareAsText")}
             </Button>
           </Box>
-          <Box flex={1}>
-            <Button
-              variant="secondary"
-              size="sm"
-              icon="image-outline"
-              onPress={() => void handleShareCard()}
-            >
-              {t("result.shareAsImage")}
-            </Button>
-          </Box>
+          {Platform.OS !== "web" ? (
+            <Box flex={1}>
+              <Button
+                variant="secondary"
+                size="sm"
+                icon="image-outline"
+                onPress={() => void handleShareCard()}
+              >
+                {t("result.shareAsImage")}
+              </Button>
+            </Box>
+          ) : null}
         </Row>
       </Stack>
 

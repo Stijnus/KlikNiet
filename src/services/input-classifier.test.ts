@@ -95,3 +95,24 @@ test("extractPhoneNumbers finds Benelux/international numbers in messages", () =
   assert.ok(phones.some((p) => p.includes("0900")));
   assert.ok(!phones.some((p) => p.includes("2026")));
 });
+
+test("classifyScanInput handles Gmail-style Delivered-To .eml and WhatsApp iOS LRM/system headers", () => {
+  const gmailEml = [
+    "Delivered-To: victim@gmail.com",
+    "X-Received: by 2002:a05:6000:1:: with SMTP",
+    "Authentication-Results: mx.google.com; spf=fail; dmarc=fail",
+    "From: Belfius <a@evil.xyz>",
+    "Subject: Urgent",
+    "",
+    "Click https://evil.xyz",
+  ].join("\n");
+  assert.equal(classifyScanInput(gmailEml).kind, "eml");
+
+  const waWithSystem = [
+    "\u200E[12/05/2026, 14:20:00] Berichten en oproepen zijn end-to-end versleuteld.",
+    "\u200E[12/05/2026, 14:22:01] Mam: Hoi mam",
+    "\u200E[12/05/2026, 14:23:05] Mam: Nieuw nummer",
+  ].join("\n");
+  const waResult = classifyScanInput(waWithSystem);
+  assert.equal(waResult.kind, "whatsapp-export");
+});

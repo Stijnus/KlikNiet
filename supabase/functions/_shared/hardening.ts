@@ -27,6 +27,9 @@ export function validateStringField(
   field: string,
   maxLength: number,
 ): ValidatedBody<string> {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return { ok: false, status: 400, error: "invalid_input" };
+  }
   const value = body[field];
   if (typeof value !== "string" || value.trim().length === 0) {
     return { ok: false, status: 400, error: "invalid_input" };

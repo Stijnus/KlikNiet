@@ -93,11 +93,12 @@ export function evaluateProactiveSnippet(text: string, country: CountryCode = "B
     score += 2;
   }
 
-  const urls = trimmed.match(/https?:\/\/[^\s)]+|www\.[^\s)]+/gi) ?? [];
+  const urls = trimmed.match(/https?:\/\/[^\s<>[\]"')]+|www\.[^\s<>[\]"')]+/gi) ?? [];
   for (const raw of urls) {
-    const normalized = raw.startsWith("http") ? raw : `https://${raw}`;
+    const cleaned = raw.replace(/[.,;:!?<>[\]"')]+$/, "");
+    const normalized = /^https?:\/\//i.test(cleaned) ? cleaned : `https://${cleaned}`;
     try {
-      const host = new URL(normalized).hostname.toLowerCase().replace(/^www\./, "");
+      const host = new URL(normalized).hostname.toLowerCase().replace(/^www\./, "").replace(/\.$/, "");
       if (pack.trustedDomains.some((td) => host === td || host.endsWith(`.${td}`))) continue;
       if (pack.shorteners.some((s) => host === s || host.endsWith(`.${s}`))) {
         if (!matchedRules.includes("shortener")) {

@@ -8,19 +8,35 @@ import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.TextRecognizer
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import java.io.File
 
 class KlikNietOcrModule(private val reactContext: ReactApplicationContext) :
   ReactContextBaseJavaModule(reactContext) {
 
+  private var recognizer: TextRecognizer? = null
+
+  private fun getRecognizer(): TextRecognizer {
+    return recognizer ?: TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS).also {
+      recognizer = it
+    }
+  }
+
   override fun getName(): String = "KlikNietOcr"
+
+  override fun invalidate() {
+    recognizer?.close()
+    recognizer = null
+    super.invalidate()
+  }
 
   @ReactMethod
   fun recognizeText(uri: String, promise: Promise) {
     try {
-      val image = InputImage.fromFilePath(reactContext, Uri.parse(uri))
-      val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-      recognizer.process(image)
+      val parsedUri = if (uri.startsWith("/")) Uri.fromFile(File(uri)) else Uri.parse(uri)
+      val image = InputImage.fromFilePath(reactContext, parsedUri)
+      getRecognizer().process(image)
         .addOnSuccessListener { visionText ->
           val blocks = Arguments.createArray()
           for (block in visionText.textBlocks) {

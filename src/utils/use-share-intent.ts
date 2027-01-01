@@ -24,6 +24,22 @@ export function useShareIntent() {
   } = useAppState();
   const lastHandled = useRef("");
   const didHandleInitialUrl = useRef(false);
+  const handlersRef = useRef({
+    setLinkInput,
+    setPhoneNumber,
+    setMessageInput,
+    setMessageSource,
+    setEmailHeaderInput,
+    setScreenshotAssetFromUri,
+  });
+  handlersRef.current = {
+    setLinkInput,
+    setPhoneNumber,
+    setMessageInput,
+    setMessageSource,
+    setEmailHeaderInput,
+    setScreenshotAssetFromUri,
+  };
 
   useEffect(() => {
     function handleSharedText(text: string, sourceHint: MessageSource | null = null) {
@@ -33,32 +49,33 @@ export function useShareIntent() {
     }
 
     function routeClassifiedText(text: string, sourceHint: MessageSource | null = null) {
+      const h = handlersRef.current;
       const classified = classifyScanInput(text);
       switch (classified.kind) {
         case "link":
-          setLinkInput(classified.value);
+          h.setLinkInput(classified.value);
           router.replace("/link-check");
           break;
         case "phone":
-          setPhoneNumber(classified.value);
+          h.setPhoneNumber(classified.value);
           router.replace("/number-check");
           break;
         case "email-header":
         case "eml":
-          setEmailHeaderInput(text);
+          h.setEmailHeaderInput(text);
           router.replace("/email-header-check");
           break;
         case "whatsapp-export": {
           const source = sourceHint ?? "whatsapp";
-          setMessageSource(source);
-          setMessageInput(classified.combinedBody, source);
+          h.setMessageSource(source);
+          h.setMessageInput(classified.combinedBody, source);
           router.replace("/message-check");
           break;
         }
         case "message": {
           const source = sourceHint ?? classified.suggestedSource;
-          setMessageSource(source);
-          setMessageInput(classified.value, source);
+          h.setMessageSource(source);
+          h.setMessageInput(classified.value, source);
           router.replace("/message-check");
           break;
         }
@@ -67,6 +84,7 @@ export function useShareIntent() {
 
     function handleUrl(url: string) {
       if (!url || url === lastHandled.current) return;
+      const h = handlersRef.current;
 
       if (url.startsWith("klikniet://")) {
         let params: URLSearchParams;
@@ -86,7 +104,7 @@ export function useShareIntent() {
 
         if (sharedUrl) {
           lastHandled.current = url;
-          setLinkInput(sharedUrl);
+          h.setLinkInput(sharedUrl);
           router.replace("/link-check");
           return;
         }
@@ -100,13 +118,15 @@ export function useShareIntent() {
         const imageUri = read("uri") ?? read("imageUri");
         if (imageUri) {
           lastHandled.current = url;
-          void setScreenshotAssetFromUri(imageUri);
+          void h.setScreenshotAssetFromUri(imageUri);
           router.replace("/screenshot-check");
           return;
         }
         return;
       }
 
+      // Ignore Expo/Metro or other non-web deep links (e.g. exp://...).
+      if (!/^https?:\/\//i.test(url)) return;
       handleSharedText(url);
     }
 
@@ -117,13 +137,15 @@ export function useShareIntent() {
     if (!didHandleInitialUrl.current) {
       didHandleInitialUrl.current = true;
 
-      Linking.getInitialURL().then((url) => {
-        if (url && url.startsWith("klikniet://")) {
-          handleUrl(url);
-        }
-      });
+      Linking.getInitialURL()
+        .then((url) => {
+          if (url && url.startsWith("klikniet://")) {
+            handleUrl(url);
+          }
+        })
+        .catch(() => {});
     }
 
     return () => sub.remove();
-  }, [setLinkInput, setPhoneNumber, setMessageInput, setMessageSource, setEmailHeaderInput, setScreenshotAssetFromUri]);
+  }, []);
 }

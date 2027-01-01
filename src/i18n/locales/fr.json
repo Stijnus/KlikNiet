@@ -91,6 +91,7 @@
   "components.topBar.alerts.label": "Notifications",
   "components.topBar.alerts.unread": "{{count}} notifications non lues",
   "components.topBar.back": "Retour",
+  "components.topBar.profile": "Aller au profil",
   "components.topBar.settings": "Vers les paramètres",
   "components.validating.a11y": "Analyse en cours",
   "country.BE": "Belgique",

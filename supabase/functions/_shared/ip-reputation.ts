@@ -40,8 +40,122 @@ function defaultEnvGet(key: string): string | undefined {
   return undefined;
 }
 
+function parseIpv4Octets(ip: string): [number, number, number, number] | null {
+  const m = ip.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (!m) return null;
+  const parts = [m[1], m[2], m[3], m[4]];
+  const nums: number[] = [];
+  for (const part of parts) {
+    if (part.length > 1 && part.startsWith("0")) return null;
+    const n = Number(part);
+    if (!Number.isInteger(n) || n < 0 || n > 255) return null;
+    nums.push(n);
+  }
+  return [nums[0], nums[1], nums[2], nums[3]];
+}
+
+function isPrivateIpv4Octets(a: number, b: number, c: number): boolean {
+  return (
+    a === 0 ||
+    a === 10 ||
+    (a === 100 && b >= 64 && b <= 127) || // CGNAT RFC 6598
+    a === 127 ||
+    (a === 169 && b === 254) ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 0 && c === 0) ||
+    (a === 192 && b === 168) ||
+    (a === 198 && (b === 18 || b === 19)) ||
+    a >= 224
+  );
+}
+
+export function parseIpv6Groups(raw: string): number[] | null {
+  const normalized = normalizeIpLiteral(raw);
+  if (!normalized || normalized.length > 45 || !normalized.includes(":")) return null;
+  if (normalized.includes(":::")) return null;
+
+  // Reject single leading or trailing ':' (only '::' is valid at edges)
+  if ((normalized.startsWith(":") && !normalized.startsWith("::")) ||
+      (normalized.endsWith(":") && !normalized.endsWith("::"))) {
+    return null;
+  }
+
+  const dblParts = normalized.split("::");
+  if (dblParts.length > 2) return null;
+
+  const parseSide = (side: string, allowIpv4Tail: boolean): number[] | null => {
+    if (!side) return [];
+    const tokens = side.split(":");
+    const out: number[] = [];
+    for (let i = 0; i < tokens.length; i++) {
+      const token = tokens[i];
+      if (!token) return null;
+      if (allowIpv4Tail && i === tokens.length - 1 && token.includes(".")) {
+        const octets = parseIpv4Octets(token);
+        if (!octets) return null;
+        out.push((octets[0] << 8) | octets[1]);
+        out.push((octets[2] << 8) | octets[3]);
+        continue;
+      }
+      if (!/^[0-9a-f]{1,4}$/.test(token)) return null;
+      out.push(Number.parseInt(token, 16));
+    }
+    return out;
+  };
+
+  if (dblParts.length === 1) {
+    const groups = parseSide(dblParts[0], true);
+    return groups && groups.length === 8 ? groups : null;
+  }
+
+  const left = parseSide(dblParts[0], false);
+  const right = parseSide(dblParts[1], true);
+  if (!left || !right) return null;
+  const missing = 8 - (left.length + right.length);
+  if (missing < 1) return null;
+  return [...left, ...new Array<number>(missing).fill(0), ...right];
+}
+
+function formatCanonicalIpv6(groups: number[]): string {
+  // RFC 5952 longest run of >= 2 zero hextets compressed to '::'
+  let bestStart = -1;
+  let bestLen = 0;
+  let curStart = -1;
+  let curLen = 0;
+  for (let i = 0; i < 8; i++) {
+    if (groups[i] === 0) {
+      if (curStart === -1) curStart = i;
+      curLen++;
+      if (curLen > bestLen) {
+        bestStart = curStart;
+        bestLen = curLen;
+      }
+    } else {
+      curStart = -1;
+      curLen = 0;
+    }
+  }
+  if (bestLen < 2) {
+    return groups.map((g) => g.toString(16)).join(":");
+  }
+  const left = groups.slice(0, bestStart).map((g) => g.toString(16)).join(":");
+  const right = groups.slice(bestStart + bestLen).map((g) => g.toString(16)).join(":");
+  return `${left}::${right}`;
+}
+
 function normalizeIpLiteral(ip: string): string {
   return ip.trim().toLowerCase().replace(/^\[|\]$/g, "");
+}
+
+function canonicalizeIp(ip: string): string {
+  const normalized = normalizeIpLiteral(ip);
+  if (normalized.includes(":")) {
+    const groups = parseIpv6Groups(normalized);
+    if (groups) {
+      return formatCanonicalIpv6(groups);
+    }
+  }
+  return normalized;
 }
 
 function clampScore(value: unknown): number | null {
@@ -76,78 +190,47 @@ function normalizeCountryCode(value: unknown): string | null {
 export function isValidIpSyntax(ip: string): boolean {
   const normalized = normalizeIpLiteral(ip);
   if (!normalized || normalized.length > 45) return false;
-
-  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(normalized)) {
-    const octets = normalized.split(".");
-    return octets.every((part) => {
-      if (part.length > 1 && part.startsWith("0")) return false;
-      const n = Number(part);
-      return Number.isInteger(n) && n >= 0 && n <= 255;
-    });
-  }
-
+  if (parseIpv4Octets(normalized)) return true;
   if (normalized.includes(":")) {
-    // Allow IPv4-mapped IPv6 like ::ffff:127.0.0.1
-    if (normalized.startsWith("::ffff:")) {
-      const rest = normalized.slice(7);
-      if (rest.includes(".")) {
-        return isValidIpSyntax(rest);
-      }
-    }
-    if (!/^[0-9a-f:]+$/.test(normalized)) return false;
-    if (normalized.includes(":::")) return false;
-    const doubleColonMatches = normalized.match(/::/g);
-    if (doubleColonMatches && doubleColonMatches.length > 1) return false;
-    const colons = (normalized.match(/:/g) ?? []).length;
-    if (colons < 2) return false;
-    const groups = normalized.split(":").filter((g) => g.length > 0);
-    if (!doubleColonMatches && groups.length !== 8) return false;
-    if (doubleColonMatches && groups.length > 7) return false;
-    return groups.every((g) => g.length <= 4);
+    return parseIpv6Groups(normalized) !== null;
   }
-
   return false;
 }
 
 export function isPrivateOrReservedIp(ip: string): boolean {
   const normalized = normalizeIpLiteral(ip);
-  if (normalized.startsWith("::ffff:")) {
-    return isPrivateOrReservedIp(normalized.slice(7));
-  }
-
-  const ipv4 = normalized.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-  if (ipv4) {
-    const a = Number(ipv4[1]);
-    const b = Number(ipv4[2]);
-    const c = Number(ipv4[3]);
-    const d = Number(ipv4[4]);
-    if (a > 255 || b > 255 || c > 255 || d > 255) return true;
-    return (
-      a === 0 ||
-      a === 10 ||
-      (a === 100 && b >= 64 && b <= 127) || // CGNAT RFC 6598
-      a === 127 ||
-      (a === 169 && b === 254) ||
-      (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 0 && c === 0) ||
-      (a === 192 && b === 168) ||
-      (a === 198 && (b === 18 || b === 19)) ||
-      a >= 224
-    );
+  const v4 = parseIpv4Octets(normalized);
+  if (v4) {
+    return isPrivateIpv4Octets(v4[0], v4[1], v4[2]);
   }
 
   if (normalized.includes(":")) {
-    return (
-      normalized === "::" ||
-      normalized === "::1" ||
-      normalized.startsWith("fc") ||
-      normalized.startsWith("fd") ||
-      normalized.startsWith("fe8") ||
-      normalized.startsWith("fe9") ||
-      normalized.startsWith("fea") ||
-      normalized.startsWith("feb") ||
-      normalized.startsWith("ff")
-    );
+    const g = parseIpv6Groups(normalized);
+    if (!g) return true;
+    const isZeroPrefix = g[0] === 0 && g[1] === 0 && g[2] === 0 && g[3] === 0 && g[4] === 0;
+    // ::/128 (unspecified) and ::1/128 (loopback)
+    if (isZeroPrefix && g[5] === 0 && g[6] === 0 && (g[7] === 0 || g[7] === 1)) return true;
+    // ::ffff:0:0/96 (IPv4-mapped) — check embedded IPv4
+    if (isZeroPrefix && g[5] === 0xffff) {
+      return isPrivateIpv4Octets((g[6] >> 8) & 0xff, g[6] & 0xff, (g[7] >> 8) & 0xff);
+    }
+    // ::/96 (deprecated IPv4-compatible)
+    if (isZeroPrefix && g[5] === 0) return true;
+    // 64:ff9b::/96 (NAT64)
+    if (g[0] === 0x0064 && g[1] === 0xff9b && g[2] === 0 && g[3] === 0 && g[4] === 0 && g[5] === 0) return true;
+    // fc00::/7 (unique local)
+    if ((g[0] & 0xfe00) === 0xfc00) return true;
+    // fe80::/10 (link-local)
+    if ((g[0] & 0xffc0) === 0xfe80) return true;
+    // fec0::/10 (deprecated site-local)
+    if ((g[0] & 0xffc0) === 0xfec0) return true;
+    // ff00::/8 (multicast)
+    if ((g[0] & 0xff00) === 0xff00) return true;
+    // 2001:db8::/32 (documentation)
+    if (g[0] === 0x2001 && g[1] === 0x0db8) return true;
+    // 2002::/16 (6to4)
+    if (g[0] === 0x2002) return true;
+    return false;
   }
 
   return false;
@@ -269,7 +352,13 @@ async function queryProxyCheck(
   const status = nonEmptyString(res.data.status)?.toLowerCase();
   if (status !== "ok" && status !== "warning") return null;
 
-  const entry = res.data[ip] as Record<string, unknown> | undefined;
+  let entry = res.data[ip] as Record<string, unknown> | undefined;
+  if (!entry || typeof entry !== "object") {
+    const fallbackKey = Object.keys(res.data).find((k) => k !== "status" && k !== "message" && k !== "node" && k !== "query time");
+    if (fallbackKey) {
+      entry = res.data[fallbackKey] as Record<string, unknown> | undefined;
+    }
+  }
   if (!entry || typeof entry !== "object") return null;
 
   const typeRaw = (nonEmptyString(entry.type) ?? "").toLowerCase();
@@ -518,10 +607,11 @@ export async function lookupIpReputation(
   rawIp: string,
   options: LookupIpReputationOptions = {},
 ): Promise<IpReputationResult> {
-  const ip = normalizeIpLiteral(rawIp);
-  if (!isValidIpSyntax(ip)) {
-    return emptyResult(ip, "invalid_ip");
+  const normalized = normalizeIpLiteral(rawIp);
+  if (!isValidIpSyntax(normalized)) {
+    return emptyResult(normalized, "invalid_ip");
   }
+  const ip = canonicalizeIp(normalized);
   if (isPrivateOrReservedIp(ip)) {
     return emptyResult(ip, "private_ip");
   }

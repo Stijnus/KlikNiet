@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type PropsWithChildren } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type PropsWithChildren } from "react";
 import type { UserProfile } from "../domain/profile";
 import { defaultProfile } from "../domain/profile";
 import { profileRepository } from "../repositories/factory";
@@ -15,20 +15,29 @@ const ProfileContext = createContext<ProfileContextValue>({
 
 export function ProfileProvider({ children }: PropsWithChildren) {
   const [profile, setProfile] = useState<UserProfile>(defaultProfile);
+  const latestProfile = useRef<UserProfile>(defaultProfile);
+  const userUpdates = useRef<Partial<UserProfile>>({});
 
   useEffect(() => {
+    let active = true;
     profileRepository.getProfile().then((loaded) => {
-      setProfile(loaded);
+      if (!active) return;
+      const merged = { ...loaded, ...userUpdates.current };
+      latestProfile.current = merged;
+      setProfile(merged);
     }).catch(() => {
       // defaultProfile already set as initial state
     });
+    return () => { active = false; };
   }, []);
 
   const updateProfile = useCallback(async (updates: Partial<UserProfile>) => {
-    const updated = { ...profile, ...updates };
-    await profileRepository.saveProfile(updated);
-    setProfile(updated);
-  }, [profile]);
+    const next = { ...latestProfile.current, ...updates };
+    latestProfile.current = next;
+    userUpdates.current = { ...userUpdates.current, ...updates };
+    await profileRepository.saveProfile(next);
+    setProfile(next);
+  }, []);
 
   return (
     <ProfileContext.Provider value={{ profile, updateProfile }}>

@@ -13,7 +13,7 @@ const MAX_BODY_LENGTH = 160;
 
 // Matches http(s)://..., www.example..., and bare domains like sub.example.be/path
 const URL_PATTERN =
-  /(?:https?:\/\/[^\s<>()]+|www\.[^\s<>()]+|\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:be|nl|lu|eu|com|net|org|info|io|co|me|top|xyz|shop|site|online|click|link|app|dev|de|fr|uk|cc|ru|tk|ml|ga|cf|gq|vip|icu|buzz|club|team|bank|support|gov|pro|biz|live|work|rest|zip|mov|cloud|page|store)(?:\/[^\s<>()]*)?)/gi;
+  /(?:https?:\/\/[^\s<>()]+|www\.[^\s<>()]+|(?<![@\w.-])(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:be|nl|lu|eu|com|net|org|info|io|co|me|ly|gy|gd|at|id|cfd|sbs|top|xyz|shop|site|online|click|link|app|dev|de|fr|uk|cc|ru|tk|ml|ga|cf|gq|vip|icu|buzz|club|team|bank|support|gov|pro|biz|live|work|rest|zip|mov|cloud|page|store)(?:\/[^\s<>()]*)?(?=$|[\s/.,;:!?<>()[\]"']))/gi;
 
 function stripTrailingUrlPunctuation(match: string): string {
   // Keep sentence punctuation that directly follows a URL outside the match

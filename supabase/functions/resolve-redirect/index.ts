@@ -10,46 +10,98 @@ import {
 const MAX_HOPS = 5;
 const TOTAL_TIMEOUT_MS = 4000;
 
-export function isBlockedIp(ip: string): boolean {
-  const normalized = ip.toLowerCase().replace(/^\[|\]$/g, "");
-  // IPv4-mapped IPv6 (e.g. ::ffff:127.0.0.1)
-  if (normalized.startsWith("::ffff:")) {
-    return isBlockedIp(normalized.slice(7));
+function parseIpv4Octets(ip: string): [number, number, number, number] | null {
+  const m = ip.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (!m) return null;
+  const nums: number[] = [];
+  for (const part of [m[1], m[2], m[3], m[4]]) {
+    if (part.length > 1 && part.startsWith("0")) return null;
+    const n = Number(part);
+    if (!Number.isInteger(n) || n < 0 || n > 255) return null;
+    nums.push(n);
   }
+  return [nums[0], nums[1], nums[2], nums[3]];
+}
 
-  const ipv4 = normalized.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-  if (ipv4) {
-    const a = Number(ipv4[1]);
-    const b = Number(ipv4[2]);
-    const c = Number(ipv4[3]);
-    const d = Number(ipv4[4]);
-    if (a > 255 || b > 255 || c > 255 || d > 255) return true;
-    return (
-      a === 0 ||
-      a === 10 ||
-      (a === 100 && b >= 64 && b <= 127) || // CGNAT RFC 6598
-      a === 127 ||
-      (a === 169 && b === 254) ||
-      (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 0 && c === 0) ||
-      (a === 192 && b === 168) ||
-      (a === 198 && (b === 18 || b === 19)) ||
-      a >= 224
-    );
+function isBlockedIpv4(a: number, b: number, c: number): boolean {
+  return (
+    a === 0 ||
+    a === 10 ||
+    (a === 100 && b >= 64 && b <= 127) || // CGNAT RFC 6598
+    a === 127 ||
+    (a === 169 && b === 254) ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 0 && c === 0) ||
+    (a === 192 && b === 168) ||
+    (a === 198 && (b === 18 || b === 19)) ||
+    a >= 224
+  );
+}
+
+function parseIpv6Groups(normalized: string): number[] | null {
+  if (!normalized || normalized.length > 45 || !normalized.includes(":")) return null;
+  if (normalized.includes(":::")) return null;
+  if ((normalized.startsWith(":") && !normalized.startsWith("::")) ||
+      (normalized.endsWith(":") && !normalized.endsWith("::"))) {
+    return null;
+  }
+  const dblParts = normalized.split("::");
+  if (dblParts.length > 2) return null;
+  const parseSide = (side: string, allowIpv4Tail: boolean): number[] | null => {
+    if (!side) return [];
+    const tokens = side.split(":");
+    const out: number[] = [];
+    for (let i = 0; i < tokens.length; i++) {
+      const token = tokens[i];
+      if (!token) return null;
+      if (allowIpv4Tail && i === tokens.length - 1 && token.includes(".")) {
+        const octets = parseIpv4Octets(token);
+        if (!octets) return null;
+        out.push((octets[0] << 8) | octets[1]);
+        out.push((octets[2] << 8) | octets[3]);
+        continue;
+      }
+      if (!/^[0-9a-f]{1,4}$/.test(token)) return null;
+      out.push(Number.parseInt(token, 16));
+    }
+    return out;
+  };
+  if (dblParts.length === 1) {
+    const groups = parseSide(dblParts[0], true);
+    return groups && groups.length === 8 ? groups : null;
+  }
+  const left = parseSide(dblParts[0], false);
+  const right = parseSide(dblParts[1], true);
+  if (!left || !right) return null;
+  const missing = 8 - (left.length + right.length);
+  if (missing < 1) return null;
+  return [...left, ...new Array<number>(missing).fill(0), ...right];
+}
+
+export function isBlockedIp(ip: string): boolean {
+  const normalized = ip.trim().toLowerCase().replace(/^\[|\]$/g, "");
+  const v4 = parseIpv4Octets(normalized);
+  if (v4) {
+    return isBlockedIpv4(v4[0], v4[1], v4[2]);
   }
 
   if (normalized.includes(":")) {
-    return (
-      normalized === "::" ||
-      normalized === "::1" ||
-      normalized.startsWith("fc") ||
-      normalized.startsWith("fd") ||
-      normalized.startsWith("fe8") ||
-      normalized.startsWith("fe9") ||
-      normalized.startsWith("fea") ||
-      normalized.startsWith("feb") ||
-      normalized.startsWith("ff")
-    );
+    const g = parseIpv6Groups(normalized);
+    if (!g) return true;
+    const isZeroPrefix = g[0] === 0 && g[1] === 0 && g[2] === 0 && g[3] === 0 && g[4] === 0;
+    if (isZeroPrefix && g[5] === 0 && g[6] === 0 && (g[7] === 0 || g[7] === 1)) return true;
+    if (isZeroPrefix && g[5] === 0xffff) {
+      return isBlockedIpv4((g[6] >> 8) & 0xff, g[6] & 0xff, (g[7] >> 8) & 0xff);
+    }
+    if (isZeroPrefix && g[5] === 0) return true;
+    if (g[0] === 0x0064 && g[1] === 0xff9b && g[2] === 0 && g[3] === 0 && g[4] === 0 && g[5] === 0) return true;
+    if ((g[0] & 0xfe00) === 0xfc00) return true;
+    if ((g[0] & 0xffc0) === 0xfe80) return true;
+    if ((g[0] & 0xffc0) === 0xfec0) return true;
+    if ((g[0] & 0xff00) === 0xff00) return true;
+    if (g[0] === 0x2001 && g[1] === 0x0db8) return true;
+    if (g[0] === 0x2002) return true;
+    return false;
   }
 
   return false;
@@ -103,7 +155,7 @@ async function resolvesToBlockedIp(rawUrl: string): Promise<boolean> {
   ];
 
   if (records.length === 0) {
-    return false;
+    return true;
   }
 
   return records.some((ip) => isBlockedIp(ip));
@@ -120,6 +172,10 @@ Deno.serve(async (req) => {
         "Access-Control-Allow-Headers": "Content-Type, Authorization, apikey, x-client-info",
       },
     });
+  }
+
+  if (req.method !== "POST") {
+    return errorResponse("method_not_allowed", 405);
   }
 
   const rate = checkClientRateLimit(req, "resolve-redirect", 30, 120, 60_000);

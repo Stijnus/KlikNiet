@@ -241,7 +241,7 @@ export async function fetchSafeBrowsing(
       body: { url },
     });
 
-    if (error) {
+    if (error || !data || typeof data !== "object" || !Array.isArray((data as SafeBrowsingResponse).threats)) {
       return { threats: [], error: "safe_browsing_unavailable" };
     }
 
@@ -269,7 +269,7 @@ export async function fetchVirusTotal(
       body: { url },
     });
 
-    if (error) {
+    if (error || !data || typeof data !== "object") {
       return { maliciousCount: null, suspiciousCount: null, totalVendors: null, error: "virustotal_unavailable" };
     }
 
@@ -293,7 +293,7 @@ export async function fetchThreatFeed(
       body: { url, hostname },
     });
 
-    if (error || !data) {
+    if (error || !data || typeof data !== "object") {
       return { urlMatch: false, hostMatch: false, source: null, error: "threat_feed_unavailable", hostname };
     }
 
@@ -319,7 +319,7 @@ export async function fetchResolvedRedirect(url: string): Promise<RedirectResolu
       body: { url },
     });
 
-    if (error || !data) {
+    if (error || !data || typeof data !== "object") {
       return { finalUrl: null, hops: 0, error: "redirect_unavailable" };
     }
 

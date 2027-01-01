@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Animated, Image, Linking, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { Animated, Image, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
@@ -232,7 +232,8 @@ export default function ProfileScreen() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top", "left", "right"]}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <KeyboardAvoidingView style={styles.safe} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         <TopBar
           onBack={() => {
             if (router.canGoBack()) {
@@ -280,7 +281,7 @@ export default function ProfileScreen() {
               variant="secondary"
               size="sm"
               icon="settings-outline"
-              onPress={() => void Linking.openSettings()}
+              onPress={() => void Linking.openSettings().catch(() => {})}
               accessibilityLabel={t("screenshotCheck.openSettingsA11y")}
             >
               {t("screenshotCheck.openSettings")}
@@ -344,6 +345,7 @@ export default function ProfileScreen() {
                   onBlur={() => { void updateProfile({ name }); }}
                   placeholder={t("profile.fieldNamePlaceholder")}
                   placeholderTextColor={colors.textMuted}
+                  accessibilityLabel={t("profile.fieldName")}
                   autoCapitalize="words"
                   style={[typography.body, styles.input, { color: colors.text }]}
                 />
@@ -371,6 +373,7 @@ export default function ProfileScreen() {
                   onBlur={() => { void updateProfile({ email }); }}
                   placeholder={t("profile.fieldEmailPlaceholder")}
                   placeholderTextColor={colors.textMuted}
+                  accessibilityLabel={t("profile.fieldEmail")}
                   keyboardType="email-address"
                   autoCapitalize="none"
                   autoCorrect={false}
@@ -400,6 +403,7 @@ export default function ProfileScreen() {
                   onBlur={() => { void updateProfile({ phone }); }}
                   placeholder={t("profile.fieldPhonePlaceholder")}
                   placeholderTextColor={colors.textMuted}
+                  accessibilityLabel={t("profile.fieldPhone")}
                   keyboardType="phone-pad"
                   style={[typography.body, styles.input, { color: colors.text }]}
                 />
@@ -454,6 +458,7 @@ export default function ProfileScreen() {
                     onBlur={() => { void updateProfile({ bankName }); }}
                     placeholder={t("profile.emergencyCard.bankNamePlaceholder")}
                     placeholderTextColor={colors.textMuted}
+                    accessibilityLabel={t("profile.emergencyCard.bankName")}
                     style={[typography.body, styles.input, { color: colors.text }]}
                   />
                 </Stack>
@@ -480,6 +485,7 @@ export default function ProfileScreen() {
                     onBlur={() => { void updateProfile({ bankPhone }); }}
                     placeholder={t("profile.emergencyCard.bankPhonePlaceholder")}
                     placeholderTextColor={colors.textMuted}
+                    accessibilityLabel={t("profile.emergencyCard.bankPhone")}
                     keyboardType="phone-pad"
                     style={[typography.body, styles.input, { color: colors.text }]}
                   />
@@ -507,6 +513,7 @@ export default function ProfileScreen() {
                     onBlur={() => { void updateProfile({ trustedContactName }); }}
                     placeholder={t("profile.emergencyCard.trustedNamePlaceholder")}
                     placeholderTextColor={colors.textMuted}
+                    accessibilityLabel={t("profile.emergencyCard.trustedName")}
                     autoCapitalize="words"
                     style={[typography.body, styles.input, { color: colors.text }]}
                   />
@@ -534,6 +541,7 @@ export default function ProfileScreen() {
                     onBlur={() => { void updateProfile({ trustedContactPhone }); }}
                     placeholder={t("profile.emergencyCard.trustedPhonePlaceholder")}
                     placeholderTextColor={colors.textMuted}
+                    accessibilityLabel={t("profile.emergencyCard.trustedPhone")}
                     keyboardType="phone-pad"
                     style={[typography.body, styles.input, { color: colors.text }]}
                   />
@@ -561,6 +569,7 @@ export default function ProfileScreen() {
                     onBlur={() => { void updateProfile({ familyCodeword }); }}
                     placeholder={t("profile.emergencyCard.codewordPlaceholder")}
                     placeholderTextColor={colors.textMuted}
+                    accessibilityLabel={t("profile.emergencyCard.codeword")}
                     autoCapitalize="none"
                     autoCorrect={false}
                     style={[typography.body, styles.input, { color: colors.text }]}
@@ -588,7 +597,8 @@ export default function ProfileScreen() {
             <Meta color={colors.textMuted}>{t("profile.footer.tagline")}</Meta>
           </Stack>
         </Surface>
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

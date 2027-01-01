@@ -74,8 +74,24 @@ test("switchToReleaseChannel switches to beta via OTA and reloads", async () => 
   ]);
 });
 
-test("switchToReleaseChannel switches back to stable by clearing header override", async () => {
+test("switchToReleaseChannel switches back to stable from native beta build via production header", async () => {
   const { adapter, calls } = createFakeUpdates({ channel: "beta" });
+  const result = await switchToReleaseChannel("stable", {
+    updates: adapter,
+    platformOs: "ios",
+    isDev: false,
+  });
+  assert.deepEqual(result, { ok: true, mode: "ota_reloaded", channel: "stable" });
+  assert.deepEqual(calls, [
+    { method: "override", arg: { "expo-channel-name": "production" } },
+    { method: "check" },
+    { method: "fetch" },
+    { method: "reload" },
+  ]);
+});
+
+test("switchToReleaseChannel clears header override when returning to stable on production build", async () => {
+  const { adapter, calls } = createFakeUpdates({ channel: "production" });
   const result = await switchToReleaseChannel("stable", {
     updates: adapter,
     platformOs: "ios",

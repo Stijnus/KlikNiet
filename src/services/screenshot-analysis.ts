@@ -144,8 +144,17 @@ export function analyzeScreenshotCombined(
 
   const messageResult = analyzeMessage(preparedMessage, config, enrichedLinks);
   const mergedReasons: ScanReason[] = base.reasons.filter((r) => r.id !== "no-signal");
+  const checklistIds = new Set(mergedReasons.map((r) => r.id));
+  const equivalentChecklistId: Record<string, string> = {
+    urgency_language: "security_urgency",
+    payment_pressure: "payment_request",
+    brand_impersonation: "spoofed_branding",
+    suspicious_links: "short_link_or_qr",
+  };
   for (const reason of messageResult.reasons) {
     if (reason.id === "neutral_message" && mergedReasons.length > 0) continue;
+    const mapped = equivalentChecklistId[reason.id];
+    if (mapped && checklistIds.has(mapped)) continue;
     if (!mergedReasons.some((existing) => existing.id === reason.id)) {
       mergedReasons.push(reason);
     }

@@ -27,6 +27,8 @@ function allowedDbLocales(country: CountryCode, locale: SupportedLocale): string
   return ["fr", "en"];
 }
 
+let alertChannelSeq = 0;
+
 function mapRow(row: Record<string, unknown>, country: CountryCode): AlertItem {
   const rawCategory = row.category;
   const category: AlertCategory | undefined =
@@ -42,7 +44,7 @@ function mapRow(row: Record<string, unknown>, country: CountryCode): AlertItem {
     risk: (["low", "caution", "suspicious", "high_risk"] as const).includes(row.risk as AlertItem["risk"])
       ? (row.risk as AlertItem["risk"])
       : "caution",
-    createdAt: String(row.created_at),
+    createdAt: typeof row.created_at === "string" && row.created_at ? row.created_at : new Date(0).toISOString(),
     source: String(row.source ?? "KlikNiet"),
     country,
     sourceUrl: typeof row.source_url === "string" ? row.source_url : undefined,
@@ -76,10 +78,13 @@ export class RemoteAlertRepository implements IAlertRepository {
     // Always check official feeds; a nonempty editorial table is not a freshness signal.
     const [database, feed] = await Promise.allSettled([
       (async () => {
-        const { data, error } = await (this.supabaseClient ?? getSupabaseClient()).from("alerts")
+        let query = (this.supabaseClient ?? getSupabaseClient()).from("alerts")
           .select("id, title, summary, tag, risk, source, source_url, category, locale, created_at")
-          .eq("country", country).eq("published", true)
-          .order("created_at", { ascending: false }).limit(60);
+          .eq("country", country).eq("published", true);
+        if (allowed && typeof (query as unknown as { in?: unknown }).in === "function") {
+          query = (query as unknown as { in: (col: string, vals: string[]) => typeof query }).in("locale", allowed);
+        }
+        const { data, error } = await query.order("created_at", { ascending: false }).limit(60);
         if (error || !data) throw new Error("Alerts unavailable");
         return (data as Record<string, unknown>[])
           .filter((row) => {
@@ -129,8 +134,9 @@ export function subscribeToAlerts(country: CountryCode, onChange: () => void): (
   }
 
   let timer: ReturnType<typeof setTimeout> | null = null;
+  const channelName = `alerts-${country}-${++alertChannelSeq}`;
   const channel = client
-    .channel(`alerts-${country}`)
+    .channel(channelName)
     .on(
       "postgres_changes",
       {
