@@ -1,5 +1,6 @@
 import type { RiskLevel } from "./risk";
 import type { CountryCode } from "./country";
+import type { TranslationKey } from "../i18n/types";
 
 export type ScanKind = "link" | "phone" | "screenshot" | "message" | "qr" | "email-header";
 export type MessageSource = "sms" | "whatsapp" | "email" | "messenger" | "other";
@@ -29,7 +30,9 @@ export interface ScanResult {
   kind: ScanKind;
   risk: RiskLevel;
   headline: string;
+  headlineKey?: TranslationKey;
   summary: string;
+  summaryKey?: TranslationKey;
   reasons: ScanReason[];
   recommendedActions: ScanAction[];
   evidence: EvidenceItem[];

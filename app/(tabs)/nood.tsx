@@ -49,10 +49,14 @@ export default function EmergencyScreen() {
   const { colors, isDark } = useTheme();
   const t = useT();
   const [scenario, setScenario] = useState<EmergencyScenario | null>(null);
+  const [completedSteps, setCompletedSteps] = useState<Record<string, boolean>>({});
 
   const scanKind = currentResult?.kind ?? "link";
   const risk = currentResult?.risk ?? "high_risk";
   const checklist = scenario ? getScenarioChecklist(scenario) : getEmergencyChecklist(scanKind);
+  const completedCount = checklist.filter((step) => Boolean(completedSteps[step])).length;
+  const toggleStep = (step: TranslationKey) =>
+    setCompletedSteps((prev) => ({ ...prev, [step]: !prev[step] }));
   const actions = getEmergencyActions(scenario ? "high_risk" : risk, scanKind, {
     ...config,
     emergencyContacts: [],
@@ -176,22 +180,58 @@ export default function EmergencyScreen() {
             darkGlowStyle(),
           ]}
         >
-          <Text style={[styles.darkHeading, { color: colors.white }]}>
-            {t("emergency.checklist.title")}
-          </Text>
-          {checklist.map((step, index) => (
-            <View key={step}>
-              {index > 0 ? <View style={[styles.darkHairline, { backgroundColor: colors.pineHairline }]} /> : null}
-              <View style={styles.darkStepRow}>
-                <Text style={[styles.darkStepNum, { color: colors.mint }]}>
-                  0{index + 1}
-                </Text>
-                <Text style={[styles.darkStepText, { color: colors.onPineDark }]}>
-                  {t(step)}
-                </Text>
+          <View style={styles.darkHeaderRow}>
+            <Text style={[styles.darkHeading, { color: colors.white }]}>
+              {t("emergency.checklist.title")}
+            </Text>
+            <Text style={[styles.darkProgress, { color: colors.mint }]}>
+              {completedCount}/{checklist.length}
+            </Text>
+          </View>
+          {checklist.map((step, index) => {
+            const isDone = Boolean(completedSteps[step]);
+            const stepLabel = t(step);
+            return (
+              <View key={step}>
+                {index > 0 ? <View style={[styles.darkHairline, { backgroundColor: colors.pineHairline }]} /> : null}
+                <Pressable
+                  onPress={() => toggleStep(step)}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: isDone }}
+                  aria-checked={isDone}
+                  accessibilityLabel={stepLabel}
+                  style={({ pressed }) => [styles.darkStepRow, pressed && { opacity: opacity.pressed }]}
+                >
+                  <View
+                    style={[
+                      styles.darkStepBadge,
+                      {
+                        borderColor: colors.mint,
+                        backgroundColor: isDone ? colors.mint : "transparent",
+                      },
+                    ]}
+                  >
+                    {isDone ? (
+                      <Icon name="checkmark" size="sm" color={colors.pineDark} />
+                    ) : (
+                      <Text style={[styles.darkStepNum, { color: colors.mint }]}>
+                        0{index + 1}
+                      </Text>
+                    )}
+                  </View>
+                  <Text
+                    style={[
+                      styles.darkStepText,
+                      { color: colors.onPineDark },
+                      isDone && styles.darkStepTextDone,
+                    ]}
+                  >
+                    {stepLabel}
+                  </Text>
+                </Pressable>
               </View>
-            </View>
-          ))}
+            );
+          })}
         </View>
 
         {/* Bank Fraud Lines — Unified Hairline Sheet */}
@@ -388,31 +428,57 @@ const styles = StyleSheet.create({
     gap: 2,
     overflow: "hidden",
   },
+  darkHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 8,
+    gap: 8,
+  },
   darkHeading: {
+    flex: 1,
     fontFamily: "PublicSans_600SemiBold",
     fontSize: 14.5,
     lineHeight: 20,
-    marginBottom: 8,
+  },
+  darkProgress: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 12.5,
+    lineHeight: 16,
   },
   darkHairline: {
     height: 1,
   },
   darkStepRow: {
     flexDirection: "row",
+    alignItems: "flex-start",
     paddingVertical: 10,
     gap: 11,
   },
+  darkStepBadge: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 1.5,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
   darkStepNum: {
     fontFamily: "Newsreader_500Medium_Italic",
-    fontSize: 14.5,
-    lineHeight: 19,
-    width: 24,
+    fontSize: 12,
+    lineHeight: 14,
   },
   darkStepText: {
     flex: 1,
     fontFamily: "Inter_400Regular",
     fontSize: 13,
     lineHeight: 18.5,
+    paddingTop: 3,
+  },
+  darkStepTextDone: {
+    opacity: 0.65,
+    textDecorationLine: "line-through",
   },
   section: {
     gap: 8,

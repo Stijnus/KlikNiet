@@ -18,6 +18,7 @@ import { Body, Label, Meta } from "../src/components/ui/Typography";
 import { Surface } from "../src/components/ui/Surface";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { formatTimeAgo } from "../src/utils/time";
+import { getLocalizedScanHeadline } from "../src/services/scan-localization";
 import type { ScanResult } from "../src/domain/scan";
 import { useT } from "../src/i18n/index";
 import type { TranslationKey } from "../src/i18n/types";
@@ -156,12 +157,13 @@ function HistoryScreen() {
           }
 
           const item = row.item;
+          const localizedHeadline = getLocalizedScanHeadline(item, t);
 
           return (
             <Pressable
               onPress={() => handleItemPress(item)}
               accessibilityRole="button"
-              accessibilityLabel={`${t(KIND_LABELS[item.kind])}: ${item.headline}`}
+              accessibilityLabel={`${t(KIND_LABELS[item.kind])}: ${localizedHeadline}`}
               style={({ pressed }) => pressed && { opacity: opacity.pressed }}
             >
               <Surface tone="default" variant="panel" gap="sm" style={styles.card}>
@@ -179,7 +181,7 @@ function HistoryScreen() {
                     <RiskBadge risk={item.risk} />
                   </View>
                 </Row>
-                <Body>{item.headline}</Body>
+                <Body>{localizedHeadline}</Body>
               </Surface>
             </Pressable>
           );

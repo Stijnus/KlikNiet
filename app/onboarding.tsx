@@ -5,6 +5,7 @@ import {
   StyleSheet,
   View,
   useWindowDimensions,
+  type LayoutChangeEvent,
   type ViewStyle,
   type ViewToken,
 } from "react-native";
@@ -71,11 +72,20 @@ export default function OnboardingScreen() {
   const updateConfig = useUpdateConfig();
   const [selectedCountry, setSelectedCountry] = useState<CountryCode>(config.country);
   const { width: screenWidth } = useWindowDimensions();
+  const [slideWidth, setSlideWidth] = useState(screenWidth);
   const t = useT();
   const countryOptions = countryCodes.map((country) => ({
     value: country,
     label: t(getCountryProfile(country).labelKey),
   }));
+
+  const handleListLayout = (e: LayoutChangeEvent) => {
+    const measured = Math.floor(e.nativeEvent.layout.width);
+    if (measured > 0 && measured !== slideWidth) {
+      setSlideWidth(measured);
+      listRef.current?.scrollToOffset({ offset: activeIndex * measured, animated: false });
+    }
+  };
 
   const handleViewableChange = useRef(
     ({ viewableItems }: { viewableItems: ViewToken[] }) => {
@@ -87,7 +97,12 @@ export default function OnboardingScreen() {
 
   const goNext = () => {
     if (activeIndex < SLIDES.length - 1) {
-      listRef.current?.scrollToIndex({ index: activeIndex + 1, animated: true });
+      const nextIndex = activeIndex + 1;
+      setActiveIndex(nextIndex);
+      listRef.current?.scrollToOffset({
+        offset: nextIndex * slideWidth,
+        animated: Platform.OS !== "web",
+      });
     } else {
       void complete(selectedCountry, updateConfig);
     }
@@ -116,16 +131,28 @@ export default function OnboardingScreen() {
       </View>
       <FlatList
         ref={listRef}
+        style={styles.carousel}
         data={SLIDES}
         keyExtractor={(item) => item.id}
         horizontal
         pagingEnabled
-        getItemLayout={(_, index) => ({ length: screenWidth, offset: screenWidth * index, index })}
+        bounces={false}
+        snapToInterval={slideWidth}
+        decelerationRate="fast"
+        extraData={slideWidth}
+        onLayout={handleListLayout}
+        getItemLayout={(_, index) => ({ length: slideWidth, offset: slideWidth * index, index })}
         showsHorizontalScrollIndicator={false}
         onViewableItemsChanged={handleViewableChange}
+        onMomentumScrollEnd={(e) => {
+          if (slideWidth > 0) {
+            const idx = Math.round(e.nativeEvent.contentOffset.x / slideWidth);
+            if (idx >= 0 && idx < SLIDES.length) setActiveIndex(idx);
+          }
+        }}
         viewabilityConfig={{ viewAreaCoveragePercentThreshold: 50 }}
         renderItem={({ item }) => (
-          <View style={[styles.slide, { width: screenWidth }]}>
+          <View style={[styles.slide, { width: slideWidth }]}>
             <Stack gap="lg" align="center" style={styles.slideInner}>
               <Box
                 background={themeColors.surfaceRaised}
@@ -195,11 +222,19 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
     alignItems: "center",
   },
+  carousel: {
+    flex: 1,
+    overflow: "hidden",
+  },
   slide: {
     flexShrink: 0,
     justifyContent: "center",
+    overflow: "hidden",
   },
   slideInner: {
+    width: "100%",
+    maxWidth: 520,
+    alignSelf: "center",
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.xxxl,
   },

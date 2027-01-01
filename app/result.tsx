@@ -16,6 +16,7 @@ import { Screen } from "../src/components/Screen";
 import { ServiceBanner } from "../src/components/ServiceBanner";
 import { getEmergencyActions } from "../src/repositories/emergency";
 import { submitReport } from "../src/repositories/remote/reports";
+import { getLocalizedScanHeadline, getLocalizedScanSummary } from "../src/services/scan-localization";
 import { useAppState } from "../src/state/app-state";
 import { useConfig } from "../src/state/ConfigContext";
 import { useThemeColors } from "../src/theme/ThemeContext";
@@ -107,8 +108,11 @@ function ResultScreen() {
     setReporting(false);
   };
 
+  const localizedHeadline = getLocalizedScanHeadline(currentResult, t);
+  const localizedSummary = getLocalizedScanSummary(currentResult, t);
+
   const handleShare = async () => {
-    const message = `${getRiskLabel(currentResult.risk)}: ${currentResult.headline}\n\n${currentResult.summary}\n\n${t("result.shareMessage")}`;
+    const message = `${getRiskLabel(currentResult.risk)}: ${localizedHeadline}\n\n${localizedSummary}\n\n${t("result.shareMessage")}`;
     try {
       if (Platform.OS === "web") {
         await Clipboard.setStringAsync(message);
@@ -185,8 +189,8 @@ function ResultScreen() {
           <Meta color={accent}>
             {t(`result.flowLabel.${currentResult.kind}` as Parameters<typeof t>[0])}
           </Meta>
-          <Headline>{currentResult.headline}</Headline>
-          <Body color={themeColors.textSoft}>{currentResult.summary}</Body>
+          <Headline>{localizedHeadline}</Headline>
+          <Body color={themeColors.textSoft}>{localizedSummary}</Body>
         </Stack>
       </Surface>
 
