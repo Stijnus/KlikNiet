@@ -1,6 +1,6 @@
 import { Composition } from "remotion";
-import { Main } from "./Main";
-import { Main60s } from "./Main60s";
+import { Main, FULL_DURATION_FRAMES } from "./Main";
+import { Main60s, SHORT_DURATION_FRAMES } from "./Main60s";
 
 export const Root = () => {
   return (
@@ -8,7 +8,7 @@ export const Root = () => {
       <Composition
         id="KlikNietPromoFull"
         component={Main}
-        durationInFrames={2970}
+        durationInFrames={FULL_DURATION_FRAMES}
         fps={30}
         width={1080}
         height={1920}
@@ -18,7 +18,7 @@ export const Root = () => {
       <Composition
         id="KlikNietPromoFullLandscape"
         component={Main}
-        durationInFrames={2970}
+        durationInFrames={FULL_DURATION_FRAMES}
         fps={30}
         width={1920}
         height={1080}
@@ -28,7 +28,7 @@ export const Root = () => {
       <Composition
         id="KlikNietPromoShort"
         component={Main60s}
-        durationInFrames={1800}
+        durationInFrames={SHORT_DURATION_FRAMES}
         fps={30}
         width={1080}
         height={1920}

@@ -9,170 +9,89 @@ import {
 
 const TRANSITION_FRAMES = 15;
 
-// ── Scene definitions ─────────────────────────────────────────────────────
-const SCENES: { screenshot: string; holdFrames: number; text: string | false }[] = [
-  // Intro
-  {
-    screenshot: "onboarding.png",
-    holdFrames: 240,
-    text: false,
-  },
+interface FullScene {
+  screenshot: string;
+  holdFrames: number;
+  eyebrow?: string;
+  text: string | false;
+  isClosing?: boolean;
+}
 
-  // App flow
-  {
-    screenshot: "home.png",
-    holdFrames: 180,
-    text: "Scan links, messages, QR codes and more",
-  },
-  {
-    screenshot: "link-check.png",
-    holdFrames: 150,
-    text: false,
-  },
-  {
-    screenshot: "link-result.png",
-    holdFrames: 180,
-    text: "Know the risk before you click",
-  },
-  {
-    screenshot: "message-check.png",
-    holdFrames: 150,
-    text: false,
-  },
-  {
-    screenshot: "message-result.png",
-    holdFrames: 180,
-    text: "Detect pressure, fake links and red flags",
-  },
-
-  // Full tool coverage
-  {
-    screenshot: "number-check.png",
-    holdFrames: 120,
-    text: false,
-  },
-  {
-    screenshot: "qr-check.png",
-    holdFrames: 120,
-    text: false,
-  },
-  {
-    screenshot: "screenshot-check.png",
-    holdFrames: 120,
-    text: false,
-  },
-  {
-    screenshot: "email-header-check.png",
-    holdFrames: 120,
-    text: "Analyze SPF, DKIM and DMARC signals",
-  },
-
-  // Results
-  {
-    screenshot: "number-result.png",
-    holdFrames: 150,
-    text: "Check suspicious phone numbers",
-  },
-  {
-    screenshot: "qr-result.png",
-    holdFrames: 150,
-    text: "Verify QR codes before you scan",
-  },
-  {
-    screenshot: "screenshot-result.png",
-    holdFrames: 150,
-    text: "Review suspicious screenshots",
-  },
-  {
-    screenshot: "email-header-result.png",
-    holdFrames: 180,
-    text: "Spot authentication failures fast",
-  },
-
-  // Country alerts
-  {
-    screenshot: "belgium-alerts.png",
-    holdFrames: 150,
-    text: "Fraud alerts for Belgium and beyond",
-  },
-  {
-    screenshot: "netherlands-alerts.png",
-    holdFrames: 120,
-    text: false,
-  },
-  {
-    screenshot: "luxembourg-alerts.png",
-    holdFrames: 120,
-    text: false,
-  },
-
-  // Utility
-  {
-    screenshot: "profile.png",
-    holdFrames: 150,
-    text: "Choose your country — no GPS needed",
-  },
-  {
-    screenshot: "privacy.png",
-    holdFrames: 150,
-    text: "Your scan history stays on your device",
-  },
-  {
-    screenshot: "emergency.png",
-    holdFrames: 180,
-    text: "Clear steps when something feels wrong",
-  },
-
-  // Closing
-  {
-    screenshot: "closing.png",
-    holdFrames: 210,
-    text: "Join the beta — Benelux",
-  },
+const SCENES: FullScene[] = [
+  { screenshot: "onboarding.png", holdFrames: 180, eyebrow: "Welcome", text: "Check first, then click." },
+  { screenshot: "home.png", holdFrames: 165, eyebrow: "Universal Input", text: "Scan links, messages, numbers & QR codes" },
+  { screenshot: "link-check.png", holdFrames: 120, text: false },
+  { screenshot: "link-result.png", holdFrames: 165, eyebrow: "Link Check", text: "Know the risk before you click" },
+  { screenshot: "message-check.png", holdFrames: 120, text: false },
+  { screenshot: "message-result.png", holdFrames: 165, eyebrow: "Message Check", text: "Spot urgency, fake links & impersonation" },
+  { screenshot: "number-check.png", holdFrames: 110, text: false },
+  { screenshot: "number-result.png", holdFrames: 135, eyebrow: "Phone Check", text: "Verify unfamiliar callers safely" },
+  { screenshot: "qr-check.png", holdFrames: 110, text: false },
+  { screenshot: "qr-result.png", holdFrames: 135, eyebrow: "QR Check", text: "Inspect QR payloads without opening them" },
+  { screenshot: "screenshot-check.png", holdFrames: 135, eyebrow: "Screenshot OCR", text: "On-device OCR + guided phishing checklist" },
+  { screenshot: "email-header-check.png", holdFrames: 150, eyebrow: "Forward-to-Scan", text: "Analyze SPF, DKIM, DMARC & relay IPs" },
+  { screenshot: "belgium-alerts.png", holdFrames: 135, eyebrow: "Benelux Alerts", text: "Belgium: Safeonweb, FSMA & GBA" },
+  { screenshot: "netherlands-alerts.png", holdFrames: 120, eyebrow: "Benelux Alerts", text: "Netherlands: Politie & Fraudehelpdesk" },
+  { screenshot: "luxembourg-alerts.png", holdFrames: 120, eyebrow: "Benelux Alerts", text: "Luxembourg: GOVCERT.LU & BEE SECURE" },
+  { screenshot: "family-safety.png", holdFrames: 135, eyebrow: "Family Safety", text: "Local codeword & 5 anti-scam rules" },
+  { screenshot: "quiz.png", holdFrames: 125, eyebrow: "Practice Quiz", text: "Learn to spot real phishing tricks" },
+  { screenshot: "privacy.png", holdFrames: 135, eyebrow: "Privacy First", text: "No account · history stays on your device" },
+  { screenshot: "emergency.png", holdFrames: 165, eyebrow: "Emergency Triage", text: "Calm, step-by-step recovery — offline" },
+  { screenshot: "home-dark.png", holdFrames: 135, eyebrow: "Dark Mode", text: "Deep Pine Night appearance built in" },
+  { screenshot: "home-dark.png", holdFrames: 180, text: false, isClosing: true },
 ];
 
-function getSceneFrames(): { startFrame: number; endFrame: number }[] {
+function getSceneFrames() {
   const result: { startFrame: number; endFrame: number }[] = [];
   let cursor = 0;
-
   for (const scene of SCENES) {
-    result.push({
-      startFrame: cursor,
-      endFrame: cursor + scene.holdFrames,
-    });
-
+    result.push({ startFrame: cursor, endFrame: cursor + scene.holdFrames });
     cursor += scene.holdFrames - TRANSITION_FRAMES;
   }
-
   return result;
 }
 
 const SCENE_FRAMES = getSceneFrames();
+export const FULL_DURATION_FRAMES = SCENE_FRAMES[SCENE_FRAMES.length - 1].endFrame;
 
-// ── Design tokens ────────────────────────────────────────────────────────
+const FONT_FACE_CSS = `
+  @font-face { font-family: "PublicSans"; src: url("${staticFile("fonts/PublicSans_500Medium.ttf")}") format("truetype"); font-weight: 500; font-style: normal; }
+  @font-face { font-family: "PublicSans"; src: url("${staticFile("fonts/PublicSans_600SemiBold.ttf")}") format("truetype"); font-weight: 600; font-style: normal; }
+  @font-face { font-family: "PublicSans"; src: url("${staticFile("fonts/PublicSans_700Bold.ttf")}") format("truetype"); font-weight: 700; font-style: normal; }
+  @font-face { font-family: "Newsreader"; src: url("${staticFile("fonts/Newsreader_400Regular_Italic.ttf")}") format("truetype"); font-weight: 400; font-style: italic; }
+  @font-face { font-family: "Inter"; src: url("${staticFile("fonts/Inter_500Medium.ttf")}") format("truetype"); font-weight: 500; font-style: normal; }
+  @font-face { font-family: "Inter"; src: url("${staticFile("fonts/Inter_600SemiBold.ttf")}") format("truetype"); font-weight: 600; font-style: normal; }
+  @font-face { font-family: "Inter"; src: url("${staticFile("fonts/Inter_700Bold.ttf")}") format("truetype"); font-weight: 700; font-style: normal; }
+`;
+
 const COLORS = {
-  primary: "#004494",
-  bg: "#f9f9ff",
-  text: "#1a1b21",
-  textMuted: "#737783",
+  bg: "#EDF3EF",
+  pine: "#06231F",
+  jade: "#0A6B4B",
+  mint: "#2EE6A0",
+  textSoft: "#354F47",
 };
 
-// ── Background gradient ──────────────────────────────────────────────────
 const Background = () => (
   <AbsoluteFill
     style={{
-      background: `linear-gradient(160deg, ${COLORS.bg} 0%, ${COLORS.primary}08 40%, ${COLORS.bg} 100%)`,
+      background: `
+        radial-gradient(circle at 12% 16%, rgba(46,230,160,0.22) 0%, rgba(46,230,160,0) 48%),
+        radial-gradient(circle at 88% 82%, rgba(255,138,91,0.20) 0%, rgba(255,138,91,0) 44%),
+        linear-gradient(160deg, ${COLORS.bg} 0%, #E1EFE8 55%, ${COLORS.bg} 100%)
+      `,
     }}
   />
 );
 
-// ── Progress bar ─────────────────────────────────────────────────────────
 const ProgressBar = ({
   frame,
   durationInFrames,
+  onDark,
 }: {
   frame: number;
   durationInFrames: number;
+  onDark: boolean;
 }) => {
   const progress = interpolate(frame, [0, durationInFrames], [0, 1], {
     extrapolateLeft: "clamp",
@@ -189,7 +108,7 @@ const ProgressBar = ({
         width: 620,
         height: 8,
         borderRadius: 999,
-        background: "rgba(0,68,148,0.14)",
+        background: onDark ? "rgba(255,255,255,0.16)" : "rgba(6,35,31,0.12)",
         overflow: "hidden",
         zIndex: 50,
       }}
@@ -199,60 +118,72 @@ const ProgressBar = ({
           width: `${progress * 100}%`,
           height: "100%",
           borderRadius: 999,
-          background: "linear-gradient(90deg, #004494, #7ab8ff)",
+          background: `linear-gradient(90deg, ${COLORS.jade}, ${COLORS.mint})`,
         }}
       />
     </div>
   );
 };
 
-// ── Text overlay ─────────────────────────────────────────────────────────
-const Overlay = ({ text, opacity }: { text: string; opacity: number }) => (
+const Overlay = ({
+  eyebrow,
+  text,
+  opacity,
+  landscape,
+}: {
+  eyebrow?: string;
+  text: string;
+  opacity: number;
+  landscape: boolean;
+}) => (
   <div
     style={{
       position: "absolute",
-      bottom: 80,
-      left: 0,
-      right: 0,
+      bottom: landscape ? 54 : 84,
+      left: landscape ? undefined : 0,
+      right: landscape ? 88 : 0,
+      top: landscape ? "50%" : undefined,
+      transform: landscape ? "translateY(-50%)" : undefined,
       display: "flex",
-      justifyContent: "center",
+      justifyContent: landscape ? "flex-start" : "center",
+      width: landscape ? 660 : "100%",
       opacity,
+      zIndex: 40,
     }}
   >
     <div
       style={{
-        background: "rgba(255,255,255,0.9)",
-        backdropFilter: "blur(14px)",
-        borderRadius: 28,
-        padding: "22px 36px",
-        maxWidth: "82%",
-        textAlign: "center",
-        boxShadow: "0 20px 60px rgba(0, 68, 148, 0.16)",
+        background: "rgba(255,255,255,0.92)",
+        border: "1px solid rgba(6,35,31,0.08)",
+        borderRadius: 30,
+        padding: landscape ? "34px 40px" : "24px 38px",
+        maxWidth: landscape ? "100%" : "84%",
+        textAlign: landscape ? "left" : "center",
+        boxShadow: "0 24px 60px rgba(6,35,31,0.12)",
       }}
     >
       <p
         style={{
-          margin: "0 0 8px",
-          fontFamily: "Inter, system-ui, sans-serif",
-          fontSize: 22,
+          margin: "0 0 10px",
+          fontFamily: "Inter, sans-serif",
+          fontSize: 20,
           fontWeight: 700,
-          color: COLORS.primary,
-          letterSpacing: "0.06em",
+          color: COLORS.jade,
+          letterSpacing: "0.08em",
           textTransform: "uppercase",
         }}
       >
-        KlikNiet
+        {eyebrow ?? "KlikNiet"}
       </p>
-
       <p
         style={{
           margin: 0,
-          fontFamily: "Inter, system-ui, sans-serif",
-          fontSize: 38,
-          fontWeight: 650,
-          color: COLORS.text,
+          fontFamily: "PublicSans, sans-serif",
+          fontSize: landscape ? 48 : 38,
+          fontWeight: 600,
+          color: COLORS.pine,
           letterSpacing: "-0.02em",
-          lineHeight: 1.16,
+          lineHeight: 1.14,
         }}
       >
         {text}
@@ -261,138 +192,148 @@ const Overlay = ({ text, opacity }: { text: string; opacity: number }) => (
   </div>
 );
 
-// ── Main composition ─────────────────────────────────────────────────────
 export const Main = () => {
   const frame = useCurrentFrame();
-  const { durationInFrames } = useVideoConfig();
+  const { durationInFrames, width, height } = useVideoConfig();
+  const landscape = width > height;
+  const phoneW = landscape ? 390 : 540;
+  const closingStart = SCENE_FRAMES[SCENE_FRAMES.length - 1].startFrame;
+  const onDarkClosing = frame >= closingStart - Math.floor(TRANSITION_FRAMES / 2);
 
   return (
     <AbsoluteFill>
+      <style>{FONT_FACE_CSS}</style>
       <Background />
 
       {SCENES.map((scene, i) => {
         const { startFrame, endFrame } = SCENE_FRAMES[i];
-        const isClosing = i === SCENES.length - 1;
+        const isClosing = Boolean(scene.isClosing);
 
         if (frame < startFrame - TRANSITION_FRAMES) return null;
         if (!isClosing && frame > endFrame + TRANSITION_FRAMES) return null;
 
         const fadeIn =
           i > 0
-            ? interpolate(
-                frame,
-                [startFrame - TRANSITION_FRAMES, startFrame + TRANSITION_FRAMES],
-                [0, 1],
-                {
-                  extrapolateLeft: "clamp",
-                  extrapolateRight: "clamp",
-                },
-              )
+            ? interpolate(frame, [startFrame - TRANSITION_FRAMES, startFrame + TRANSITION_FRAMES], [0, 1], {
+                extrapolateLeft: "clamp",
+                extrapolateRight: "clamp",
+              })
             : 1;
-
         const fadeOut =
           i < SCENES.length - 1
-            ? interpolate(
-                frame,
-                [endFrame - 2 * TRANSITION_FRAMES, endFrame],
-                [1, 0],
-                {
-                  extrapolateLeft: "clamp",
-                  extrapolateRight: "clamp",
-                },
-              )
+            ? interpolate(frame, [endFrame - TRANSITION_FRAMES, endFrame], [1, 0], {
+                extrapolateLeft: "clamp",
+                extrapolateRight: "clamp",
+              })
             : 1;
-
         const opacity = Math.min(fadeIn, fadeOut);
-
         const scale = interpolate(frame, [startFrame, endFrame], [0.96, 1], {
           extrapolateLeft: "clamp",
           extrapolateRight: "clamp",
         });
+        const textFadeIn = interpolate(frame, [startFrame + 6, startFrame + 20], [0, 1], {
+          extrapolateLeft: "clamp",
+          extrapolateRight: "clamp",
+        });
+        const textFadeOut =
+          i < SCENES.length - 1
+            ? interpolate(
+                frame,
+                [endFrame - TRANSITION_FRAMES - 8, endFrame - TRANSITION_FRAMES],
+                [1, 0],
+                { extrapolateLeft: "clamp", extrapolateRight: "clamp" },
+              )
+            : 1;
+        const textOpacity = scene.text ? Math.min(opacity, textFadeIn, textFadeOut) : 0;
 
-        const textOpacity = scene.text
-          ? Math.min(
-              opacity,
-              interpolate(frame, [startFrame + 30, startFrame + 60], [0, 1], {
-                extrapolateLeft: "clamp",
-                extrapolateRight: "clamp",
-              }),
-            )
-          : 0;
+        if (isClosing) {
+          return (
+            <div
+              key={i}
+              style={{
+                position: "absolute",
+                inset: 0,
+                opacity,
+                background: "linear-gradient(160deg, #051613 0%, #0D3B32 100%)",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 28,
+                textAlign: "center",
+                zIndex: 45,
+              }}
+            >
+              <Img src={staticFile("icon-dark.png")} style={{ width: 170, height: 170, borderRadius: 40, boxShadow: "0 24px 64px rgba(0,0,0,0.45)" }} />
+              <p style={{ margin: 0, fontFamily: "PublicSans, sans-serif", fontSize: landscape ? 96 : 104, fontWeight: 700, color: "#FFFFFF", letterSpacing: "-0.04em", lineHeight: 1 }}>
+                KlikNiet
+              </p>
+              <p style={{ margin: 0, fontFamily: "PublicSans, sans-serif", fontSize: landscape ? 44 : 42, fontWeight: 500, color: "#CFEFE5" }}>
+                Check first, <span style={{ fontFamily: "Newsreader, serif", fontStyle: "italic", fontWeight: 400, color: "#7AECC0" }}>then click.</span>
+              </p>
+              <div style={{ padding: "18px 36px", borderRadius: 999, background: "linear-gradient(90deg, #2EE6A0, #7AECC0)" }}>
+                <span style={{ fontFamily: "Inter, sans-serif", fontSize: 30, fontWeight: 700, color: COLORS.pine }}>
+                  iOS · Android · Web · BE · NL · LU
+                </span>
+              </div>
+              <p style={{ margin: 0, fontFamily: "Inter, sans-serif", fontSize: 24, fontWeight: 500, color: "rgba(207,239,229,0.72)" }}>
+                github.com/Stijnus/KlikNiet
+              </p>
+            </div>
+          );
+        }
 
         return (
-          <div
-            key={i}
-            style={{
-              position: "absolute",
-              inset: 0,
-              opacity,
-            }}
-          >
+          <div key={i} style={{ position: "absolute", inset: 0, opacity }}>
             <div
               style={{
                 position: "absolute",
-                top: "50%",
-                left: "50%",
+                top: landscape ? "52%" : "46%",
+                left: landscape && scene.text ? "30%" : "50%",
                 transform: `translate(-50%, -50%) scale(${scale})`,
               }}
             >
               <div
                 style={{
-                  width: 390,
-                  borderRadius: 48,
+                  width: phoneW,
+                  borderRadius: landscape ? 48 : 60,
                   overflow: "hidden",
-                  boxShadow: "0 28px 80px rgba(0, 68, 148, 0.16)",
-                  border: "10px solid #10131a",
-                  background: "#10131a",
+                  boxShadow: "0 30px 80px rgba(6,35,31,0.20)",
+                  border: "10px solid #0C1F1C",
+                  background: "#0C1F1C",
                 }}
               >
-                <Img
-                  src={staticFile(scene.screenshot)}
-                  style={{
-                    width: 390,
-                    display: "block",
-                  }}
-                />
+                <Img src={staticFile(scene.screenshot)} style={{ width: phoneW, display: "block" }} />
               </div>
             </div>
-
-            {scene.text && <Overlay text={scene.text} opacity={textOpacity} />}
+            {scene.text && <Overlay eyebrow={scene.eyebrow} text={scene.text} opacity={textOpacity} landscape={landscape} />}
           </div>
         );
       })}
 
-      <ProgressBar frame={frame} durationInFrames={durationInFrames} />
+      <ProgressBar frame={frame} durationInFrames={durationInFrames} onDark={onDarkClosing} />
 
-      {/* Logo watermark — top-left corner */}
       <div
         style={{
           position: "absolute",
-          top: 60,
-          left: 60,
+          top: 56,
+          left: 56,
           display: "flex",
           alignItems: "center",
           gap: 12,
-          opacity: 0.72,
+          opacity: 0.92,
           zIndex: 60,
         }}
       >
-        <Img
-          src={staticFile("icon-transparent.png")}
-          style={{
-            width: 52,
-            height: 52,
-            borderRadius: 12,
-          }}
-        />
-
+        <Img src={staticFile("icon-dark.png")} style={{ width: 48, height: 48, borderRadius: 12 }} />
         <p
           style={{
             margin: 0,
-            fontFamily: "Public Sans, system-ui, sans-serif",
+            fontFamily: "PublicSans, sans-serif",
             fontSize: 28,
             fontWeight: 700,
-            color: COLORS.primary,
+            color: onDarkClosing ? "#EDF3EF" : COLORS.pine,
+            letterSpacing: "-0.02em",
           }}
         >
           KlikNiet

@@ -1,33 +1,45 @@
-// Renders the supported KlikNiet promo videos.
-// Screenshots are expected to already be in promo-demo/remotion/public/.
-// Run from the repo root: node promo-demo/remotion/render.mjs
+// Renders the supported KlikNiet promo videos into promo-demo/out/.
+// Run from anywhere: node promo-demo/remotion/render.mjs
 
-import { existsSync, mkdirSync } from "fs";
-import { execSync } from "child_process";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const publicDir = new URL("public", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
-const outDir = "c:/tmp/promo-videos";
+const remotionDir = path.dirname(fileURLToPath(import.meta.url));
+const publicDir = path.join(remotionDir, "public");
+const outDir = process.env.PROMO_OUT_DIR || path.resolve(remotionDir, "..", "out");
 
-if (!existsSync(publicDir + "/home.png")) {
+if (!existsSync(path.join(publicDir, "home.png"))) {
   console.error("Screenshots not found in promo-demo/remotion/public/.");
-  console.error("Run 'node promo-demo/screenshot.mjs' first, then copy the output into public/.");
+  console.error("Run 'node promo-demo/capture-current-app.mjs' first.");
   process.exit(1);
 }
 
 mkdirSync(outDir, { recursive: true });
 
 const renders = [
-  { id: "KlikNietPromoFull",          out: `${outDir}/klikniet-promo-full-vertical.mp4` },
-  { id: "KlikNietPromoFullLandscape", out: `${outDir}/klikniet-promo-full-landscape.mp4` },
-  { id: "KlikNietPromoShort",         out: `${outDir}/klikniet-promo-short-vertical.mp4` },
+  { id: "KlikNietPromoFull", out: path.join(outDir, "klikniet-promo-full-vertical.mp4") },
+  { id: "KlikNietPromoFullLandscape", out: path.join(outDir, "klikniet-promo-full-landscape.mp4") },
+  { id: "KlikNietPromoShort", out: path.join(outDir, "klikniet-promo-short-vertical.mp4") },
 ];
+
+const browserExecutable =
+  process.env.REMOTION_BROWSER_EXECUTABLE ||
+  [
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/usr/bin/google-chrome",
+    "/usr/bin/chromium",
+  ].find((candidate) => existsSync(candidate));
+
+const browserArgs = browserExecutable ? ["--browser-executable", browserExecutable] : [];
 
 for (const { id, out } of renders) {
   console.log(`\nRendering ${id} → ${out} ...`);
-  execSync(`npx remotion render src/index.ts ${id} "${out}"`, {
-    cwd: new URL(".", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"),
+  execFileSync("npx", ["remotion", "render", "src/index.ts", id, out, "--overwrite", ...browserArgs], {
+    cwd: remotionDir,
     stdio: "inherit",
   });
 }
 
-console.log(`\nDone! Supported videos saved to ${outDir}`);
+console.log(`\nDone! Promo videos saved to ${outDir}`);

@@ -23,87 +23,112 @@ interface Scene {
   screenshot: string;
   holdFrames: number;
   text: string | false;
+  eyebrow?: string;
   entry: EntryType;
   fullScreenshot?: string;
   scrollPx?: number;
+  isClosing?: boolean;
 }
 
 const SCENES: Scene[] = [
   {
     screenshot: "onboarding.png",
-    holdFrames: 210,
-    text: false,
+    holdFrames: 135,
+    eyebrow: "Dutch-first · Benelux",
+    text: "Stay calm before you click",
     entry: "scale",
-    fullScreenshot: "onboarding-full.png",
-    scrollPx: 900,
   },
   {
     screenshot: "home.png",
-    holdFrames: 240,
-    text: "Scan links, messages, QR codes and more",
+    holdFrames: 210,
+    eyebrow: "Universal Smart Input",
+    text: "Links, messages, numbers & QR in one box",
     entry: "bottom",
     fullScreenshot: "home-full.png",
-    scrollPx: 1180,
+    scrollPx: 687,
   },
   {
     screenshot: "link-check.png",
-    holdFrames: 110,
+    holdFrames: 95,
+    eyebrow: "Link Check",
     text: false,
     entry: "left",
   },
   {
     screenshot: "link-result.png",
-    holdFrames: 240,
-    text: "Know the risk before you click",
+    holdFrames: 225,
+    eyebrow: "Clear Verdict",
+    text: "Know the exact risk before you tap",
     entry: "right",
     fullScreenshot: "link-result-full.png",
-    scrollPx: 680,
+    scrollPx: 1429,
   },
   {
     screenshot: "message-check.png",
-    holdFrames: 110,
+    holdFrames: 95,
+    eyebrow: "Message Check",
     text: false,
     entry: "left",
   },
   {
     screenshot: "message-result.png",
-    holdFrames: 220,
-    text: "Detect pressure, fake links and red flags",
+    holdFrames: 210,
+    eyebrow: "Scam Signals",
+    text: "Spot urgency, fake links & impersonation",
     entry: "right",
     fullScreenshot: "message-result-full.png",
-    scrollPx: 590,
+    scrollPx: 1429,
   },
   {
     screenshot: "belgium-alerts.png",
-    holdFrames: 70,
-    text: "Belgium: Safeonweb alerts",
+    holdFrames: 85,
+    eyebrow: "Live Benelux Alerts",
+    text: "Belgium: Safeonweb, FSMA & GBA",
     entry: "bottom",
   },
   {
     screenshot: "netherlands-alerts.png",
-    holdFrames: 70,
-    text: "Netherlands: Fraudehelpdesk alerts",
+    holdFrames: 85,
+    eyebrow: "Live Benelux Alerts",
+    text: "Netherlands: Politie & Fraudehelpdesk",
     entry: "right",
   },
   {
     screenshot: "luxembourg-alerts.png",
-    holdFrames: 70,
-    text: "Luxembourg: GOVCERT.LU alerts",
+    holdFrames: 85,
+    eyebrow: "Live Benelux Alerts",
+    text: "Luxembourg: GOVCERT.LU & BEE SECURE",
+    entry: "left",
+  },
+  {
+    screenshot: "family-safety.png",
+    holdFrames: 115,
+    eyebrow: "Family Safety",
+    text: "Local codeword & 5 anti-scam rules",
+    entry: "right",
+  },
+  {
+    screenshot: "quiz.png",
+    holdFrames: 105,
+    eyebrow: "Practice Quiz",
+    text: "Train your eye on real scam patterns",
     entry: "left",
   },
   {
     screenshot: "emergency.png",
-    holdFrames: 240,
-    text: "Clear steps when something feels wrong",
+    holdFrames: 210,
+    eyebrow: "Emergency Triage",
+    text: "Already clicked? Calm steps, offline",
     entry: "bottom",
     fullScreenshot: "emergency-full.png",
-    scrollPx: 710,
+    scrollPx: 838,
   },
   {
-    screenshot: "closing.png",
-    holdFrames: 275,
+    screenshot: "home-dark.png",
+    holdFrames: 240,
     text: false,
     entry: "scale",
+    isClosing: true,
   },
 ];
 
@@ -120,6 +145,18 @@ function getSceneFrames() {
 }
 
 const SCENE_FRAMES = getSceneFrames();
+export const SHORT_DURATION_FRAMES = SCENE_FRAMES[SCENE_FRAMES.length - 1].endFrame;
+
+const FONT_FACE_CSS = `
+  @font-face { font-family: "PublicSans"; src: url("${staticFile("fonts/PublicSans_500Medium.ttf")}") format("truetype"); font-weight: 500; font-style: normal; }
+  @font-face { font-family: "PublicSans"; src: url("${staticFile("fonts/PublicSans_600SemiBold.ttf")}") format("truetype"); font-weight: 600; font-style: normal; }
+  @font-face { font-family: "PublicSans"; src: url("${staticFile("fonts/PublicSans_700Bold.ttf")}") format("truetype"); font-weight: 700; font-style: normal; }
+  @font-face { font-family: "Newsreader"; src: url("${staticFile("fonts/Newsreader_400Regular_Italic.ttf")}") format("truetype"); font-weight: 400; font-style: italic; }
+  @font-face { font-family: "Inter"; src: url("${staticFile("fonts/Inter_400Regular.ttf")}") format("truetype"); font-weight: 400; font-style: normal; }
+  @font-face { font-family: "Inter"; src: url("${staticFile("fonts/Inter_500Medium.ttf")}") format("truetype"); font-weight: 500; font-style: normal; }
+  @font-face { font-family: "Inter"; src: url("${staticFile("fonts/Inter_600SemiBold.ttf")}") format("truetype"); font-weight: 600; font-style: normal; }
+  @font-face { font-family: "Inter"; src: url("${staticFile("fonts/Inter_700Bold.ttf")}") format("truetype"); font-weight: 700; font-style: normal; }
+`;
 
 const Background = ({
   frame,
@@ -128,16 +165,28 @@ const Background = ({
   frame: number;
   durationInFrames: number;
 }) => {
-  const y = interpolate(frame, [0, durationInFrames], [20, 60], {
+  const y = interpolate(frame, [0, durationInFrames], [18, 52], {
     extrapolateRight: "clamp",
   });
 
   return (
     <AbsoluteFill
       style={{
-        background: `radial-gradient(ellipse at 50% ${y}%, #083b8c 0%, #071224 50%, #02050d 100%)`,
+        background: `
+          radial-gradient(circle at 82% 86%, rgba(255,138,91,0.16) 0%, rgba(255,138,91,0) 42%),
+          radial-gradient(ellipse at 50% ${y}%, #0F473B 0%, #061A17 52%, #030D0B 100%)
+        `,
       }}
-    />
+    >
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          backgroundImage: "radial-gradient(rgba(255,255,255,0.06) 1.5px, transparent 1.5px)",
+          backgroundSize: "34px 34px",
+        }}
+      />
+    </AbsoluteFill>
   );
 };
 
@@ -157,7 +206,7 @@ const ProgressBar = ({
     <div
       style={{
         position: "absolute",
-        top: 34,
+        top: 38,
         left: "50%",
         transform: "translateX(-50%)",
         width: 640,
@@ -173,8 +222,8 @@ const ProgressBar = ({
           width: `${progress * 100}%`,
           height: "100%",
           borderRadius: 999,
-          background: "linear-gradient(90deg, #6ab3ff, #ffffff)",
-          boxShadow: "0 0 20px rgba(122,184,255,0.7)",
+          background: "linear-gradient(90deg, #2EE6A0, #7AECC0)",
+          boxShadow: "0 0 20px rgba(46,230,160,0.6)",
         }}
       />
     </div>
@@ -183,100 +232,80 @@ const ProgressBar = ({
 
 const SvgIcon = ({
   children,
-  size = 34,
-  stroke = "#dcebff",
-  fill = "none",
-  strokeWidth = 2,
+  size = 28,
 }: {
   children: ReactNode;
   size?: number;
-  stroke?: string;
-  fill?: string;
-  strokeWidth?: number;
 }) => (
-  <svg
-    width={size}
-    height={size}
-    viewBox="0 0 24 24"
-    fill={fill}
-    xmlns="http://www.w3.org/2000/svg"
-    style={{ display: "block" }}
-  >
-    <g stroke={stroke} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
-      {children}
-    </g>
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" strokeLinecap="round" strokeLinejoin="round">
+    {children}
   </svg>
 );
 
-const ShieldIcon = ({ size = 34, color = "#dcebff" }: { size?: number; color?: string }) => (
-  <SvgIcon size={size} stroke={color}>
-    <path d="M12 3l7 3v5c0 4.5-2.8 7.7-7 10-4.2-2.3-7-5.5-7-10V6l7-3z" />
-    <path d="M9.2 12.2l1.8 1.8 3.8-4.1" />
+const ShieldIcon = ({ size = 28, color = "#7AECC0" }: { size?: number; color?: string }) => (
+  <SvgIcon size={size}>
+    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" stroke={color} strokeWidth="2.1" />
+    <path d="m9 12 2 2 4-4" stroke={color} strokeWidth="2.1" />
   </SvgIcon>
 );
 
-const LinkIcon = ({ size = 34, color = "#dcebff" }: { size?: number; color?: string }) => (
-  <SvgIcon size={size} stroke={color}>
-    <path d="M10 14l4-4" />
-    <path d="M8 16H6a4 4 0 010-8h3" />
-    <path d="M16 8h2a4 4 0 010 8h-3" />
+const LinkIcon = ({ size = 28, color = "#7AECC0" }: { size?: number; color?: string }) => (
+  <SvgIcon size={size}>
+    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" stroke={color} strokeWidth="2.1" />
+    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" stroke={color} strokeWidth="2.1" />
   </SvgIcon>
 );
 
-const MessageIcon = ({ size = 34, color = "#dcebff" }: { size?: number; color?: string }) => (
-  <SvgIcon size={size} stroke={color}>
-    <path d="M5 6h14a2 2 0 012 2v7a2 2 0 01-2 2H10l-5 4v-4H5a2 2 0 01-2-2V8a2 2 0 012-2z" />
+const MessageIcon = ({ size = 28, color = "#7AECC0" }: { size?: number; color?: string }) => (
+  <SvgIcon size={size}>
+    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" stroke={color} strokeWidth="2.1" />
   </SvgIcon>
 );
 
-const BellIcon = ({ size = 34, color = "#dcebff" }: { size?: number; color?: string }) => (
-  <SvgIcon size={size} stroke={color}>
-    <path d="M8 17h8l-1-2v-4a3 3 0 10-6 0v4l-1 2z" />
-    <path d="M10.5 19a1.5 1.5 0 003 0" />
+const BellIcon = ({ size = 28, color = "#7AECC0" }: { size?: number; color?: string }) => (
+  <SvgIcon size={size}>
+    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" stroke={color} strokeWidth="2.1" />
+    <path d="M13.73 21a2 2 0 0 1-3.46 0" stroke={color} strokeWidth="2.1" />
   </SvgIcon>
 );
 
-const LockIcon = ({ size = 34, color = "#dcebff" }: { size?: number; color?: string }) => (
-  <SvgIcon size={size} stroke={color}>
-    <rect x="6" y="10" width="12" height="10" rx="2" />
-    <path d="M9 10V8a3 3 0 016 0v2" />
+const LockIcon = ({ size = 28, color = "#7AECC0" }: { size?: number; color?: string }) => (
+  <SvgIcon size={size}>
+    <rect x="4" y="11" width="16" height="10" rx="2" stroke={color} strokeWidth="2.1" />
+    <path d="M8 11V7a4 4 0 0 1 8 0v4" stroke={color} strokeWidth="2.1" />
   </SvgIcon>
 );
 
 const PhishingSmsScene = ({ frame, fps }: { frame: number; fps: number }) => {
   if (frame >= HOOK_FRAMES) return null;
 
-  const phoneFadeIn = interpolate(frame, [0, 8], [0.35, 1], {
+  const phoneFadeIn = interpolate(frame, [0, 8], [0.4, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-
-  const phoneFadeOut = interpolate(frame, [80, HOOK_FRAMES], [1, 0], {
+  const phoneFadeOut = interpolate(frame, [78, HOOK_FRAMES], [1, 0], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-
   const phoneOpacity = Math.min(phoneFadeIn, phoneFadeOut);
 
   const smsSpring = spring({
-    frame: Math.max(0, frame - 10),
+    frame: Math.max(0, frame - 8),
     fps,
     config: { damping: 16, stiffness: 180, mass: 0.9 },
   });
-
   const smsY = interpolate(smsSpring, [0, 1], [-80, 0]);
-  const smsOpacity = interpolate(smsSpring, [0, 0.5, 1], [0, 0.6, 1], {
+  const smsOpacity = interpolate(smsSpring, [0, 0.5, 1], [0, 0.7, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-
-  const urlPulse = 0.85 + 0.15 * (0.5 + 0.5 * Math.sin((frame * Math.PI) / 30));
+  const urlPulse = 0.8 + 0.2 * (0.5 + 0.5 * Math.sin((frame * Math.PI) / 14));
 
   return (
     <div
       style={{
         position: "absolute",
-        top: "55%",
+        top: "56%",
         left: "50%",
         transform: "translate(-50%, -50%)",
         opacity: phoneOpacity,
@@ -287,12 +316,12 @@ const PhishingSmsScene = ({ frame, fps }: { frame: number; fps: number }) => {
         style={{
           width: PHONE_WIDTH,
           height: 980,
-          borderRadius: 80,
-          background: "linear-gradient(180deg, #0a1530 0%, #04081a 100%)",
-          boxShadow: "0 0 120px rgba(0, 100, 255, 0.22), 0 40px 100px rgba(0, 68, 148, 0.55)",
+          borderRadius: 72,
+          background: "linear-gradient(180deg, #0D2924 0%, #04100E 100%)",
+          boxShadow: "0 0 120px rgba(46,230,160,0.16), 0 40px 100px rgba(0,0,0,0.6)",
           overflow: "hidden",
           position: "relative",
-          border: "8px solid #050a18",
+          border: "10px solid #183C36",
         }}
       >
         <div
@@ -303,78 +332,99 @@ const PhishingSmsScene = ({ frame, fps }: { frame: number; fps: number }) => {
             right: 50,
             display: "flex",
             justifyContent: "space-between",
-            color: "#ffffff",
-            fontFamily: "Inter, system-ui, sans-serif",
+            color: "#EDF3EF",
+            fontFamily: "Inter, sans-serif",
             fontSize: 22,
             fontWeight: 600,
           }}
         >
           <span>9:41</span>
-          <span>5G ●●●</span>
+          <span>5G</span>
         </div>
 
         <div
           style={{
             position: "absolute",
-            top: 110,
+            top: 120,
             left: 30,
             right: 30,
-            background: "rgba(245, 247, 252, 0.96)",
-            backdropFilter: "blur(20px)",
-            borderRadius: 28,
-            padding: "22px 24px",
-            boxShadow: "0 24px 60px rgba(0, 0, 0, 0.45)",
+            background: "rgba(237,243,239,0.97)",
+            borderRadius: 30,
+            padding: "24px 26px",
+            boxShadow: "0 24px 60px rgba(0,0,0,0.45)",
             opacity: smsOpacity,
             transform: `translateY(${smsY}px)`,
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
               <div
                 style={{
-                  width: 30,
-                  height: 30,
-                  borderRadius: 8,
-                  background: "#1a5cbb",
+                  width: 38,
+                  height: 38,
+                  borderRadius: 10,
+                  background: "#0A6B4B",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  color: "#ffffff",
-                  fontFamily: "Inter, system-ui, sans-serif",
-                  fontSize: 14,
+                  color: "#FFFFFF",
+                  fontFamily: "Inter, sans-serif",
+                  fontSize: 13,
                   fontWeight: 700,
                 }}
               >
                 SMS
               </div>
-              <span style={{ fontFamily: "Inter, system-ui, sans-serif", fontSize: 18, fontWeight: 700, color: "#1a1b21" }}>
-                ING
+              <span style={{ fontFamily: "Inter, sans-serif", fontSize: 20, fontWeight: 700, color: "#06231F" }}>
+                bpost-info-alert
               </span>
             </div>
-            <span style={{ fontFamily: "Inter, system-ui, sans-serif", fontSize: 14, fontWeight: 500, color: "#737783" }}>
+            <span style={{ fontFamily: "Inter, sans-serif", fontSize: 15, fontWeight: 500, color: "#526860" }}>
               now
             </span>
           </div>
 
           <p
             style={{
-              margin: "0 0 6px",
-              fontFamily: "Inter, system-ui, sans-serif",
-              fontSize: 22,
+              margin: "0 0 8px",
+              fontFamily: "Inter, sans-serif",
+              fontSize: 24,
               fontWeight: 600,
-              color: "#1a1b21",
-              lineHeight: 1.3,
+              color: "#06231F",
+              lineHeight: 1.32,
             }}
           >
-            Your account has been locked.
+            Parcel held due to €2.40 customs fee. Pay within 12h:
           </p>
-          <p style={{ margin: 0, fontFamily: "Inter, system-ui, sans-serif", fontSize: 20, fontWeight: 500, color: "#1a1b21", lineHeight: 1.3 }}>
-            Verify here:{" "}
-            <span style={{ color: "#0066cc", textDecoration: "underline", fontWeight: 700, opacity: urlPulse }}>
-              ing-secure-login.eu
-            </span>
+          <p style={{ margin: 0, fontFamily: "Inter, sans-serif", fontSize: 22, fontWeight: 700, color: "#A61B1B", textDecoration: "underline", opacity: urlPulse }}>
+            http://bpost-pakket-verificatie.xyz/login
           </p>
+        </div>
 
+        <div
+          style={{
+            position: "absolute",
+            bottom: 120,
+            left: 50,
+            right: 50,
+            display: "flex",
+            justifyContent: "center",
+          }}
+        >
+          <div
+            style={{
+              padding: "14px 26px",
+              borderRadius: 999,
+              background: "rgba(255,138,91,0.18)",
+              border: "1px solid rgba(255,138,91,0.45)",
+              color: "#FFB08E",
+              fontFamily: "Inter, sans-serif",
+              fontSize: 22,
+              fontWeight: 600,
+            }}
+          >
+            Don&apos;t click — scan it first.
+          </div>
         </div>
       </div>
     </div>
@@ -382,9 +432,9 @@ const PhishingSmsScene = ({ frame, fps }: { frame: number; fps: number }) => {
 };
 
 const HOOK_LINES = [
-  { text: "Scammers look real now.", inFrame: 0, outFrame: 32 },
-  { text: "One tap can cost you.", inFrame: 26, outFrame: 58 },
-  { text: "Check before you click.", inFrame: 52, outFrame: 88 },
+  { text: "Scammers look", accent: "real now.", inFrame: 0, outFrame: 32 },
+  { text: "One tap can", accent: "cost you.", inFrame: 26, outFrame: 58 },
+  { text: "Check first,", accent: "then click.", inFrame: 52, outFrame: 89 },
 ];
 
 const HookSequence = ({ frame, fps }: { frame: number; fps: number }) => {
@@ -393,16 +443,15 @@ const HookSequence = ({ frame, fps }: { frame: number; fps: number }) => {
   return (
     <>
       {HOOK_LINES.map((line, i) => {
-        const fadeIn = interpolate(frame, [line.inFrame, line.inFrame + 10], [0, 1], {
+        const fadeIn = interpolate(frame, [line.inFrame, line.inFrame + 8], [0, 1], {
           extrapolateLeft: "clamp",
           extrapolateRight: "clamp",
         });
-        const fadeOut = interpolate(frame, [line.outFrame - 10, line.outFrame], [1, 0], {
+        const fadeOut = interpolate(frame, [line.outFrame - 8, line.outFrame], [1, 0], {
           extrapolateLeft: "clamp",
           extrapolateRight: "clamp",
         });
         const opacity = Math.min(fadeIn, fadeOut);
-
         if (opacity <= 0) return null;
 
         const slideSpring = spring({
@@ -410,14 +459,14 @@ const HookSequence = ({ frame, fps }: { frame: number; fps: number }) => {
           fps,
           config: TEXT_SPRING_CONFIG,
         });
-        const translateY = interpolate(slideSpring, [0, 1], [30, 0]);
+        const translateY = interpolate(slideSpring, [0, 1], [28, 0]);
 
         return (
           <div
             key={i}
             style={{
               position: "absolute",
-              top: 180,
+              top: 168,
               left: 0,
               right: 0,
               display: "flex",
@@ -430,18 +479,21 @@ const HookSequence = ({ frame, fps }: { frame: number; fps: number }) => {
             <p
               style={{
                 margin: 0,
-                fontFamily: "Inter, system-ui, sans-serif",
-                fontSize: 64,
-                fontWeight: 800,
-                color: "#ffffff",
-                letterSpacing: "-0.02em",
+                fontFamily: "PublicSans, sans-serif",
+                fontSize: 70,
+                fontWeight: 700,
+                color: "#FFFFFF",
+                letterSpacing: "-0.03em",
                 textAlign: "center",
-                maxWidth: "80%",
-                lineHeight: 1.1,
-                textShadow: "0 4px 24px rgba(0,0,0,0.6)",
+                maxWidth: "86%",
+                lineHeight: 1.08,
+                textShadow: "0 8px 30px rgba(0,0,0,0.5)",
               }}
             >
-              {line.text}
+              {line.text}{" "}
+              <span style={{ fontFamily: "Newsreader, serif", fontStyle: "italic", fontWeight: 400, color: "#7AECC0" }}>
+                {line.accent}
+              </span>
             </p>
           </div>
         );
@@ -451,12 +503,14 @@ const HookSequence = ({ frame, fps }: { frame: number; fps: number }) => {
 };
 
 const Overlay = ({
+  eyebrow,
   text,
   opacity,
   frame,
   startFrame,
   fps,
 }: {
+  eyebrow?: string;
   text: string;
   opacity: number;
   frame: number;
@@ -464,17 +518,17 @@ const Overlay = ({
   fps: number;
 }) => {
   const textSpring = spring({
-    frame: Math.max(0, frame - (startFrame + 30)),
+    frame: Math.max(0, frame - (startFrame + 8)),
     fps,
     config: TEXT_SPRING_CONFIG,
   });
-  const textY = interpolate(textSpring, [0, 1], [28, 0]);
+  const textY = interpolate(textSpring, [0, 1], [24, 0]);
 
   return (
     <div
       style={{
         position: "absolute",
-        bottom: 52,
+        bottom: 84,
         left: 0,
         right: 0,
         display: "flex",
@@ -486,36 +540,37 @@ const Overlay = ({
     >
       <div
         style={{
-          background: "rgba(5, 20, 50, 0.84)",
-          backdropFilter: "blur(16px)",
-          borderRadius: 24,
-          border: "1px solid rgba(77, 155, 255, 0.30)",
-          padding: "20px 36px",
-          maxWidth: "80%",
+          background: "rgba(6, 26, 23, 0.88)",
+          border: "1px solid rgba(46, 230, 160, 0.30)",
+          borderRadius: 30,
+          padding: "22px 38px",
+          maxWidth: "86%",
           textAlign: "center",
+          boxShadow: "0 24px 60px rgba(0,0,0,0.48)",
         }}
       >
         <p
           style={{
-            margin: "0 0 6px",
-            fontFamily: "Inter, system-ui, sans-serif",
-            fontSize: 26,
+            margin: "0 0 8px",
+            fontFamily: "Inter, sans-serif",
+            fontSize: 20,
             fontWeight: 700,
-            color: "#4d9fff",
-            letterSpacing: "0.04em",
+            color: "#7AECC0",
+            letterSpacing: "0.08em",
             textTransform: "uppercase",
           }}
         >
-          KlikNiet
+          {eyebrow ?? "KlikNiet"}
         </p>
         <p
           style={{
             margin: 0,
-            fontFamily: "Inter, system-ui, sans-serif",
-            fontSize: 44,
-            fontWeight: 650,
-            color: "#ffffff",
-            letterSpacing: "-0.01em",
+            fontFamily: "PublicSans, sans-serif",
+            fontSize: 38,
+            fontWeight: 600,
+            color: "#EDF3EF",
+            letterSpacing: "-0.02em",
+            lineHeight: 1.15,
           }}
         >
           {text}
@@ -540,20 +595,13 @@ const BenefitLine = ({
   text: string;
   icon: ReactNode;
 }) => {
-  if (frame < start || frame > end) return null;
-
   const opacity = Math.min(
-    interpolate(frame, [start, start + 10], [0, 1], {
-      extrapolateLeft: "clamp",
-      extrapolateRight: "clamp",
-    }),
-    interpolate(frame, [end - 10, end], [1, 0], {
-      extrapolateLeft: "clamp",
-      extrapolateRight: "clamp",
-    }),
+    interpolate(frame, [start, start + 12], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }),
+    interpolate(frame, [end - 12, end], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }),
   );
+  if (opacity <= 0) return null;
 
-  const x = interpolate(frame, [start, start + 14], [20, 0], {
+  const x = interpolate(frame, [start, start + 14], [24, 0], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
@@ -562,30 +610,38 @@ const BenefitLine = ({
     <div
       style={{
         position: "absolute",
-        left: "50%",
         top: y,
-        transform: `translateX(calc(-50% + ${x}px))`,
-        opacity,
-        zIndex: 90,
+        left: 96,
+        right: 96,
         display: "flex",
         alignItems: "center",
-        gap: 16,
-        padding: "18px 26px",
-        borderRadius: 999,
-        background: "rgba(5,20,50,0.78)",
-        border: "1px solid rgba(122,184,255,0.26)",
-        backdropFilter: "blur(14px)",
+        gap: 20,
+        opacity,
+        transform: `translateX(${x}px)`,
       }}
     >
-      {icon}
+      <div
+        style={{
+          width: 58,
+          height: 58,
+          borderRadius: 18,
+          background: "rgba(46,230,160,0.14)",
+          border: "1px solid rgba(46,230,160,0.34)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          flexShrink: 0,
+        }}
+      >
+        {icon}
+      </div>
       <span
         style={{
-          fontFamily: "Inter, system-ui, sans-serif",
-          fontSize: 34,
-          fontWeight: 700,
-          color: "#eef6ff",
-          letterSpacing: "-0.015em",
-          whiteSpace: "nowrap",
+          fontFamily: "PublicSans, sans-serif",
+          fontSize: 38,
+          fontWeight: 600,
+          color: "#EDF3EF",
+          letterSpacing: "-0.02em",
         }}
       >
         {text}
@@ -606,45 +662,29 @@ const CtaOverlay = ({
   fps: number;
 }) => {
   const ctaSpring = spring({
-    frame: Math.max(0, frame - (startFrame + 30)),
+    frame: Math.max(0, frame - startFrame),
     fps,
     config: TEXT_SPRING_CONFIG,
   });
+  const ctaY = interpolate(ctaSpring, [0, 1], [40, 0]);
+  const rel = frame - startFrame;
 
-  const ctaY = interpolate(ctaSpring, [0, 1], [60, 0]);
-  const relativeFrame = frame - startFrame;
-
-  const block1Start = 10;
-  const block2Start = 75;
-  const block3Start = 145;
+  const block1Start = 6;
+  const block2Start = 72;
+  const block3Start = 136;
 
   const title1Opacity = Math.min(
-    interpolate(relativeFrame, [block1Start, block1Start + 18], [0, 1], {
-      extrapolateLeft: "clamp",
-      extrapolateRight: "clamp",
-    }),
-    interpolate(relativeFrame, [block2Start - 10, block2Start + 6], [1, 0], {
-      extrapolateLeft: "clamp",
-      extrapolateRight: "clamp",
-    }),
+    interpolate(rel, [block1Start, block1Start + 14], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }),
+    interpolate(rel, [block2Start - 10, block2Start + 4], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }),
   );
-
   const title2Opacity = Math.min(
-    interpolate(relativeFrame, [block2Start, block2Start + 18], [0, 1], {
-      extrapolateLeft: "clamp",
-      extrapolateRight: "clamp",
-    }),
-    interpolate(relativeFrame, [block3Start - 10, block3Start + 6], [1, 0], {
-      extrapolateLeft: "clamp",
-      extrapolateRight: "clamp",
-    }),
+    interpolate(rel, [block2Start, block2Start + 14], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }),
+    interpolate(rel, [block3Start - 10, block3Start + 4], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }),
   );
-
-  const finalOpacity = interpolate(relativeFrame, [block3Start, block3Start + 24], [0, 1], {
+  const finalOpacity = interpolate(rel, [block3Start, block3Start + 20], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-
   const buttonPulse = 0.5 + 0.5 * Math.sin(frame / 8);
 
   return (
@@ -661,45 +701,25 @@ const CtaOverlay = ({
       }}
     >
       <div style={{ position: "absolute", inset: 0 }}>
-        <div style={{ position: "absolute", top: 280, left: 0, right: 0, textAlign: "center", opacity: title1Opacity }}>
-          <p
-            style={{
-              margin: 0,
-              fontFamily: "Inter, system-ui, sans-serif",
-              fontSize: 60,
-              fontWeight: 800,
-              color: "#ffffff",
-              letterSpacing: "-0.03em",
-              textShadow: "0 8px 40px rgba(0,0,0,0.42)",
-            }}
-          >
-            Built for real-world scams.
+        <div style={{ position: "absolute", top: 440, left: 60, right: 60, textAlign: "center", opacity: title1Opacity }}>
+          <p style={{ margin: 0, fontFamily: "PublicSans, sans-serif", fontSize: 64, fontWeight: 700, color: "#FFFFFF", letterSpacing: "-0.03em" }}>
+            Built for <span style={{ fontFamily: "Newsreader, serif", fontStyle: "italic", fontWeight: 400, color: "#7AECC0" }}>real-world</span> scams.
           </p>
         </div>
 
-        <div style={{ position: "absolute", top: 280, left: 0, right: 0, textAlign: "center", opacity: title2Opacity }}>
-          <p
-            style={{
-              margin: 0,
-              fontFamily: "Inter, system-ui, sans-serif",
-              fontSize: 58,
-              fontWeight: 800,
-              color: "#ffffff",
-              letterSpacing: "-0.03em",
-              textShadow: "0 8px 40px rgba(0,0,0,0.42)",
-            }}
-          >
-            Private. Local-first. Fast.
+        <div style={{ position: "absolute", top: 440, left: 60, right: 60, textAlign: "center", opacity: title2Opacity }}>
+          <p style={{ margin: 0, fontFamily: "PublicSans, sans-serif", fontSize: 64, fontWeight: 700, color: "#FFFFFF", letterSpacing: "-0.03em" }}>
+            Private. <span style={{ fontFamily: "Newsreader, serif", fontStyle: "italic", fontWeight: 400, color: "#7AECC0" }}>On-device first.</span>
           </p>
         </div>
 
-        <BenefitLine frame={relativeFrame} start={block1Start + 18} end={block2Start + 2} y={420} text="Detect fake links" icon={<LinkIcon size={24} />} />
-        <BenefitLine frame={relativeFrame} start={block1Start + 28} end={block2Start + 2} y={515} text="Review risky messages" icon={<MessageIcon size={24} />} />
-        <BenefitLine frame={relativeFrame} start={block1Start + 38} end={block2Start + 2} y={610} text="Get emergency guidance" icon={<ShieldIcon size={24} />} />
+        <BenefitLine frame={rel} start={block1Start + 12} end={block2Start + 2} y={590} text="Check links, messages & QR codes" icon={<LinkIcon />} />
+        <BenefitLine frame={rel} start={block1Start + 22} end={block2Start + 2} y={688} text="On-device OCR & Forward-to-Scan" icon={<MessageIcon />} />
+        <BenefitLine frame={rel} start={block1Start + 32} end={block2Start + 2} y={786} text="Live Benelux alerts & emergency help" icon={<BellIcon />} />
 
-        <BenefitLine frame={relativeFrame} start={block2Start + 18} end={block3Start + 2} y={420} text="No account required for beta" icon={<ShieldIcon size={24} />} />
-        <BenefitLine frame={relativeFrame} start={block2Start + 28} end={block3Start + 2} y={515} text="Your scan history stays local" icon={<LockIcon size={24} />} />
-        <BenefitLine frame={relativeFrame} start={block2Start + 38} end={block3Start + 2} y={610} text="Designed for Benelux users" icon={<BellIcon size={24} />} />
+        <BenefitLine frame={rel} start={block2Start + 12} end={block3Start + 2} y={590} text="No account required" icon={<ShieldIcon />} />
+        <BenefitLine frame={rel} start={block2Start + 22} end={block3Start + 2} y={688} text="History stays on your device" icon={<LockIcon />} />
+        <BenefitLine frame={rel} start={block2Start + 32} end={block3Start + 2} y={786} text="Built for BE · NL · LU" icon={<BellIcon />} />
       </div>
 
       <div
@@ -707,7 +727,7 @@ const CtaOverlay = ({
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
-          gap: 24,
+          gap: 30,
           textAlign: "center",
           opacity: finalOpacity,
         }}
@@ -715,113 +735,57 @@ const CtaOverlay = ({
         <Img
           src={staticFile("icon-dark.png")}
           style={{
-            width: 180,
-            borderRadius: 40,
-            boxShadow: "0 30px 90px rgba(0, 0, 0, 0.45)",
+            width: 196,
+            height: 196,
+            borderRadius: 46,
+            boxShadow: "0 30px 90px rgba(0,0,0,0.5)",
           }}
         />
-
-        <p
-          style={{
-            margin: 0,
-            fontFamily: "Inter, system-ui, sans-serif",
-            fontSize: 96,
-            fontWeight: 800,
-            color: "#ffffff",
-            letterSpacing: "-0.03em",
-            lineHeight: 1,
-          }}
-        >
-          Join the beta
-        </p>
-
-        <div
-          style={{
-            padding: "22px 34px",
-            borderRadius: 999,
-            background: "linear-gradient(90deg, #0756b8, #4d9fff)",
-            boxShadow: `0 0 ${22 + buttonPulse * 20}px rgba(77,159,255,0.56)`,
-            border: "1px solid rgba(255,255,255,0.28)",
-          }}
-        >
-          <p
-            style={{
-              margin: 0,
-              fontFamily: "Inter, system-ui, sans-serif",
-              fontSize: 52,
-              fontWeight: 800,
-              color: "#ffffff",
-              letterSpacing: "-0.02em",
-            }}
-          >
-            Comment “BETA” →
+        <div>
+          <p style={{ margin: 0, fontFamily: "PublicSans, sans-serif", fontSize: 108, fontWeight: 700, color: "#FFFFFF", letterSpacing: "-0.04em", lineHeight: 1 }}>
+            KlikNiet
+          </p>
+          <p style={{ margin: "18px 0 0", fontFamily: "PublicSans, sans-serif", fontSize: 44, fontWeight: 500, color: "#CFEFE5", letterSpacing: "-0.02em" }}>
+            Check first, <span style={{ fontFamily: "Newsreader, serif", fontStyle: "italic", fontWeight: 400, color: "#7AECC0" }}>then click.</span>
           </p>
         </div>
 
         <div
           style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 16,
-            padding: "16px 24px",
+            padding: "24px 44px",
             borderRadius: 999,
-            background: "rgba(5,20,50,0.78)",
-            border: "1px solid rgba(122,184,255,0.26)",
-            backdropFilter: "blur(14px)",
+            background: "linear-gradient(90deg, #2EE6A0, #7AECC0)",
+            boxShadow: `0 0 ${24 + buttonPulse * 24}px rgba(46,230,160,0.48)`,
           }}
         >
-          <ShieldIcon size={24} />
-          <span
-            style={{
-              fontFamily: "Inter, system-ui, sans-serif",
-              fontSize: 26,
-              fontWeight: 700,
-              color: "#dcebff",
-              letterSpacing: "0.02em",
-              textTransform: "uppercase",
-            }}
-          >
-            Privacy-first mobile protection
-          </span>
+          <p style={{ margin: 0, fontFamily: "Inter, sans-serif", fontSize: 40, fontWeight: 700, color: "#06231F", letterSpacing: "-0.02em" }}>
+            Try KlikNiet · iOS · Android · Web
+          </p>
         </div>
 
-        <p
-          style={{
-            margin: 0,
-            fontFamily: "Inter, system-ui, sans-serif",
-            fontSize: 36,
-            fontWeight: 600,
-            color: "rgba(255,255,255,0.52)",
-            letterSpacing: "0.06em",
-            textTransform: "uppercase",
-          }}
-        >
-          KlikNiet
+        <p style={{ margin: 0, fontFamily: "Inter, sans-serif", fontSize: 28, fontWeight: 500, color: "rgba(207,239,229,0.72)", letterSpacing: "0.02em" }}>
+          github.com/Stijnus/KlikNiet
         </p>
       </div>
     </div>
   );
 };
 
-function getEntryTransform(entry: EntryType, springVal: number): string {
+function phoneTransform(entry: EntryType, springVal: number): string {
   const base = "translate(-50%, -50%)";
-
   if (entry === "scale") {
-    const s = interpolate(springVal, [0, 1], [0.82, 1]);
+    const s = interpolate(springVal, [0, 1], [0.88, 1]);
     return `${base} scale(${s})`;
   }
-
   if (entry === "bottom") {
-    const y = interpolate(springVal, [0, 1], [300, 0]);
+    const y = interpolate(springVal, [0, 1], [220, 0]);
     return `${base} translateY(${y}px)`;
   }
-
   if (entry === "left") {
-    const x = interpolate(springVal, [0, 1], [-500, 0]);
+    const x = interpolate(springVal, [0, 1], [-420, 0]);
     return `${base} translateX(${x}px)`;
   }
-
-  const x = interpolate(springVal, [0, 1], [500, 0]);
+  const x = interpolate(springVal, [0, 1], [420, 0]);
   return `${base} translateX(${x}px)`;
 }
 
@@ -830,108 +794,90 @@ export const Main60s = () => {
   const { fps, durationInFrames } = useVideoConfig();
 
   const logoSpring = spring({ frame, fps, config: SPRING_CONFIG });
-  const logoY = interpolate(logoSpring, [0, 1], [-40, 0]);
-  const logoOpacity = interpolate(logoSpring, [0, 1], [0, 0.9]);
+  const logoY = interpolate(logoSpring, [0, 1], [-30, 0]);
+  const logoOpacity = interpolate(logoSpring, [0, 1], [0, 0.94]);
 
   return (
     <AbsoluteFill>
+      <style>{FONT_FACE_CSS}</style>
       <Background frame={frame} durationInFrames={durationInFrames} />
+
       <PhishingSmsScene frame={frame} fps={fps} />
       <HookSequence frame={frame} fps={fps} />
 
       {SCENES.map((scene, i) => {
         const { startFrame, endFrame } = SCENE_FRAMES[i];
-        const isClosing = i === SCENES.length - 1;
+        const isClosing = Boolean(scene.isClosing);
 
         if (frame < startFrame - TRANSITION_FRAMES) return null;
         if (!isClosing && frame > endFrame + TRANSITION_FRAMES) return null;
 
-        const fadeIn =
-          i > 0
-            ? interpolate(frame, [startFrame - TRANSITION_FRAMES, startFrame], [0, 1], {
-                extrapolateLeft: "clamp",
-                extrapolateRight: "clamp",
-              })
-            : interpolate(frame, [HOOK_FRAMES - TRANSITION_FRAMES, HOOK_FRAMES], [0, 1], {
-                extrapolateLeft: "clamp",
-                extrapolateRight: "clamp",
-              });
-
-        const fadeOut =
-          i < SCENES.length - 1
-            ? interpolate(frame, [endFrame - TRANSITION_FRAMES, endFrame], [1, 0], {
-                extrapolateLeft: "clamp",
-                extrapolateRight: "clamp",
-              })
-            : 1;
-
+        const fadeIn = interpolate(
+          frame,
+          [startFrame - TRANSITION_FRAMES, startFrame + TRANSITION_FRAMES],
+          [0, 1],
+          { extrapolateLeft: "clamp", extrapolateRight: "clamp" },
+        );
+        const fadeOut = !isClosing
+          ? interpolate(frame, [endFrame - TRANSITION_FRAMES, endFrame], [1, 0], {
+              extrapolateLeft: "clamp",
+              extrapolateRight: "clamp",
+            })
+          : 1;
         const opacity = Math.min(fadeIn, fadeOut);
-        const springStartFrame = Math.max(0, startFrame - TRANSITION_FRAMES);
 
-        const entranceSpring = spring({
-          frame: Math.max(0, frame - springStartFrame),
+        const entrySpring = spring({
+          frame: Math.max(0, frame - startFrame + 6),
           fps,
           config: SPRING_CONFIG,
         });
 
-        const entryTransform = getEntryTransform(scene.entry, entranceSpring);
-
-        const scrollY = scene.scrollPx
-          ? interpolate(frame, [startFrame, endFrame], [0, -scene.scrollPx], {
-              extrapolateLeft: "clamp",
-              extrapolateRight: "clamp",
-            })
-          : 0;
-
-        const textFadeStart = startFrame + Math.min(30, Math.round(scene.holdFrames * 0.2));
-        const textFadeEnd = startFrame + Math.min(60, Math.round(scene.holdFrames * 0.45));
-        const textOpacity = scene.text
-          ? Math.min(
-              opacity,
-              interpolate(frame, [textFadeStart, textFadeEnd], [0, 1], {
+        const holdDuration = endFrame - startFrame;
+        const scrollStart = startFrame + Math.round(holdDuration * 0.24);
+        const scrollEnd = endFrame - Math.round(holdDuration * 0.16);
+        const scrollY =
+          scene.scrollPx && scene.fullScreenshot
+            ? interpolate(frame, [scrollStart, scrollEnd], [0, -scene.scrollPx], {
                 extrapolateLeft: "clamp",
                 extrapolateRight: "clamp",
-              }),
-            )
-          : 0;
+              })
+            : 0;
 
-        const ctaOpacity = isClosing
-          ? Math.min(
-              opacity,
-              interpolate(frame, [startFrame + 30, startFrame + 60], [0, 1], {
-                extrapolateLeft: "clamp",
-                extrapolateRight: "clamp",
-              }),
+        const textFadeIn = interpolate(frame, [startFrame + 4, startFrame + 16], [0, 1], {
+          extrapolateLeft: "clamp",
+          extrapolateRight: "clamp",
+        });
+        const textFadeOut = !isClosing
+          ? interpolate(
+              frame,
+              [endFrame - TRANSITION_FRAMES - 8, endFrame - TRANSITION_FRAMES],
+              [1, 0],
+              { extrapolateLeft: "clamp", extrapolateRight: "clamp" },
             )
-          : 0;
+          : 1;
+        const textOpacity = scene.text ? Math.min(opacity, textFadeIn, textFadeOut) : 0;
 
         return (
-          <div
-            key={i}
-            style={{
-              position: "absolute",
-              inset: 0,
-              opacity,
-            }}
-          >
-            {!isClosing && (
+          <div key={i} style={{ position: "absolute", inset: 0, opacity }}>
+            {!isClosing ? (
               <div
                 style={{
                   position: "absolute",
-                  top: "50%",
+                  top: "48%",
                   left: "50%",
-                  transform: entryTransform,
-                  zIndex: 50,
+                  transform: phoneTransform(scene.entry, entrySpring),
                 }}
               >
                 <div
                   style={{
                     width: PHONE_WIDTH,
                     height: PHONE_VIEWPORT_HEIGHT,
-                    borderRadius: 80,
+                    borderRadius: 68,
                     overflow: "hidden",
                     position: "relative",
-                    boxShadow: "0 0 120px rgba(0,100,255,0.22), 0 40px 100px rgba(0,68,148,0.55)",
+                    border: "12px solid #0E2622",
+                    background: "#0E2622",
+                    boxShadow: "0 0 110px rgba(46,230,160,0.18), 0 40px 100px rgba(0,0,0,0.58)",
                   }}
                 >
                   <Img
@@ -944,21 +890,15 @@ export const Main60s = () => {
                   />
                 </div>
               </div>
+            ) : (
+              <CtaOverlay opacity={opacity} frame={frame} startFrame={startFrame} fps={fps} />
             )}
 
-            {scene.text && (
+            {scene.text && !isClosing && (
               <Overlay
+                eyebrow={scene.eyebrow}
                 text={scene.text}
                 opacity={textOpacity}
-                frame={frame}
-                startFrame={startFrame}
-                fps={fps}
-              />
-            )}
-
-            {isClosing && (
-              <CtaOverlay
-                opacity={ctaOpacity}
                 frame={frame}
                 startFrame={startFrame}
                 fps={fps}
@@ -973,24 +913,25 @@ export const Main60s = () => {
       <div
         style={{
           position: "absolute",
-          top: 60,
-          left: 60,
+          top: 66,
+          left: 56,
           display: "flex",
           alignItems: "center",
-          gap: 12,
+          gap: 14,
           opacity: logoOpacity,
           transform: `translateY(${logoY}px)`,
           zIndex: 110,
         }}
       >
-        <Img src={staticFile("icon-transparent.png")} style={{ width: 56, height: 56, borderRadius: 12 }} />
+        <Img src={staticFile("icon-dark.png")} style={{ width: 52, height: 52, borderRadius: 13 }} />
         <p
           style={{
             margin: 0,
-            fontFamily: "Public Sans, system-ui, sans-serif",
-            fontSize: 28,
+            fontFamily: "PublicSans, sans-serif",
+            fontSize: 30,
             fontWeight: 700,
-            color: "#7ab8ff",
+            color: "#EDF3EF",
+            letterSpacing: "-0.02em",
           }}
         >
           KlikNiet
