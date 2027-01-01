@@ -47,7 +47,7 @@ create policy "Only service role can manage threat_indicators"
   using (true)
   with check (true);
 
-create extension if not exists pg_cron with schema extensions;
+create extension if not exists pg_cron;
 
 do $$
 begin

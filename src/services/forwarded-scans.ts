@@ -9,15 +9,53 @@ export interface StorageLike {
   setItem: (key: string, value: string) => Promise<void>;
 }
 
-export function generateInboxToken(length = 24): string {
+export type RandomBytesProvider = (size: number) => Uint8Array | null;
+
+function getSecureRandomBytes(size: number): Uint8Array | null {
   const webCrypto = (globalThis as { crypto?: { getRandomValues?: (arr: Uint8Array) => Uint8Array } }).crypto;
   if (webCrypto && typeof webCrypto.getRandomValues === "function") {
-    const bytes = new Uint8Array(length);
+    const bytes = new Uint8Array(size);
     webCrypto.getRandomValues(bytes);
-    return [...bytes].map((b) => TOKEN_CHARS[b % TOKEN_CHARS.length]).join("");
+    return bytes;
   }
+  try {
+    // Lazy require avoids importing native modules in pure Node unit-test environments
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const expoCrypto = require("expo-crypto") as { getRandomBytes?: (byteCount: number) => Uint8Array };
+    if (expoCrypto && typeof expoCrypto.getRandomBytes === "function") {
+      return expoCrypto.getRandomBytes(size);
+    }
+  } catch {
+    // expo-crypto unavailable in this runtime
+  }
+  return null;
+}
+
+export function generateInboxToken(
+  length = 24,
+  randomBytesProvider: RandomBytesProvider = getSecureRandomBytes,
+): string {
+  if (length <= 0) return "";
+  const maxValid = Math.floor(256 / TOKEN_CHARS.length) * TOKEN_CHARS.length;
   let token = "";
-  for (let i = 0; i < length; i++) {
+  let attempts = 0;
+  const maxAttempts = 16;
+
+  while (token.length < length && attempts < maxAttempts) {
+    attempts++;
+    const remaining = length - token.length;
+    const chunkSize = Math.max(remaining * 2, 16);
+    const bytes = randomBytesProvider(chunkSize);
+    if (!bytes || bytes.length === 0) break;
+    for (let i = 0; i < bytes.length && token.length < length; i++) {
+      const b = bytes[i];
+      if (b < maxValid) {
+        token += TOKEN_CHARS[b % TOKEN_CHARS.length];
+      }
+    }
+  }
+
+  while (token.length < length) {
     token += TOKEN_CHARS[Math.floor(Math.random() * TOKEN_CHARS.length)];
   }
   return token;

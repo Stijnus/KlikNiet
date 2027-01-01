@@ -21,6 +21,19 @@ test("getOrCreateInboxToken generates, persists, and reuses an anonymous token",
   assert.equal(generateInboxToken(20).length, 20);
 });
 
+test("generateInboxToken uses rejection sampling for unbiased alphanumeric output", () => {
+  const samples = [
+    new Uint8Array([248, 249, 250, 255, 0, 25, 26, 51, 52, 61, 62, 247]),
+  ];
+  let idx = 0;
+  const provider = () => samples[idx++] ?? null;
+  const token = generateInboxToken(7, provider);
+  // Valid bytes: 0 -> 'a', 25 -> 'z', 26 -> 'A', 51 -> 'Z', 52 -> '0', 61 -> '9', 62 -> 'a'
+  assert.equal(token, "azAZ09a");
+  assert.equal(generateInboxToken(0, provider), "");
+  assert.match(generateInboxToken(24, () => null), /^[a-zA-Z0-9]{24}$/);
+});
+
 test("forwarding address builders format personal and general addresses cleanly", () => {
   assert.equal(buildPersonalForwardAddress("abc123token456789", "klikniet.be"), "scan+abc123token456789@klikniet.be");
   assert.equal(buildGeneralForwardAddress("klikniet.be"), "check@klikniet.be");
