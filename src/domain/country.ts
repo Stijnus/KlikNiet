@@ -39,12 +39,98 @@ export function detectDeviceCountry(): CountryCode {
   }
 }
 
+const COMMON_BENELUX_TRUSTED_DOMAINS = [
+  // Banks, payments & digital identity
+  "kbc.be",
+  "kbc.com",
+  "belfius.be",
+  "belfius.com",
+  "ing.be",
+  "ing.nl",
+  "ing.com",
+  "bnpparibasfortis.be",
+  "bnpparibas.com",
+  "argenta.be",
+  "beobank.be",
+  "keytradebank.be",
+  "itsme.be",
+  "itsme-id.com",
+  "bancontact.com",
+  "payconiq.be",
+  "payconiq.com",
+  "rabobank.nl",
+  "abnamro.nl",
+  "snsbank.nl",
+  "bunq.com",
+  "knab.nl",
+  "triodos.nl",
+  "asnbank.nl",
+  "regiobank.nl",
+  "tikkie.me",
+  "ideal.nl",
+  "digid.nl",
+  "luxtrust.com",
+  "spuerkeess.lu",
+  "bgl.lu",
+  "bil.com",
+  "raiffeisen.lu",
+  "paypal.com",
+  "visa.com",
+  "mastercard.com",
+  // Couriers, marketplaces & official government portals
+  "bpost.be",
+  "bpost.cloud",
+  "postnl.nl",
+  "postnl.be",
+  "post.lu",
+  "dhl.com",
+  "dhl.be",
+  "dhl.nl",
+  "dhl.lu",
+  "dpd.be",
+  "dpd.nl",
+  "dpd.lu",
+  "dpd.com",
+  "mondialrelay.be",
+  "bol.com",
+  "bol.be",
+  "vinted.be",
+  "vinted.nl",
+  "vinted.com",
+  "vinted.fr",
+  "2dehands.be",
+  "marktplaats.nl",
+  "amazon.com.be",
+  "amazon.nl",
+  "amazon.com",
+  "amazon.de",
+  "amazon.fr",
+  "safeonweb.be",
+  "myminfin.be",
+  "doccle.be",
+  "csam.be",
+  "myebox.be",
+  "ebox.be",
+  "cardstop.be",
+  "belastingdienst.nl",
+  "cjib.nl",
+  "fraudehelpdesk.nl",
+  "guichet.public.lu",
+  "myguichet.lu",
+  "govcert.lu",
+  "bee-secure.lu",
+];
+
+function mergeTrustedDomains(specific: string[]): string[] {
+  return [...new Set([...specific, ...COMMON_BENELUX_TRUSTED_DOMAINS])];
+}
+
 const countryProfiles: Record<CountryCode, CountryProfile> = {
   BE: {
     code: "BE",
     labelKey: "country.BE",
-    alertSourceLabel: "FSMA / FOD Economie / GBA",
-    trustedDomains: [
+    alertSourceLabel: "Safeonweb / CCB / FSMA / BIPT / GBA",
+    trustedDomains: mergeTrustedDomains([
       "safeonweb.be",
       "belgium.be",
       "myminfin.be",
@@ -88,7 +174,7 @@ const countryProfiles: Record<CountryCode, CountryProfile> = {
       "paypal.com",
       "visa.com",
       "mastercard.com",
-    ],
+    ]),
     brandKeywords: [
       "safeonweb",
       "belfius",
@@ -212,7 +298,7 @@ const countryProfiles: Record<CountryCode, CountryProfile> = {
     code: "NL",
     labelKey: "country.NL",
     alertSourceLabel: "AFM / Politie",
-    trustedDomains: [
+    trustedDomains: mergeTrustedDomains([
       "fraudehelpdesk.nl",
       "veiliginternetten.nl",
       "politie.nl",
@@ -246,7 +332,7 @@ const countryProfiles: Record<CountryCode, CountryProfile> = {
       "paypal.com",
       "visa.com",
       "mastercard.com",
-    ],
+    ]),
     brandKeywords: [
       "fraudehelpdesk",
       "digid",
@@ -313,7 +399,7 @@ const countryProfiles: Record<CountryCode, CountryProfile> = {
     code: "LU",
     labelKey: "country.LU",
     alertSourceLabel: "GOVCERT.LU / BEE SECURE",
-    trustedDomains: [
+    trustedDomains: mergeTrustedDomains([
       "bee-secure.lu",
       "circl.lu",
       "govcert.lu",
@@ -340,7 +426,7 @@ const countryProfiles: Record<CountryCode, CountryProfile> = {
       "paypal.com",
       "visa.com",
       "mastercard.com",
-    ],
+    ]),
     brandKeywords: [
       "bee secure",
       "circl",

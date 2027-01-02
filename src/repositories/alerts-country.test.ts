@@ -337,6 +337,46 @@ test("database articles never prevent live feed refresh", async () => {
   assert.ok(result.some((alert) => alert.id === "old-editorial"));
 });
 
+test("remote alert repository hides off-topic database notices and duplicate stories", async () => {
+  const storage = new MemoryStorage();
+  const rows = [
+    {
+      id: "event", title: "Hack the Government 2026: recorddeelname voor de derde editie", summary: "CCB News",
+      tag: "CCB", risk: "caution", source: "CCB", created_at: "2026-12-20T00:00:00Z",
+      source_url: "https://ccb.example/event", locale: "nl",
+    },
+    {
+      id: "safeonweb-story", title: "Black Friday luidt drukke periode voor online oplichters in.", summary: "Stop en controleer.",
+      tag: "Safeonweb", risk: "high_risk", source: "Safeonweb", created_at: "2026-11-26T00:00:00Z",
+      source_url: "https://safeonweb.example/story", locale: "nl",
+    },
+    {
+      id: "ccb-story", title: "Black Friday luidt drukke periode voor online oplichters in!", summary: "Stop en controleer.",
+      tag: "CCB", risk: "high_risk", source: "CCB", created_at: "2026-11-27T00:00:00Z",
+      source_url: "https://ccb.example/story", locale: "nl",
+    },
+    {
+      id: "procedure", title: "De GBA past haar klachtenprocedure aan naar aanleiding van de nieuwe organieke wet", summary: "Herzien.",
+      tag: "GBA", risk: "caution", source: "GBA", created_at: "2026-12-23T00:00:00Z",
+      source_url: "https://gba.example/procedure", locale: "nl",
+    },
+  ];
+  const client = {
+    from: () => ({
+      select() { return this; },
+      eq() { return this; },
+      order() { return this; },
+      async limit() { return { data: rows, error: null }; },
+    }),
+  };
+  const repo = new RemoteAlertRepository(client as any, new EmptyRepository(), storage);
+
+  const alerts = await repo.getAlerts("BE", "nl");
+
+  assert.deepEqual(alerts.map((alert) => alert.id), ["ccb-story"]);
+  assert.equal(alerts[0].country, "BE");
+});
+
 test("offline examples do not pretend to be freshly published news", async () => {
   const result = await new LocalAlertRepository().getAlerts("BE");
   assert.ok(result.every((alert) => alert.evergreen && alert.createdAt === ""));

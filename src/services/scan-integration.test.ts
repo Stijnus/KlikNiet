@@ -39,21 +39,39 @@ test("message results retain provider-unavailable warnings", () => {
   assert.ok(result.reasons.some((reason) => reason.id === "safe-browsing-unavailable"));
 });
 
-test("reports only confirm successful server responses", async (context) => {
+test("reports submit through submit-report edge function and only confirm accepted responses", async (context) => {
   let status = 201;
+  let body: unknown = { ok: true };
   let calls = 0;
-  context.mock.method(globalThis, "fetch", async () => {
+  let lastUrl = "";
+  context.mock.method(globalThis, "fetch", async (input: RequestInfo | URL) => {
     calls++;
-    return new Response(status === 201 ? null : JSON.stringify({ message: "Rejected" }), { status });
+    lastUrl = String(input);
+    return new Response(JSON.stringify(body), {
+      status,
+      headers: { "Content-Type": "application/json" },
+    });
   });
   const result = analyzeQr(prepareQrInput("https://example.com"));
   assert.equal(await submitReport(result, "https://example.com"), true);
-  status = 403;
+  assert.match(lastUrl, /\/functions\/v1\/submit-report$/);
+
+  status = 201;
+  body = { ok: false };
   assert.equal(await submitReport(result, "https://example.com"), false);
+
+  status = 429;
+  body = { error: "rate_limited" };
+  assert.equal(await submitReport(result, "https://example.com"), false);
+
+  status = 403;
+  body = { message: "Rejected" };
+  assert.equal(await submitReport(result, "https://example.com"), false);
+
   process.env.EXPO_PUBLIC_USE_REMOTE = "false";
   try {
     assert.equal(await submitReport(result, "https://example.com"), false);
-    assert.equal(calls, 2);
+    assert.equal(calls, 4);
   } finally {
     process.env.EXPO_PUBLIC_USE_REMOTE = "true";
   }

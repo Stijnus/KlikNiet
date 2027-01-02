@@ -52,11 +52,70 @@ const URGENCY_KEYWORDS = [
 ];
 
 const CREDENTIAL_KEYWORDS = [
-  "paswoord", "wachtwoord", "pincode", "pin code", "rekeningnummer", "kaartgegevens", "itsme",
+  "paswoord", "wachtwoord", "pincode", "pin code", "rekeningnummer", "kaartgegevens", "itsme-code", "itsme code",
   "beveiligingscode", "verificatiecode", "sms-code", "toegangscode",
   "password", "verification code", "card details",
   "mot de passe", "code de vérification", "code pin", "coordonnées bancaires",
   "passwort", "bestätigungscode", "kartendaten",
+];
+
+const ACTIVE_URGENCY_KEYWORDS = [
+  "handel dringend", "direct actie", "nu meteen", "onmiddellijk", "laatste kans", "onverwijld",
+  "immediately", "last chance", "act now", "immédiatement", "dernière chance", "sofort", "letzte chance",
+];
+
+const REQUEST_KEYWORDS = [
+  "geef", "stuur", "deel", "voer", "vul", "koop", "maak over",
+  "send", "share", "enter", "provide", "buy", "pay now",
+  "envoyez", "partagez", "saisissez", "communiquez", "achetez", "payez",
+  "senden", "teilen", "eingeben", "kaufen", "zahlen sie",
+];
+
+const NO_ACTION_PHRASES = [
+  "geen actie nodig", "u hoeft niets te doen", "je hoeft niets te doen", "geen verdere actie",
+  "no action needed", "no action required", "nothing to do",
+  "aucune action requise", "vous n'avez rien à faire",
+  "keine aktion erforderlich", "sie müssen nichts tun",
+];
+
+const OFFICIAL_CHANNEL_PHRASES = [
+  "officiële nummer", "officiele nummer", "officiële app", "officiele app",
+  "officiële website", "officiele website",
+  "official number", "official app", "official website",
+  "numéro officiel", "application officielle", "site officiel",
+  "offizielle nummer", "offizielle app", "offizielle website",
+];
+
+const SAFETY_WARNING_CLAUSE_REGEXES = [
+  /\b(?:deel|geef|stuur)\b.*\b(?:nooit|niet)\b|\b(?:nooit|niet)\b.*\b(?:delen|doorgeven|doorsturen|geven)\b/i,
+  /\b(?:never|do\s+not|don't)\b.*\b(?:share|give|send|tell)\b|\b(?:share|give|send)\b.*\b(?:never|nobody|no\s+one)\b/i,
+  /\bne\b.*\b(?:partagez|communiquez|donnez|envoyez)\b.*\b(?:jamais|pas)\b|\bjamais\b.*\b(?:partager|communiquer|donner)\b/i,
+  /\b(?:teilen|geben|senden)\b.*\b(?:niemals|nie|nicht)\b|\b(?:niemals|nie|nicht)\b.*\b(?:teilen|weitergeben|senden)\b/i,
+];
+
+const FREEMAIL_DOMAINS = [
+  "gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "live.com", "msn.com",
+  "yahoo.com", "yahoo.fr", "yahoo.de", "icloud.com", "me.com", "proton.me", "protonmail.com",
+  "gmx.com", "gmx.de", "gmx.net", "web.de", "mail.ru", "yandex.com", "yandex.ru",
+  "aol.com", "tutanota.com", "tuta.io", "zoho.com",
+];
+
+const SHORT_BRAND_PREFIXES = [
+  "my", "mijn", "mon", "mein", "login", "secure", "portal", "online",
+  "client", "klant", "mobile", "mobiel", "auth", "service", "info", "app", "web",
+];
+
+const SHORT_BRAND_SUFFIXES = [
+  "online", "bank", "banking", "pay", "payment", "app", "mobile", "mobiel", "touch",
+  "live", "direct", "net", "web", "portal", "login", "signin", "auth", "secure",
+  "security", "beveiliging", "veilig", "verify", "verificatie", "bevestig", "check",
+  "controle", "update", "account", "card", "kaart", "pass", "code", "id", "client",
+  "clients", "klant", "klanten", "service", "support", "help", "helpdesk", "info",
+  "alert", "parcel", "pakket", "pakketten", "delivery", "levering", "express", "post",
+  "track", "tracking", "colis", "livraison", "be", "nl", "lu", "eu", "com", "group",
+  "fortis", "paribas", "amro", "belgie", "belgium", "nederland", "lux", "shop", "store",
+  "order", "orders", "factuur", "invoice", "refund", "terugbetaling", "boete", "fine",
+  "wallet", "plus", "pro", "business", "zakelijk", "prive", "private",
 ];
 
 const PAYMENT_KEYWORDS = [
@@ -87,13 +146,17 @@ const BRAND_KEYWORDS = [
 ];
 
 const TRUSTED_DOMAINS = [
-  "belfius.be", "kbc.be", "ing.be", "bnpparibasfortis.be", "argenta.be", "beobank.be",
-  "itsme.be", "bancontact.com", "bpost.be", "safeonweb.be", "myminfin.be", "doccle.be",
-  "ebox.be", "politie.be", "justitie.be", "dhl.com", "dpd.com", "dpd.be", "paypal.com",
-  "bol.com", "vinted.be", "vinted.nl", "vinted.com", "2dehands.be", "mondialrelay.be",
+  "belfius.be", "belfius.com", "kbc.be", "kbc.com", "ing.be", "ing.com",
+  "bnpparibasfortis.be", "bnpparibas.com", "argenta.be", "beobank.be",
+  "itsme.be", "itsme-id.com", "bancontact.com", "payconiq.be", "payconiq.com",
+  "bpost.be", "bpost.cloud", "safeonweb.be", "myminfin.be", "doccle.be",
+  "ebox.be", "politie.be", "justitie.be", "dhl.com", "dhl.be", "dhl.nl", "dhl.lu",
+  "dpd.com", "dpd.be", "dpd.nl", "dpd.lu", "paypal.com",
+  "bol.com", "bol.be", "vinted.be", "vinted.nl", "vinted.com", "vinted.fr",
+  "2dehands.be", "marktplaats.nl", "mondialrelay.be",
   "visa.com", "mastercard.com",
-  "ing.nl", "rabobank.nl", "abnamro.nl", "digid.nl", "postnl.nl", "politie.nl",
-  "luxtrust.lu", "govcert.lu",
+  "ing.nl", "rabobank.nl", "abnamro.nl", "digid.nl", "postnl.nl", "postnl.be", "politie.nl",
+  "luxtrust.com", "luxtrust.lu", "spuerkeess.lu", "bgl.lu", "bil.com", "govcert.lu",
 ];
 
 const MULTI_PART_TLDS = ["co.uk", "org.uk", "net.uk", "com.au", "co.za", "co.jp", "com.br"];
@@ -108,6 +171,66 @@ function containsAny(text: string, keywords: string[]): boolean {
   return keywords.some((kw) => {
     const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     return new RegExp(`(?:^|[^\\p{L}\\p{N}])${escaped}(?:$|[^\\p{L}\\p{N}])`, "u").test(lower);
+  });
+}
+
+function isSafetyWarningClause(clause: string): boolean {
+  return SAFETY_WARNING_CLAUSE_REGEXES.some((regex) => regex.test(clause));
+}
+
+// A warning must not mask an extra request in the same sentence, e.g.
+// "Deel deze code nooit met iemand, maar stuur hem wel naar mij."
+const SAFETY_WARNING_SEGMENT_SPLIT_REGEX =
+  /[.!?\n;,]+|\b(?:maar|but|mais|aber|echter|however|toutefois|jedoch|and|en|et|und)\b/iu;
+const NEGATED_LIST_CONTINUATION_REGEX = /^(?:or|of|ou|oder|nor|noch)\b/iu;
+
+function stripSafetyWarningClauses(text: string): string {
+  const actionable: string[] = [];
+  for (const clause of text.split(/[.!?\n;]+/)) {
+    if (!clause.trim()) continue;
+    if (!isSafetyWarningClause(clause)) {
+      actionable.push(clause);
+      continue;
+    }
+    for (const segment of clause.split(SAFETY_WARNING_SEGMENT_SPLIT_REGEX)) {
+      const trimmed = segment.trim();
+      if (!trimmed || NEGATED_LIST_CONTINUATION_REGEX.test(trimmed)) continue;
+      if (!isSafetyWarningClause(trimmed)) {
+        actionable.push(trimmed);
+      }
+    }
+  }
+  return actionable.join(" ");
+}
+
+function hasDomainInList(domain: string, list: string[]): boolean {
+  const normalized = domain.toLowerCase().replace(/\.$/, "");
+  return list.some((entry) => normalized === entry || normalized.endsWith(`.${entry}`));
+}
+
+function matchesShortBrandToken(token: string, kw: string): boolean {
+  if (token === kw) return true;
+  if (token.startsWith(kw) && SHORT_BRAND_SUFFIXES.includes(token.slice(kw.length))) return true;
+  if (token.endsWith(kw) && SHORT_BRAND_PREFIXES.includes(token.slice(0, token.length - kw.length))) return true;
+  for (const prefix of SHORT_BRAND_PREFIXES) {
+    if (!token.startsWith(prefix)) continue;
+    const afterPrefix = token.slice(prefix.length);
+    if (afterPrefix === kw) return true;
+    if (afterPrefix.startsWith(kw) && SHORT_BRAND_SUFFIXES.includes(afterPrefix.slice(kw.length))) return true;
+  }
+  return false;
+}
+
+function hasBrandSpoofInHost(host: string): boolean {
+  if (isTrustedDomain(host)) return false;
+  const parts = host.toLowerCase().replace(/\.$/, "").split(".").filter(Boolean);
+  const withoutTld = parts.length > 1 ? parts.slice(0, -1).join(".") : host.toLowerCase();
+  const hostTokens = withoutTld.split(/[.-]+/).filter(Boolean);
+  return BRAND_KEYWORDS.some((kw) => {
+    const compact = kw.replace(/\s+/g, "");
+    if (compact.length < 3) return false;
+    if (compact.length <= 4) return hostTokens.some((token) => matchesShortBrandToken(token, compact));
+    return withoutTld.includes(compact);
   });
 }
 
@@ -260,11 +383,21 @@ export function analyzeTextPhishing(
       headers.fromDomain &&
       rootDomain(headers.replyToDomain) !== rootDomain(headers.fromDomain)
     ) {
+      const replyLower = headers.replyToDomain.toLowerCase().replace(/\.$/, "");
+      const noAuth = [headers.spf, headers.dkim, headers.dmarc].every((v) => v === null || v === "none");
+      const hasAuthFail = headers.dmarc === "fail" || headers.spf === "fail" || headers.dkim === "fail";
+      const replyToHighRisk =
+        hasDomainInList(replyLower, FREEMAIL_DOMAINS) ||
+        SUSPICIOUS_TLDS.some((tld) => replyLower.endsWith(tld)) ||
+        (isTrustedDomain(headers.fromDomain) && !isTrustedDomain(replyLower)) ||
+        hasBrandSpoofInHost(replyLower) ||
+        hasAuthFail ||
+        noAuth;
       reasons.push({
         id: "email-replyto-mismatch",
         label: "Reply-To mismatch",
         detail: `From ${headers.fromDomain} but Reply-To ${headers.replyToDomain}.`,
-        severity: "high_risk",
+        severity: replyToHighRisk ? "high_risk" : "caution",
       });
     }
     if (headers.fromDisplayName && headers.fromDomain && !isTrustedDomain(headers.fromDomain)) {
@@ -279,6 +412,17 @@ export function analyzeTextPhishing(
     }
   }
 
+  const hasUntrustedUrl = urls.some((rawUrl) => {
+    const normalized = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
+    try {
+      return !isTrustedDomain(new URL(normalized).hostname.toLowerCase());
+    } catch {
+      return false;
+    }
+  });
+
+  const nonWarningText = stripSafetyWarningClauses(text);
+  const hasActiveRequest = containsAny(nonWarningText, REQUEST_KEYWORDS);
   const urgency = containsAny(text, URGENCY_KEYWORDS);
   const credentials = containsAny(text, CREDENTIAL_KEYWORDS);
   const payment = containsAny(text, PAYMENT_KEYWORDS);
@@ -286,29 +430,52 @@ export function analyzeTextPhishing(
   const bankHelpdesk = containsAny(text, BANK_HELPDESK_KEYWORDS);
   const remoteAccess = containsAny(text, REMOTE_ACCESS_KEYWORDS);
   const brandMention = containsAny(text, BRAND_KEYWORDS);
+  const hasHardScamSignal = whatsappImpersonation || bankHelpdesk || remoteAccess;
+  const isBenignOtpNotice =
+    text.split(/[.!?\n;]+/).some((clause) => isSafetyWarningClause(clause)) &&
+    !hasActiveRequest &&
+    !hasUntrustedUrl &&
+    !hasHardScamSignal;
+  const isNoActionNotice =
+    containsAny(text, NO_ACTION_PHRASES) &&
+    !hasActiveRequest &&
+    !hasUntrustedUrl &&
+    !hasHardScamSignal;
+  const isOfficialChannelDirection =
+    containsAny(text, OFFICIAL_CHANNEL_PHRASES) &&
+    !hasActiveRequest &&
+    !hasUntrustedUrl &&
+    !hasHardScamSignal;
+  const hasActiveUrgencyPressure =
+    containsAny(text, ACTIVE_URGENCY_KEYWORDS) ||
+    hasActiveRequest ||
+    hasUntrustedUrl ||
+    hasHardScamSignal;
 
-  if (urgency) {
+  if (urgency && !isNoActionNotice && !isBenignOtpNotice) {
     reasons.push({
       id: "urgency_language",
       label: locale === "nl" ? "Tijdsdruk of dreiging" : locale === "fr" ? "Pression ou urgence" : locale === "de" ? "Zeitdruck oder Drohung" : "Urgency language",
       detail: locale === "nl" ? "Het bericht zet druk om meteen te handelen." : "The message creates pressure to act immediately.",
-      severity: "suspicious",
+      severity: !isOfficialChannelDirection && hasActiveUrgencyPressure ? "suspicious" : "caution",
     });
   }
-  if (credentials) {
+  if (credentials && !isBenignOtpNotice) {
+    const requested = hasActiveRequest || (hasActiveUrgencyPressure && !isOfficialChannelDirection && !isNoActionNotice);
     reasons.push({
       id: "credential_request",
       label: locale === "nl" ? "Vraag naar codes of gegevens" : "Credential or code request",
       detail: locale === "nl" ? "Vraagt om wachtwoord, pincode of verificatiecode." : "Requests sensitive credentials or verification codes.",
-      severity: urgency || urls.length > 0 ? "high_risk" : "caution",
+      severity: requested ? "high_risk" : "caution",
     });
   }
   if (payment) {
+    const requested = hasActiveRequest || (hasActiveUrgencyPressure && !isOfficialChannelDirection && !isNoActionNotice && !isBenignOtpNotice);
     reasons.push({
       id: "payment_pressure",
       label: locale === "nl" ? "Betaalverzoek of overschrijving" : "Payment request",
       detail: locale === "nl" ? "Vraagt om een betaling, boete of cadeaukaart." : "Requests money transfer, fee, or gift card.",
-      severity: urgency || whatsappImpersonation || urls.length > 0 ? "high_risk" : "caution",
+      severity: requested || whatsappImpersonation || hasUntrustedUrl ? "high_risk" : "caution",
     });
   }
   if (whatsappImpersonation) {
@@ -316,7 +483,7 @@ export function analyzeTextPhishing(
       id: "whatsapp_takeover_or_impersonation",
       label: locale === "nl" ? "Mogelijke WhatsApp-impersonatie" : "Possible WhatsApp impersonation",
       detail: locale === "nl" ? "Patroon van 'nieuw nummer' of accountovername." : "Matches known 'new number' or account-takeover patterns.",
-      severity: payment || credentials || urgency || urls.length > 0 ? "high_risk" : "suspicious",
+      severity: payment || credentials || urgency || hasUntrustedUrl ? "high_risk" : "suspicious",
     });
   }
   if (bankHelpdesk) {
@@ -335,15 +502,7 @@ export function analyzeTextPhishing(
       severity: "high_risk",
     });
   }
-  const hasUntrustedUrl = urls.some((rawUrl) => {
-    const normalized = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
-    try {
-      return !isTrustedDomain(new URL(normalized).hostname.toLowerCase());
-    } catch {
-      return false;
-    }
-  });
-  if (brandMention && hasUntrustedUrl) {
+  if (brandMention && hasUntrustedUrl && !isNoActionNotice && !isBenignOtpNotice && !isOfficialChannelDirection) {
     reasons.push({
       id: "brand_impersonation",
       label: locale === "nl" ? "Bekend merk met link" : "Known brand with link",
@@ -361,13 +520,7 @@ export function analyzeTextPhishing(
       continue;
     }
     if (isTrustedDomain(host)) continue;
-    const hostTokens = host.split(/[.-]+/).filter(Boolean);
-    const hasBrandSpoof = BRAND_KEYWORDS.some((kw) => {
-      const compact = kw.replace(/\s+/g, "");
-      if (compact.length < 3) return false;
-      if (compact.length <= 4) return hostTokens.includes(compact);
-      return host.includes(compact);
-    });
+    const hasBrandSpoof = hasBrandSpoofInHost(host);
     if (SHORTENER_DOMAINS.some((s) => host === s || host.endsWith(`.${s}`))) {
       reasons.push({
         id: "shortener_url",

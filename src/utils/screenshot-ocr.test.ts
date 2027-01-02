@@ -19,6 +19,18 @@ test("inferScreenshotSignalsFromText marks WhatsApp impersonation cues as unknow
   assert.equal(signals.credential_request, undefined);
 });
 
+test("inferScreenshotSignalsFromText does not let safety warnings hide a request", () => {
+  const benign = inferScreenshotSignalsFromText(
+    "Uw Itsme-code is 123456. Deel deze code nooit met iemand.",
+  );
+  assert.equal(benign.credential_request, undefined);
+
+  const hiddenRequest = inferScreenshotSignalsFromText(
+    "Uw Itsme-code is 123456. Deel deze code nooit met iemand, maar stuur hem wel even naar mij.",
+  );
+  assert.equal(hiddenRequest.credential_request, true);
+});
+
 test("extractTextFromImageUri returns null gracefully without native module", async () => {
   assert.equal(await extractTextFromImageUri(""), null);
   assert.equal(await extractTextFromImageUri("file:///tmp/test.png"), null);

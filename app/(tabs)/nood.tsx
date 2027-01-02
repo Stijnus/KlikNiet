@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { router } from "expo-router";
+import { router, type Href } from "expo-router";
 import * as Linking from "expo-linking";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -7,6 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Chip } from "../../src/components/Chip";
 import { FilterStrip } from "../../src/components/FilterStrip";
 import { Icon } from "../../src/components/Icon";
+import { LatestAlertsSection } from "../../src/components/LatestAlertsSection";
 import { TopBar } from "../../src/components/TopBar";
 import {
   EMERGENCY_SCENARIOS,
@@ -265,9 +266,44 @@ export default function EmergencyScreen() {
                   </View>
                 );
               })}
+              <View style={[styles.hairline, { backgroundColor: colors.hairline }]} />
+              <Pressable
+                onPress={() => router.push("/directory" as Href)}
+                accessibilityRole="button"
+                accessibilityLabel={t("directory.cta.title")}
+                style={({ pressed }) => [styles.officialRow, pressed && { opacity: opacity.pressed }]}
+              >
+                <Icon name="search-outline" size="md" color={colors.jade} />
+                <Text style={[styles.officialText, { color: colors.text }]}>
+                  {t("directory.cta.title")}
+                </Text>
+                <Icon name="chevron-forward" size="sm" color={colors.textMuted} />
+              </Pressable>
             </View>
           </View>
-        ) : null}
+        ) : (
+          <View style={styles.section}>
+            <View
+              style={[
+                styles.sheet,
+                { backgroundColor: colors.surfaceRaised, borderColor: colors.borderSoft },
+              ]}
+            >
+              <Pressable
+                onPress={() => router.push("/directory" as Href)}
+                accessibilityRole="button"
+                accessibilityLabel={t("directory.cta.title")}
+                style={({ pressed }) => [styles.officialRow, pressed && { opacity: opacity.pressed }]}
+              >
+                <Icon name="search-outline" size="md" color={colors.jade} />
+                <Text style={[styles.officialText, { color: colors.text }]}>
+                  {t("directory.cta.title")}
+                </Text>
+                <Icon name="chevron-forward" size="sm" color={colors.textMuted} />
+              </Pressable>
+            </View>
+          </View>
+        )}
 
         {/* Official Channels — Unified Hairline Sheet */}
         {secondaryOfficialActions.length > 0 ? (
@@ -311,6 +347,9 @@ export default function EmergencyScreen() {
             </View>
           </View>
         ) : null}
+
+        {/* Latest alerts & news */}
+        <LatestAlertsSection />
 
         {/* Prevention Shortcuts */}
         <View style={styles.prevRow}>

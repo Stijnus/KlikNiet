@@ -38,6 +38,35 @@ export async function extractTextFromImageUri(uri: string): Promise<string | nul
   }
 }
 
+const SAFETY_WARNING_PATTERN =
+  /\b(?:deel|geef|stuur)\b.*\b(?:nooit|niet)\b|\b(?:nooit|niet)\b.*\b(?:delen|doorgeven|doorsturen|geven)\b|\b(?:never|do\s+not|don't)\b.*\b(?:share|give|send|tell)\b|\b(?:share|give|send)\b.*\b(?:never|nobody|no\s+one)\b|\bne\b.*\b(?:partagez|communiquez|donnez|envoyez)\b.*\b(?:jamais|pas)\b|\bjamais\b.*\b(?:partager|communiquer|donner)\b|\b(?:teilen|geben|senden)\b.*\b(?:niemals|nie|nicht)\b|\b(?:niemals|nie|nicht)\b.*\b(?:teilen|weitergeben|senden)\b/i;
+const SAFETY_WARNING_SEGMENT_SPLIT_REGEX =
+  /[.!?\n;,]+|\b(?:maar|but|mais|aber|echter|however|toutefois|jedoch|and|en|et|und)\b/iu;
+const NEGATED_LIST_CONTINUATION_REGEX = /^(?:or|of|ou|oder|nor|noch)\b/iu;
+
+function isSafetyWarningClause(clause: string): boolean {
+  return SAFETY_WARNING_PATTERN.test(clause);
+}
+
+function stripSafetyWarningClauses(text: string): string {
+  const actionable: string[] = [];
+  for (const clause of text.split(/[.!?\n;]+/)) {
+    if (!clause.trim()) continue;
+    if (!isSafetyWarningClause(clause)) {
+      actionable.push(clause);
+      continue;
+    }
+    for (const segment of clause.split(SAFETY_WARNING_SEGMENT_SPLIT_REGEX)) {
+      const trimmed = segment.trim();
+      if (!trimmed || NEGATED_LIST_CONTINUATION_REGEX.test(trimmed)) continue;
+      if (!isSafetyWarningClause(trimmed)) {
+        actionable.push(trimmed);
+      }
+    }
+  }
+  return actionable.join(" ");
+}
+
 /**
  * Maps OCR-extracted text onto screenshot checklist signals to auto-tick
  * matching phishing indicators (users can always adjust before scanning).
@@ -49,8 +78,15 @@ export function inferScreenshotSignalsFromText(text: string): Partial<Screenshot
   if (/\b(dringend|onmiddellijk|geblokkeerd|laatste kans|verlopen|deadline|urgent|immediately|blocked|expires|immédiatement|bloqué|sofort|gesperrt)\b/i.test(lower)) {
     inferred.security_urgency = true;
   }
-  if (/\b(paswoord|wachtwoord|pincode|pin code|itsme|beveiligingscode|verificatiecode|sms-code|koppelcode|password|verification code|mot de passe|passwort)\b/i.test(lower)) {
-    inferred.credential_request = true;
+  const clauses = text.split(/[.!?\n;]+/);
+  const isSafetyWarning = clauses.some((clause) => SAFETY_WARNING_PATTERN.test(clause));
+  const nonWarningLower = stripSafetyWarningClauses(text).toLowerCase();
+  const hasActiveRequest = /\b(geef|stuur|voer|vul|koop|maak over|send|share|enter|provide|buy|envoyez|partagez|saisissez|senden|teilen|eingeben)\b/i.test(nonWarningLower);
+
+  if (/\b(paswoord|wachtwoord|pincode|pin code|itsme-code|itsme code|beveiligingscode|verificatiecode|sms-code|koppelcode|password|verification code|mot de passe|passwort)\b/i.test(lower)) {
+    if (!isSafetyWarning || hasActiveRequest) {
+      inferred.credential_request = true;
+    }
   }
   if (/\b(overschrijven|overboeking|betalen|betaal|betaalverzoek|cadeaukaart|gift card|boete|terugbetaling|douanekosten|payment|transfer|payer|virement|bezahlen|überweisen)\b/i.test(lower)) {
     inferred.payment_request = true;

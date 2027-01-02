@@ -11,6 +11,12 @@ const FEED_URLS: Record<string, string> = {
   "fsma-en": "https://www.fsma.be/en/warnings",
   "gba-nl": "https://www.gegevensbeschermingsautoriteit.be/burger/nieuws",
   "gba-fr": "https://www.autoriteprotectiondonnees.be/citoyen/actualites",
+  "ccb-nl": "https://ccb.belgium.be/nl/news.xml",
+  "ccb-fr": "https://ccb.belgium.be/fr/news.xml",
+  "bipt-nl": "https://www.bipt.be/gebruikers/zoeken?tgGroup=users&type%5B0%5D=news",
+  "bipt-fr": "https://www.ibpt.be/utilisateurs/recherche?tgGroup=users&type%5B0%5D=news",
+  "politie-be-nl": "https://www.politie.be/5998/nl/nieuws.rss",
+  "politie-be-fr": "https://www.politie.be/5998/fr/actualites.rss",
   fraudehelpdesk: "https://www.fraudehelpdesk.nl/wp-json/wp/v2/false_email?per_page=12",
   afm: "https://www.afm.nl/nl-nl/rss-feed/waarschuwingen-afm",
   politie: "https://rss.politie.nl/rss/algemeen/nb/alle-nieuwsberichten.xml",
@@ -29,6 +35,8 @@ const HTML_MARKERS: Record<string, string[]> = {
   "fsma-en": ["views-field-title", "fsma"],
   "gba-nl": ["media-title"],
   "gba-fr": ["media-title"],
+  "bipt-nl": ["search-results", "list-group-item"],
+  "bipt-fr": ["search-results", "list-group-item"],
 };
 
 const JSON_SOURCES = new Set(["fraudehelpdesk"]);

@@ -1,9 +1,13 @@
+import ImageIO
 import UIKit
 import UniformTypeIdentifiers
 
 class ShareViewController: UIViewController {
   private let appGroupId = "group.be.klikniet.app"
   private let maxTextBytes = 32 * 1024
+  private let maxRawImageBytes = 25 * 1024 * 1024
+  private let maxEncodedImageBytes = 10 * 1024 * 1024
+  private let maxImageDimension: CGFloat = 2048
   private var didStartHandling = false
 
   override func viewDidAppear(_ animated: Bool) {
@@ -91,31 +95,79 @@ class ShareViewController: UIViewController {
   }
 
   private func handleImageItem(_ item: NSSecureCoding?) {
-    var imageData: Data?
+    var rawData: Data?
     if let url = item as? URL {
-      imageData = try? Data(contentsOf: url)
+      if let fileSize = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize,
+         fileSize > maxRawImageBytes {
+        finish()
+        return
+      }
+      rawData = try? Data(contentsOf: url)
     } else if let image = item as? UIImage {
-      imageData = image.jpegData(compressionQuality: 0.9)
+      rawData = image.jpegData(compressionQuality: 0.85)
     } else if let data = item as? Data {
-      imageData = data
+      rawData = data
     }
 
     guard
-      let data = imageData,
+      let sourceData = rawData,
+      sourceData.count <= maxRawImageBytes,
       let containerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupId)
     else {
       finish()
       return
     }
 
+    let preparedData = downscaleToJpeg(sourceData) ?? sourceData
+    guard preparedData.count <= maxEncodedImageBytes else {
+      finish()
+      return
+    }
+
+    let fm = FileManager.default
+    if let existingFiles = try? fm.contentsOfDirectory(
+      at: containerURL,
+      includingPropertiesForKeys: nil,
+      options: [.skipsHiddenFiles]
+    ) {
+      for fileURL in existingFiles where fileURL.lastPathComponent.hasPrefix("shared-image-") {
+        try? fm.removeItem(at: fileURL)
+      }
+    }
+
     let filename = "shared-image-\(Int(Date().timeIntervalSince1970 * 1000)).jpg"
-    let destination = containerURL.appendingPathComponent(filename)
+    var destination = containerURL.appendingPathComponent(filename)
     do {
-      try data.write(to: destination, options: .atomic)
+      try preparedData.write(to: destination, options: .atomic)
+      var resourceValues = URLResourceValues()
+      resourceValues.isExcludedFromBackup = true
+      try? destination.setResourceValues(resourceValues)
       openHostApp(key: "imageUri", value: destination.absoluteString)
     } catch {
       finish()
     }
+  }
+
+  private func downscaleToJpeg(_ data: Data) -> Data? {
+    guard let source = CGImageSourceCreateWithData(data as CFData, nil) else {
+      return nil
+    }
+    let options: [CFString: Any] = [
+      kCGImageSourceCreateThumbnailFromImageAlways: true,
+      kCGImageSourceShouldCacheImmediately: true,
+      kCGImageSourceCreateThumbnailWithTransform: true,
+      kCGImageSourceThumbnailMaxPixelSize: Int(maxImageDimension),
+    ]
+    guard let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
+      return nil
+    }
+    return UIImage(cgImage: cgImage).jpegData(compressionQuality: 0.85)
+  }
+
+  private func encodeQueryValue(_ value: String) -> String {
+    var allowed = CharacterSet.urlQueryAllowed
+    allowed.remove(charactersIn: "+&=#")
+    return value.addingPercentEncoding(withAllowedCharacters: allowed) ?? value
   }
 
   private func clipUtf8(_ text: String) -> String {
@@ -129,10 +181,10 @@ class ShareViewController: UIViewController {
     var components = URLComponents()
     components.scheme = "klikniet"
     components.host = "share"
-    components.queryItems = [
-      URLQueryItem(name: key, value: value),
-      URLQueryItem(name: "shareId", value: UUID().uuidString),
-    ]
+    let encodedKey = encodeQueryValue(key)
+    let encodedValue = encodeQueryValue(value)
+    let encodedShareId = encodeQueryValue(UUID().uuidString)
+    components.percentEncodedQuery = "\(encodedKey)=\(encodedValue)&shareId=\(encodedShareId)"
     guard let deepLink = components.url else {
       finish()
       return

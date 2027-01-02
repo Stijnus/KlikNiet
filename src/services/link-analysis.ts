@@ -6,11 +6,40 @@ import { buildRecommendedActions, deriveRiskFromReasons } from "./analysis-helpe
 import { t } from "../i18n/index";
 
 const GENERIC_BRAND_KEYWORDS = ["bank", "visa", "mastercard", "paypal"];
-const SUSPICIOUS_TERMS = [
-  "verify", "secure", "update", "wallet", "gift", "reward", "login", "account", "unlock",
-  "bevestig", "verifieer", "heractiveer", "deblokkeer", "betaling", "terugbetaling", "pakket", "levering", "boete",
-  "verifier", "securite", "remboursement", "colis", "facture",
-  "bestaetigen", "entsperren", "zahlung",
+const CROSS_BENELUX_BRAND_KEYWORDS = [
+  "belfius", "kbc", "ing", "argenta", "beobank", "itsme", "bancontact",
+  "bpost", "payconiq", "digid", "belastingdienst", "postnl", "rabobank",
+  "abnamro", "marktplaats", "tikkie", "luxtrust", "spuerkeess", "myguichet",
+  "dhl", "dpd", "bol", "vinted", "2dehands",
+];
+const EXACT_TOKEN_ONLY_KEYWORDS = new Set(["bank", "post"]);
+const SHORT_BRAND_PREFIXES = [
+  "my", "mijn", "mon", "mein", "login", "secure", "portal", "online",
+  "client", "klant", "mobile", "mobiel", "auth", "service", "info", "app", "web",
+];
+const SHORT_BRAND_SUFFIXES = [
+  "online", "bank", "banking", "pay", "payment", "app", "mobile", "mobiel", "touch",
+  "live", "direct", "net", "web", "portal", "login", "signin", "auth", "secure",
+  "security", "beveiliging", "veilig", "verify", "verificatie", "bevestig", "check",
+  "controle", "update", "account", "card", "kaart", "pass", "code", "id", "client",
+  "clients", "klant", "klanten", "service", "support", "help", "helpdesk", "info",
+  "alert", "parcel", "pakket", "pakketten", "delivery", "levering", "express", "post",
+  "track", "tracking", "colis", "livraison", "be", "nl", "lu", "eu", "com", "group",
+  "fortis", "paribas", "amro", "belgie", "belgium", "nederland", "lux", "shop", "store",
+  "order", "orders", "factuur", "invoice", "refund", "terugbetaling", "boete", "fine",
+  "wallet", "plus", "pro", "business", "zakelijk", "prive", "private",
+];
+const MULTI_PART_PUBLIC_SUFFIXES = [
+  "co.uk", "org.uk", "net.uk", "com.au", "co.za", "co.jp", "com.br", "com.be",
+];
+const HIGH_LURE_TERMS = [
+  "verify", "verifieer", "verifier", "bevestig", "bestaetigen",
+  "heractiveer", "deblokkeer", "unlock", "entsperren",
+  "terugbetaling", "remboursement", "boete", "reward", "gift", "securite",
+];
+const AUTH_CONTEXT_TERMS = [
+  "login", "account", "secure", "update", "wallet",
+  "betaling", "pakket", "levering", "colis", "facture", "zahlung",
 ];
 export const SHORTENER_HOSTS = [
   "bit.ly", "tinyurl.com", "t.co", "shorturl.at", "tiny.cc", "cutt.ly",
@@ -55,30 +84,87 @@ function isTrustedDomain(hostname: string, trustedDomains: string[]) {
   return trustedDomains.some((domain) => hostname === domain || hostname.endsWith(`.${domain}`));
 }
 
+function stripTld(hostname: string): string {
+  const parts = hostname.split(".").filter(Boolean);
+  if (parts.length <= 1) return hostname;
+  for (const suffix of MULTI_PART_PUBLIC_SUFFIXES) {
+    if (hostname.endsWith(`.${suffix}`)) {
+      const suffixParts = suffix.split(".").length;
+      if (parts.length > suffixParts) {
+        return parts.slice(0, -suffixParts).join(".");
+      }
+    }
+  }
+  return parts.slice(0, -1).join(".");
+}
+
+function matchesShortBrandToken(token: string, kw: string): boolean {
+  if (token === kw) return true;
+  if (EXACT_TOKEN_ONLY_KEYWORDS.has(kw)) return false;
+
+  if (token.startsWith(kw)) {
+    const rest = token.slice(kw.length);
+    if (SHORT_BRAND_SUFFIXES.includes(rest)) return true;
+  }
+  if (token.endsWith(kw)) {
+    const rest = token.slice(0, token.length - kw.length);
+    if (SHORT_BRAND_PREFIXES.includes(rest)) return true;
+  }
+  for (const prefix of SHORT_BRAND_PREFIXES) {
+    if (!token.startsWith(prefix)) continue;
+    const afterPrefix = token.slice(prefix.length);
+    if (afterPrefix === kw) return true;
+    if (afterPrefix.startsWith(kw)) {
+      const rest = afterPrefix.slice(kw.length);
+      if (SHORT_BRAND_SUFFIXES.includes(rest)) return true;
+    }
+  }
+  return false;
+}
+
+function tokenize(value: string): string[] {
+  return value.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+}
+
+function hasAnyToken(value: string, terms: string[]): boolean {
+  const tokens = tokenize(value);
+  return terms.some((term) => tokens.includes(term));
+}
+
+function hasCompoundAuthContextInHost(hostWithoutTld: string): boolean {
+  const labels = hostWithoutTld.split(".").filter(Boolean);
+  return labels.some((label) => {
+    const parts = label.split("-").filter(Boolean);
+    return parts.length >= 2 && AUTH_CONTEXT_TERMS.some((term) => parts.includes(term));
+  });
+}
+
 function hasBrandKeyword(hostname: string, config: AppConfig) {
   const countryKeywords = getCountryProfile(config.country).brandKeywords;
+  const keywords = [...new Set([...countryKeywords, ...CROSS_BENELUX_BRAND_KEYWORDS, ...GENERIC_BRAND_KEYWORDS])];
   const hostVariants = [
     hostname,
     normalizeLeetspeak(hostname, "i"),
     normalizeLeetspeak(hostname, "l"),
   ];
   return hostVariants.some((variant) => {
-    const tokens = variant.split(/[.-]+/).filter(Boolean);
-    return [...countryKeywords, ...GENERIC_BRAND_KEYWORDS].some((keyword) => {
+    const hostWithoutTld = stripTld(variant);
+    const tokens = hostWithoutTld.split(/[.-]+/).filter(Boolean);
+    return keywords.some((keyword) => {
       const kw = keyword.toLowerCase().trim();
+      if (!kw) return false;
       if (kw.includes(" ")) {
-        return variant.includes(kw.replace(/\s+/g, "-")) || variant.includes(kw.replace(/\s+/g, ""));
+        return hostWithoutTld.includes(kw.replace(/\s+/g, "-")) || hostWithoutTld.includes(kw.replace(/\s+/g, ""));
+      }
+      if (kw.includes(".")) {
+        return variant === kw || variant.startsWith(`${kw}.`) || variant.includes(`.${kw}.`) || variant.endsWith(`.${kw}`);
       }
       if (kw.length <= 4) {
-        return tokens.includes(kw);
+        return tokens.some((token) => matchesShortBrandToken(token, kw));
       }
-      return tokens.includes(kw) || variant.includes(kw);
+      return tokens.includes(kw) || hostWithoutTld.includes(kw);
     });
   });
-}
-
-function hasSuspiciousTerm(value: string) {
-  return SUSPICIOUS_TERMS.some((term) => value.includes(term));
 }
 
 function hasSuspiciousTld(hostname: string) {
@@ -243,7 +329,22 @@ export function analyzeLink(input: LinkScanInput, config: AppConfig = defaultCon
     });
   }
 
-  if (hasSuspiciousTerm(host) || (!trustedDomain && hasSuspiciousTerm(pathAndQuery))) {
+  const hostWithoutTld = stripTld(host);
+  const hasRiskyHostSignal = reasons.some((reason) =>
+    ["brand-impersonation", "abused-hosting", "host-shape", "shortener", "http", "at-sign"].includes(reason.id)
+  );
+  const hostHasHighLure = hasAnyToken(hostWithoutTld, HIGH_LURE_TERMS);
+  const hostHasAuthContext = hasAnyToken(hostWithoutTld, AUTH_CONTEXT_TERMS);
+  const pathHasHighLure = hasAnyToken(pathAndQuery, HIGH_LURE_TERMS);
+
+  if (
+    !trustedDomain &&
+    (
+      hostHasHighLure ||
+      hasCompoundAuthContextInHost(hostWithoutTld) ||
+      (hasRiskyHostSignal && (hostHasAuthContext || pathHasHighLure))
+    )
+  ) {
     reasons.push({
       id: "manipulative-terms",
       label: t("link.reason.manipulativeTerms.label"),

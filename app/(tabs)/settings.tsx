@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, AppState, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, type Href } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "../../src/components/Button";
@@ -190,6 +190,23 @@ export default function SettingsScreen() {
             })
               .then(async (result) => {
                 if (!result.ok) {
+                  if (result.mode === "ota_no_update") {
+                    if (result.targetChannel === "stable") {
+                      Alert.alert(t("settings.beta.noStableUpdateTitle"), t("settings.beta.noStableUpdateBody"));
+                      return;
+                    }
+                    Alert.alert(
+                      t("settings.beta.noUpdateTitle"),
+                      t("settings.beta.noUpdateBody"),
+                      nativeBetaUrl
+                        ? [
+                            { text: t("common.close"), style: "cancel" },
+                            { text: t("settings.beta.openNativeBeta"), onPress: () => { void Linking.openURL(nativeBetaUrl).catch(() => {}); } },
+                          ]
+                        : undefined,
+                    );
+                    return;
+                  }
                   Alert.alert(t("settings.beta.errorTitle"), t("settings.beta.errorBody"));
                   return;
                 }
@@ -198,17 +215,6 @@ export default function SettingsScreen() {
                   Alert.alert(
                     t(target === "beta" ? "settings.beta.localBetaTitle" : "settings.beta.localStableTitle"),
                     t(target === "beta" ? "settings.beta.localBetaBody" : "settings.beta.localStableBody"),
-                  );
-                } else if (result.mode === "ota_no_update") {
-                  Alert.alert(
-                    t("settings.beta.noUpdateTitle"),
-                    t("settings.beta.noUpdateBody"),
-                    nativeBetaUrl
-                      ? [
-                          { text: t("common.close"), style: "cancel" },
-                          { text: t("settings.beta.openNativeBeta"), onPress: () => { void Linking.openURL(nativeBetaUrl).catch(() => {}); } },
-                        ]
-                      : undefined,
                   );
                 }
               })
@@ -406,7 +412,7 @@ export default function SettingsScreen() {
           {channelInfo.runtimeVersion || channelInfo.updateId ? (
             <Meta color={colors.textMuted}>
               {t("settings.beta.runtimeMeta", {
-                runtime: channelInfo.runtimeVersion ?? "1.0.0",
+                runtime: channelInfo.runtimeVersion ?? "1.1.0",
                 update: channelInfo.updateId ? channelInfo.updateId.slice(0, 8) : "embedded",
               })}
             </Meta>
@@ -505,6 +511,13 @@ export default function SettingsScreen() {
             title={t("settings.row.history")}
             subtitle={t("settings.row.historySubtitle")}
             onPress={() => router.push("/history")}
+            showDivider
+          />
+          <SettingsRow
+            icon="notifications-outline"
+            title={t("settings.row.notifications")}
+            subtitle={t("settings.row.notificationsSubtitle")}
+            onPress={() => router.push("/notifications" as Href)}
             showDivider
           />
           <SettingsRow

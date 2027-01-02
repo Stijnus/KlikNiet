@@ -27,6 +27,10 @@ function createHandler(
     crypto: globalThis.crypto,
     TextEncoder,
     Uint8Array,
+    AbortController,
+    AbortSignal,
+    setTimeout,
+    clearTimeout,
     Deno: {
       serve: (cb: typeof handler) => { handler = cb; },
       env: { get: (k: string) => env[k] },
@@ -164,4 +168,46 @@ test("email-inbound escalates risk from malicious relay IP without storing raw I
   const serialized = JSON.stringify(storedPayload);
   assert.ok(!serialized.includes(relayIp), "stored forwarded_scans payload must not contain raw relay IP");
   assert.ok(!JSON.stringify(json).includes(relayIp), "API response must not contain raw relay IP");
+});
+
+test("email-inbound sends a verdict reply to an external sender when reply API is configured", async () => {
+  const secret = "super-secret-token-12345";
+  let replyInit: RequestInit | null = null;
+  const handler = createHandler(
+    {
+      EMAIL_INBOUND_WEBHOOK_SECRET: secret,
+      EMAIL_REPLY_API_KEY: "re_reply_test",
+      EMAIL_REPLY_FROM: "KlikNiet <noreply@nastman.eu>",
+    },
+    (url, init) => {
+      if (url === "https://api.resend.com/emails") {
+        replyInit = init ?? null;
+        return new Response(JSON.stringify({ id: "email_test" }), { status: 200 });
+      }
+      return new Response(null, { status: 201 });
+    },
+  );
+  const body = JSON.stringify({
+    to: "scan+abcdefghijklmnopqrstuvwx@in.nastman.eu",
+    from: "External Sender <external@example.com>",
+    headers: "From: External Sender <external@example.com>\nTo: scan+abcdefghijklmnopqrstuvwx@in.nastman.eu\nSubject: Urgent",
+    text: "Dringende actie: uw Itsme-code is 123456. Deel deze code nooit met iemand, maar stuur hem wel even naar mij.",
+  });
+  const sig = "sha256=" + createHmac("sha256", secret).update(body).digest("hex");
+  const res = await handler(new Request("https://example.invalid", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-klikniet-signature": sig },
+    body,
+  }));
+  assert.equal(res.status, 200);
+  const json = await res.json();
+  assert.equal(json.replied, true);
+  assert.ok(replyInit, "Resend reply API must be called");
+  const sent = replyInit as RequestInit;
+  assert.equal(sent.method, "POST");
+  const replyBody = JSON.parse(String(sent.body ?? "{}")) as { from: string; to: string[]; subject: string; text: string };
+  assert.equal(replyBody.from, "KlikNiet <noreply@nastman.eu>");
+  assert.deepEqual(replyBody.to, ["external@example.com"]);
+  assert.match(replyBody.subject, /^KlikNiet:/);
+  assert.match(replyBody.text, /Vraag naar codes of gegevens/);
 });

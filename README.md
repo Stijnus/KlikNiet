@@ -115,7 +115,8 @@ Every screen below is a real capture of the built app in English (using the **Mi
 | **Email Headers & Forward-to-Scan** | Parses SPF, DKIM, DMARC, sender mismatches, and routing relay IPs via the `email-header` Edge Function (paste headers or `.eml`). In **Forward** mode, users get a personal `scan+<token>@klikniet.be` address handled by `email-inbound` — raw emails and IPs are discarded immediately and results expire after 24 hours. |
 | **QR Code Check** | Scans QR codes with the camera or accepts pasted payloads. URL payloads go through the enriched link pipeline; WiFi, vCard, and plain text payloads are clearly identified as non-link content. |
 | **Screenshot Check** | Picks from gallery or camera, runs on-device QR detection and on-device OCR (Apple Vision on iOS, ML Kit on Android when available), lets the user review extracted text, and pairs it with a 7-signal guided phishing checklist. |
-| **Benelux Live Alerts** | Curated warnings for **Belgium** (Safeonweb, FSMA, GBA / FOD Economie), **Netherlands** (AFM, Politie, Fraudehelpdesk), and **Luxembourg** (GOVCERT.LU, BEE SECURE, CIRCL), with category filters, Realtime refresh when Supabase is enabled, and clearly labelled offline examples. |
+| **Benelux Live Alerts & News** | Official curated phishing alerts and practical security news for **Belgium** (Safeonweb, CCB, FSMA, BIPT, Federal Police, GBA / FOD Economie), **Netherlands** (AFM, Politie, Fraudehelpdesk), and **Luxembourg** (GOVCERT.LU, BEE SECURE), with category filters, Realtime refresh when Supabase is enabled, and clearly labelled offline examples. Alerts and news surface on **Home**, **Alerts**, **Emergency**, **Directory**, **Result** and **FAQ**. |
+| **Alert Notification Preferences** | Choose which live alerts trigger a notification: master toggle, importance (all / important / critical), topics (phishing, data breach, banking, delivery, outage, other), countries (BE / NL / LU), specific directory organizations, and up to 12 custom keywords (48 characters each). Preferences are managed on-device in `app/notifications.tsx` and stored locally; when push notifications are enabled with remote mode, an anonymous registration is sent through `subscribe-alerts` for alert delivery, while native builds also check for matching alerts locally. |
 | **Emergency Triage** | Calm, offline-ready recovery hub: one-tap Card Stop / fraud lines, 24/7 Belgian bank lines, personal offline emergency card (stored in Profile), "What happened?" scenario picker, and an interactive checkable action checklist. |
 | **Family Safety & Quiz** | Household anti-scam rules (shareable without exposing your secret codeword), a device-local family codeword to counter voice clones and WhatsApp impersonation, and a 6-question phishing practice quiz tailored to your country. |
 | **Proactive Native Protection** | iOS Share Extension (`KlikNietShareExtension`), iOS SMS Filter Extension (`KlikNietSmsFilter`), Android Share Intents (`SEND` text, URL, image), an opt-in Android Notification Scanner (`PhishingNotificationListenerService`), and an optional WhatsApp forwarding bot backend. |
@@ -149,6 +150,7 @@ Beyond manual paste-and-check flows, the repository includes native integrations
 - **iOS SMS Filter Extension** (`ios/KlikNietSmsFilter/`): On-device `ILMessageFilterExtension` for filtering suspicious SMS messages in iOS Messages settings.
 - **Android Share Intents** (`app.json`, `MainActivity.kt`): Registers `SEND` intent filters for `text/plain`, `text/uri-list`, and `image/*` with smart routing for URLs, phone numbers, `.eml`, and WhatsApp exports.
 - **Android Notification Scanner** (`NotificationScannerModule.kt`, `PhishingNotificationListenerService.kt`): Strictly opt-in listener with explicit permission prompt and toggle in **Settings**; evaluates incoming notifications against local rules (`src/services/proactive-rules.ts`).
+- **Alert notifications** (`src/services/push-notifications.ts`, `src/services/alert-notification-matching.ts`, `src/state/NotificationPreferencesContext.tsx`): Opt-in master toggle in **Settings → Notifications** with importance, topics, regions, directory organizations, and custom keywords. While enabled, the app checks matching alerts on-device and shows local notifications; when `EXPO_PUBLIC_USE_REMOTE=true` and permission is granted, it can register an Expo push token with `subscribe-alerts` for remote delivery.
 - **On-device Screenshot OCR** (`KlikNietOcrModule.kt` on Android, Apple Vision on iOS): Extracts text locally so screenshots can be analyzed without uploading image bytes.
 - **WhatsApp Forwarding Bot** (`supabase/functions/whatsapp-webhook/`): Optional server-side webhook allowing users to forward suspicious messages inside WhatsApp when `EXPO_PUBLIC_WHATSAPP_BOT_NUMBER` is configured.
 
@@ -158,24 +160,25 @@ KlikNiet tailors trusted domains, brand impersonation keywords, alert feeds, and
 
 | Country | Alert sources | Emergency & reporting |
 | --- | --- | --- |
-| **Belgium (`BE`)** | Safeonweb (CCB), FSMA, GBA / FOD Economie | Card Stop (`078 170 170`), Police (`101`), 24/7 bank fraud lines, `verdacht@safeonweb.be` |
+| **Belgium (`BE`)** | Safeonweb, CCB, FSMA, BIPT, Federal Police, GBA / FOD Economie | Card Stop (`078 170 170`), Police (`101`), 24/7 bank fraud lines, `verdacht@safeonweb.be` |
 | **Netherlands (`NL`)** | AFM, Politie, Fraudehelpdesk | Fraudehelpdesk (`088 786 73 72`), `fraudehelpdesk.nl`, `politie.nl` |
-| **Luxembourg (`LU`)** | GOVCERT.LU, BEE SECURE, CIRCL | Card Stop LU (`+352 49 10 10`), `bee-secure.lu`, `circl.lu/report/`, Police Lëtzebuerg |
+| **Luxembourg (`LU`)** | GOVCERT.LU, BEE SECURE | Card Stop LU (`+352 49 10 10`), `bee-secure.lu`, `circl.lu/report/`, Police Lëtzebuerg |
 
-In **Help (`nood`)**, users can also save their own bank's fraud line and a trusted contact on-device so they remain reachable offline. In **Family safety**, a household codeword stays strictly local and is deliberately excluded when sharing or copying the 5 anti-scam rules.
+In **Help (`nood`)**, users can also save their own bank's fraud line and a trusted contact on-device so they remain reachable offline. In **Family safety**, a household codeword stays strictly local and is deliberately excluded when sharing or copying the 5 anti-scam rules. Curated alerts and practical security news surface on **Home**, **Alerts**, **Emergency**, **Directory**, **Result** and **FAQ**.
 
 ## Privacy & safety model
 
 Full details live in [`docs/PRIVACY-DATA-FLOW.md`](docs/PRIVACY-DATA-FLOW.md) and [`docs/STORE-PRIVACY-BASICS.md`](docs/STORE-PRIVACY-BASICS.md). The core commitments:
 
-- **Local-first storage**: AsyncStorage holds your local profile, preferences, onboarding flag, and up to 50 scan results. You can clear scan history anytime in Settings.
+- **Local-first storage**: AsyncStorage holds your local profile, preferences, notification preferences, onboarding flag, and up to 50 scan results. You can clear scan history anytime in Settings.
 - **No accounts, no ads, no cloud sync**: There is no login, advertising SDK, or automatic cloud backup of your history.
 - **Transparent optional enrichment**: When `EXPO_PUBLIC_USE_REMOTE=true`, Supabase proxies RDAP domain-age lookups, Google Safe Browsing, VirusTotal (note: VirusTotal URL identifiers are base64 encodings, not anonymizing hashes), Tellows phone lookups, `email-header` parsing, and (when configured) `ip-reputation` checks for the earliest public email relay IP or raw public IP URLs.
 - **Zero-retention Forward-to-Scan**: `email-inbound` processes forwarded emails in memory and discards raw headers and raw IP addresses without storing them in `forwarded_scans`. Parsed results expire after 24 hours.
 - **Explicit user-confirmed reporting**: Submitting a report sends the check input and result to Supabase only after you confirm. Screenshot reports contain a local image URI, never uploaded image bytes.
 - **Message text & photos stay local**: Message analysis runs on-device, and screenshot OCR / QR detection runs locally without uploading photos.
 - **Diagnostics off by default**: Sentry starts only when you explicitly opt in under **Settings** and `EXPO_PUBLIC_SENTRY_DSN` is configured. Crash-event text is scrubbed for URLs, phone numbers, and emails, and masked session recordings obscure text and images.
-- **Inactive infrastructure disclosed**: A usage-analytics client and Edge Function exist in the repo but have **no callers** in app flows. Push notification registration is not implemented.
+- **Inactive infrastructure disclosed**: A usage-analytics client and Edge Function exist in the repo but have **no callers** in app flows.
+- **Optional alert notifications**: Notification preferences (countries, topics, importance, organizations, and custom keywords) stay on-device. Custom keywords can be sensitive; they are only sent when remote push registration is active. When `EXPO_PUBLIC_USE_REMOTE=true` and you enable notifications on iOS/Android, the app registers an Expo push token plus your selected regions, topics, importance, and derived matching keywords with `subscribe-alerts`; turning notifications off unregisters the subscription. Without remote mode, matching alerts are checked and shown locally on your device only.
 
 ## Run locally
 
@@ -231,7 +234,7 @@ Unit and integration tests cover URL, phone, message, QR, screenshot, email head
 - **No accounts or cloud sync**: History, profile, family codeword, and emergency card stay strictly on one device (up to 50 scans, unencrypted AsyncStorage).
 - **Online-only features**: Email header authentication analysis (`email-header`), Forward-to-Scan, WhatsApp bot forwarding, and third-party reputation lookups require a configured Supabase backend and secrets.
 - **Screenshot OCR availability**: On-device OCR runs via Apple Vision (iOS) and ML Kit (Android) in native builds; on web or when OCR finds no text, the flow falls back to manual review and the 7-signal guided checklist.
-- **Push notifications not yet implemented**: The `enablePushAlerts` feature flag defaults to `false` and push token registration is not wired into app flows.
+- **Alert notification delivery depends on a native build**: The `subscribe-alerts` function, `sync-alerts` push dispatch, and `push_tokens` migration are deployed. Remote push still requires a native iOS/Android build with `expo-notifications` and valid EAS push credentials for the app; without those, on-device alert checks and local notifications work while the app is open (no web notifications).
 - **iOS native bridge note**: The generated `ios/` project includes a manual iOS 27 scene lifecycle bridge and native extensions (`KlikNietShareExtension`, `KlikNietSmsFilter`) that must be preserved before running a clean prebuild. See [`docs/BETA-SMOKE-MATRIX.md`](docs/BETA-SMOKE-MATRIX.md) for current release verification details.
 
 ## Development
@@ -251,7 +254,8 @@ All third-party API keys stay server-side inside Deno Edge Functions under `supa
 | `ip-reputation/` | Multi-provider IP reputation check (`proxycheck.io`, Scamalytics, AbuseIPDB, GreyNoise Community, IP2Location.io fallback) |
 | `email-header/` | Raw email header parser (SPF, DKIM, DMARC, routing relay IPs) |
 | `email-inbound/` / `forwarded-scans/` | Forward-to-Scan ingestion (in-memory only, 24h TTL) and result retrieval |
-| `safeonweb-rss/` / `sync-alerts/` | Official Benelux RSS/Atom feed proxy and alert sync |
+| `safeonweb-rss/` / `sync-alerts/` | Official Benelux RSS/Atom feed proxy, alert sync, and notification dispatch |
+| `subscribe-alerts/` | Opt-in push subscription registration for alert notifications |
 | `sync-threats/` / `threat-lookup/` | Public phishing threat feed sync and lookup |
 | `whatsapp-webhook/` | Optional WhatsApp forwarding bot webhook |
 | `analytics/` | Inactive infrastructure (no active callers in app flows) |
@@ -264,6 +268,7 @@ Database schema and RLS migrations live in `supabase/migrations/`:
 - `20261231104312_alerts_source_url_unique_constraint.sql`
 - `20261231161850_forwarded_scans.sql`
 - `20270101102357_alerts_locale_and_realtime.sql`
+- `20270102141500_alert_notifications.sql`
 </details>
 
 <details>
@@ -303,6 +308,7 @@ app/                        Expo Router screens (file-based navigation)
   family-safety.tsx         Local family codeword & 5 anti-scam rules
   quiz.tsx                  Interactive phishing practice quiz
   history.tsx               Local scan history (max 50 items)
+  notifications.tsx         Alert notification preferences (topics, regions, orgs, keywords)
   onboarding.tsx            First-launch flow
   privacy.tsx / faq.tsx     Privacy disclosures & FAQ
 src/

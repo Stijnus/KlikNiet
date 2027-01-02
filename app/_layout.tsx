@@ -22,8 +22,10 @@ import {
 
 import { AppLoadingSplash } from "../src/components/AppLoadingSplash";
 import { ErrorBoundary } from "../src/components/ErrorBoundary";
+import { NotificationRuntime } from "../src/components/NotificationRuntime";
 import { AppStateProvider } from "../src/state/app-state";
 import { ConfigProvider } from "../src/state/ConfigContext";
+import { NotificationPreferencesProvider } from "../src/state/NotificationPreferencesContext";
 import { ProfileProvider } from "../src/state/ProfileContext";
 import { ThemeProvider, useTheme } from "../src/theme/ThemeContext";
 import {
@@ -81,6 +83,7 @@ function RootLayout() {
 
   const [onboardingReady, setOnboardingReady] = useState(false);
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
+  const [navigationReady, setNavigationReady] = useState(false);
 
   useEffect(() => {
     registerCrashReportingNavigationContainer(navigationRef);
@@ -111,6 +114,7 @@ function RootLayout() {
         return;
       }
 
+      setNavigationReady(true);
       markCrashReportingAppLoaded();
 
       const onOnboardingScreen = segments[0] === "onboarding";
@@ -141,14 +145,19 @@ function RootLayout() {
 
   return (
     <ConfigProvider>
-      <ProfileProvider>
-        <AppStateProvider>
-          <ShareIntentHandler />
-          <ThemeProvider>
-            <ThemedRootStack />
-          </ThemeProvider>
-        </AppStateProvider>
-      </ProfileProvider>
+      <NotificationPreferencesProvider>
+        <ProfileProvider>
+          <AppStateProvider>
+            <ShareIntentHandler />
+            <ThemeProvider>
+              <ThemedRootStack />
+              <ErrorBoundary>
+                <NotificationRuntime navigationReady={navigationReady} />
+              </ErrorBoundary>
+            </ThemeProvider>
+          </AppStateProvider>
+        </ProfileProvider>
+      </NotificationPreferencesProvider>
     </ConfigProvider>
   );
 }

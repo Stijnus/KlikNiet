@@ -38,6 +38,7 @@ import {
 } from "../services/screenshot-analysis";
 import { analyzeQr, prepareQrInput } from "../services/qr-analysis";
 import { analyzeLinkWithReputation } from "../services/link-reputation-analysis";
+import { cleanupSharedImageUri } from "../utils/shared-image-cleanup";
 import { fetchTellows, buildTellowsReasons, buildTellowsEvidence } from "../services/phone-reputation";
 import {
   fetchEmailHeaderAnalysis,
@@ -248,7 +249,12 @@ export function AppStateProvider({ children }: PropsWithChildren) {
           });
 
           if (!result.canceled && result.assets?.[0]) {
-            dispatch({ type: "SET_SCREENSHOT_ASSET", asset: createScreenshotAsset(result.assets[0]) });
+            const previousUri = state.screenshot.input.asset?.uri;
+            const nextAsset = createScreenshotAsset(result.assets[0]);
+            if (previousUri && previousUri !== nextAsset.uri) {
+              void cleanupSharedImageUri(previousUri);
+            }
+            dispatch({ type: "SET_SCREENSHOT_ASSET", asset: nextAsset });
           }
         } catch {
           dispatch({ type: "SET_SCREENSHOT_ERROR", error: t("error.analysis.failed") });
@@ -274,13 +280,21 @@ export function AppStateProvider({ children }: PropsWithChildren) {
           });
 
           if (!result.canceled && result.assets?.[0]) {
-            dispatch({ type: "SET_SCREENSHOT_ASSET", asset: createScreenshotAsset(result.assets[0]) });
+            const previousUri = state.screenshot.input.asset?.uri;
+            const nextAsset = createScreenshotAsset(result.assets[0]);
+            if (previousUri && previousUri !== nextAsset.uri) {
+              void cleanupSharedImageUri(previousUri);
+            }
+            dispatch({ type: "SET_SCREENSHOT_ASSET", asset: nextAsset });
           }
         } catch {
           dispatch({ type: "SET_SCREENSHOT_ERROR", error: t("error.analysis.failed") });
         }
       },
-      clearScreenshotSelection: () => dispatch({ type: "CLEAR_SCREENSHOT" }),
+      clearScreenshotSelection: () => {
+        void cleanupSharedImageUri(state.screenshot.input.asset?.uri);
+        dispatch({ type: "CLEAR_SCREENSHOT" });
+      },
       toggleScreenshotSignal: (signal) => dispatch({ type: "TOGGLE_SCREENSHOT_SIGNAL", signal }),
       setScreenshotSignal: (signal, value) => dispatch({ type: "SET_SCREENSHOT_SIGNAL", signal, value }),
       setScreenshotExtractedText: (text, detectedChannel) =>
@@ -304,7 +318,9 @@ export function AppStateProvider({ children }: PropsWithChildren) {
             }
           }
           const screenshotResult = analyzeScreenshotCombined(state.screenshot.input, config, linkResults);
+          const completedUri = state.screenshot.input.asset?.uri;
           dispatch({ type: "SET_SCREENSHOT_RESULT", result: screenshotResult });
+          void cleanupSharedImageUri(completedUri);
           void addScanResult(screenshotResult);
           return true;
         } catch {
@@ -469,6 +485,10 @@ export function AppStateProvider({ children }: PropsWithChildren) {
           asset.height = dimensions.height;
         } catch {
           // dimensions stay 0 if we can't read them
+        }
+        const previousUri = state.screenshot.input.asset?.uri;
+        if (previousUri && previousUri !== uri) {
+          void cleanupSharedImageUri(previousUri);
         }
         dispatch({ type: "SET_SCREENSHOT_ASSET", asset });
       },

@@ -11,6 +11,7 @@ import { Button } from "../src/components/Button";
 import { ErrorBoundary } from "../src/components/ErrorBoundary";
 import { FlowHeader } from "../src/components/FlowHeader";
 import { Icon } from "../src/components/Icon";
+import { LatestAlertsSection } from "../src/components/LatestAlertsSection";
 import { RiskBadge } from "../src/components/RiskBadge";
 import { Screen } from "../src/components/Screen";
 import { ServiceBanner } from "../src/components/ServiceBanner";
@@ -326,6 +327,8 @@ function ResultScreen() {
           ) : null}
         </Row>
       </Stack>
+
+      {currentResult ? <LatestAlertsSection /> : null}
 
       <Meta color={themeColors.textMuted} align="center" style={{ marginTop: 8 }}>
         {t("result.disclaimer")}

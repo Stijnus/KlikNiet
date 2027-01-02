@@ -12,15 +12,18 @@ export async function submitReport(result: ScanResult, inputRaw: string): Promis
       severity: reason.severity,
     }));
 
-    const { error } = await getSupabaseClient().from("reports").insert({
-      scan_kind: result.kind,
-      risk_level: result.risk,
-      headline: result.headline,
-      summary: result.summary,
-      reasons,
-      input_raw: inputRaw,
+    const { data, error } = await getSupabaseClient().functions.invoke("submit-report", {
+      body: {
+        scan_kind: result.kind,
+        risk_level: result.risk,
+        headline: result.headline.slice(0, 300),
+        summary: result.summary.slice(0, 1000),
+        reasons,
+        input_raw: inputRaw.slice(0, 10_000),
+      },
     });
-    return !error;
+    if (error) return false;
+    return Boolean(data && typeof data === "object" && (data as { ok?: unknown }).ok === true);
   } catch {
     return false;
   }

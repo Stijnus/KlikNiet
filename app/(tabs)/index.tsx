@@ -13,9 +13,11 @@ import { Icon, type IconName } from "../../src/components/Icon";
 import { TopBar } from "../../src/components/TopBar";
 import { alertRepo, subscribeToAlerts } from "../../src/repositories/alerts";
 import { countUnreadAlerts, getAlertsLastSeen } from "../../src/repositories/alert-read-state";
+import { matchesNotificationPreferences } from "../../src/services/alert-notification-matching";
 import { classifyScanInput } from "../../src/services/input-classifier";
 import { useAppState } from "../../src/state/app-state";
 import { useConfig } from "../../src/state/ConfigContext";
+import { useNotificationPreferences } from "../../src/state/NotificationPreferencesContext";
 import { layout, opacity, radii, shadows, spacing } from "../../src/theme/tokens";
 import { useTheme } from "../../src/theme/ThemeContext";
 import { Row, Stack } from "../../src/components/ui/Layout";
@@ -74,6 +76,7 @@ export default function HomeScreen() {
   const { colors, gradients, isDark } = useTheme();
   const { setLinkInput, setPhoneNumber, setMessageInput, setMessageSource, setEmailHeaderInput } = useAppState();
   const config = useConfig();
+  const { preferences: notificationPreferences } = useNotificationPreferences();
   const locale = useLocale();
   const t = useT();
   const countryProfile = getCountryProfile(config.country);
@@ -112,7 +115,10 @@ export default function HomeScreen() {
     }, [config.country, locale]),
   );
 
-  const unreadCount = countUnreadAlerts(alerts, lastSeenAt);
+  const notificationAlerts = notificationPreferences.enabled
+    ? alerts.filter((alert) => matchesNotificationPreferences(alert, notificationPreferences))
+    : alerts;
+  const unreadCount = countUnreadAlerts(notificationAlerts, lastSeenAt);
   const hasAlerts = alerts.length > 0;
 
   const handleQuickCheck = () => {
@@ -385,22 +391,23 @@ export default function HomeScreen() {
           {/* Recent Alerts Preview */}
           <Stack gap="xs">
             <Row justify="space-between" align="center">
-              <Label color={colors.textSoft}>{t("home.alerts.headline")}</Label>
+              <Label color={colors.textSoft} accessibilityRole="header">{t("home.alerts.headline")}</Label>
               {hasAlerts ? (
                 <Pressable
                   onPress={() => router.navigate("/alerts")}
                   accessibilityRole="button"
+                  accessibilityLabel={t("alerts.viewAll", { count: alerts.length })}
                   hitSlop={spacing.xs}
                 >
                   <Text style={[styles.seeAll, { color: colors.jade }]}>
-                    {t("home.alerts.location", { country: t(countryProfile.labelKey) })}
+                    {t("alerts.viewAll", { count: alerts.length })}
                   </Text>
                 </Pressable>
               ) : null}
             </Row>
             {!alertsLoaded ? null : hasAlerts ? (
               <Stack gap="sm">
-                {alerts.slice(0, 2).map((alert) => (
+                {alerts.slice(0, 3).map((alert) => (
                   <AlertCard key={alert.id} alert={alert} variant="brief" />
                 ))}
               </Stack>

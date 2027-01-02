@@ -6,9 +6,12 @@ import type { SupportedLocale } from "../../i18n/types";
 import type { IAlertRepository } from "../interfaces/IAlertRepository";
 import { LocalAlertRepository } from "../local/alerts";
 import { createLiveAlertRepository } from "../safeonweb-rss";
+import { curateAlertFeed } from "../alert-curation";
 import { getSupabaseClient } from "../../lib/supabase";
 
 const CACHE_KEY = "@klikniet/cache/alerts";
+const MAX_MERGED_ALERTS = 60;
+const DATABASE_ALERT_LIMIT = 100;
 const VALID_CATEGORIES = new Set<AlertCategory>(["phishing", "data_breach", "banking", "delivery", "outage", "other"]);
 
 type AlertCacheStorage = Pick<typeof AsyncStorage, "getItem" | "setItem">;
@@ -84,7 +87,7 @@ export class RemoteAlertRepository implements IAlertRepository {
         if (allowed && typeof (query as unknown as { in?: unknown }).in === "function") {
           query = (query as unknown as { in: (col: string, vals: string[]) => typeof query }).in("locale", allowed);
         }
-        const { data, error } = await query.order("created_at", { ascending: false }).limit(60);
+        const { data, error } = await query.order("created_at", { ascending: false }).limit(DATABASE_ALERT_LIMIT);
         if (error || !data) throw new Error("Alerts unavailable");
         return (data as Record<string, unknown>[])
           .filter((row) => {
@@ -98,10 +101,11 @@ export class RemoteAlertRepository implements IAlertRepository {
     const databaseAlerts = database.status === "fulfilled" ? database.value : [];
     const feedAlerts = feed.status === "fulfilled" ? feed.value : [];
     const liveFeedAlerts = feedAlerts.filter((alert) => !alert.evergreen);
-    const live = [...liveFeedAlerts, ...databaseAlerts];
-    if (live.length > 0) {
-      const fresh = [...new Map(live.map((alert) => [alert.sourceUrl ?? alert.id, alert])).values()]
-        .sort((a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0)).slice(0, 24);
+    // Put live feed entries last so they win same-day ties against database
+    // copies of the same story; curation handles recency and duplicates.
+    const live = [...databaseAlerts, ...liveFeedAlerts];
+    const fresh = curateAlertFeed(live, MAX_MERGED_ALERTS);
+    if (fresh.length > 0) {
       try {
         await this.storage.setItem(cacheKey, JSON.stringify(fresh));
       } catch {
@@ -110,10 +114,14 @@ export class RemoteAlertRepository implements IAlertRepository {
       return fresh;
     }
     if (Array.isArray(cached) && cached.length > 0) {
-      const news = cached.filter((alert) => !alert.evergreen && alert.source !== "KlikNiet redactie");
+      const news = curateAlertFeed(
+        cached.filter((alert) => !alert.evergreen && alert.source !== "KlikNiet redactie"),
+        MAX_MERGED_ALERTS,
+      );
       if (news.length > 0) return news;
     }
-    return feedAlerts.length > 0 ? feedAlerts : new LocalAlertRepository().getAlerts(country);
+    const curatedFeed = curateAlertFeed(feedAlerts, MAX_MERGED_ALERTS);
+    return curatedFeed.length > 0 ? curatedFeed : new LocalAlertRepository().getAlerts(country);
   }
 }
 

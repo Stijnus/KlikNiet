@@ -31,6 +31,10 @@ test("feed proxy routes only its fixed sources and preserves RSS or Atom", async
     ["afm", "https://www.afm.nl/nl-nl/rss-feed/waarschuwingen-afm", rss, "application/rss+xml; charset=utf-8"],
     ["politie", "https://rss.politie.nl/rss/algemeen/nb/alle-nieuwsberichten.xml", rss, "application/rss+xml; charset=utf-8"],
     ["bee-secure", "https://www.bee-secure.lu/fr/tag/arnaque/feed/", rss, "application/rss+xml; charset=utf-8"],
+    ["ccb-nl", "https://ccb.belgium.be/nl/news.xml", rss, "application/rss+xml; charset=utf-8"],
+    ["ccb-fr", "https://ccb.belgium.be/fr/news.xml", rss, "application/rss+xml; charset=utf-8"],
+    ["politie-be-nl", "https://www.politie.be/5998/nl/nieuws.rss", rss, "application/rss+xml; charset=utf-8"],
+    ["politie-be-fr", "https://www.politie.be/5998/fr/actualites.rss", rss, "application/rss+xml; charset=utf-8"],
   ];
   for (const [name, expectedUrl, body, contentType] of feeds) {
     const handler = loadHandler(async (url) => {

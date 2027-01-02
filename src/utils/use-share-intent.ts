@@ -13,6 +13,44 @@ function parseMessageSource(raw: string | null): MessageSource | null {
   return VALID_SOURCES.includes(normalized) ? normalized : null;
 }
 
+/**
+ * Parses query parameters using RFC-3986 percent decoding without converting '+' to space,
+ * matching iOS URLComponents output so international phone numbers like "+32 470 ..." stay intact.
+ */
+function parseShareQueryParams(url: string): Map<string, string[]> | null {
+  try {
+    new URL(url);
+  } catch {
+    return null;
+  }
+  const queryStart = url.indexOf("?");
+  if (queryStart === -1) return new Map();
+  const hashStart = url.indexOf("#", queryStart + 1);
+  const rawQuery = url.slice(queryStart + 1, hashStart === -1 ? undefined : hashStart);
+  const params = new Map<string, string[]>();
+  if (!rawQuery) return params;
+
+  try {
+    for (const segment of rawQuery.split("&")) {
+      if (!segment) continue;
+      const eqIndex = segment.indexOf("=");
+      const rawKey = eqIndex === -1 ? segment : segment.slice(0, eqIndex);
+      const rawValue = eqIndex === -1 ? "" : segment.slice(eqIndex + 1);
+      const key = decodeURIComponent(rawKey);
+      const value = decodeURIComponent(rawValue);
+      const list = params.get(key);
+      if (list) {
+        list.push(value);
+      } else {
+        params.set(key, [value]);
+      }
+    }
+  } catch {
+    return null;
+  }
+  return params;
+}
+
 export function useShareIntent() {
   const {
     setLinkInput,
@@ -87,15 +125,11 @@ export function useShareIntent() {
       const h = handlersRef.current;
 
       if (url.startsWith("klikniet://")) {
-        let params: URLSearchParams;
-        try {
-          // Decode once: Photos content URIs contain their own escaped path segments.
-          params = new URL(url).searchParams;
-        } catch {
-          return;
-        }
+        // Decode once without turning '+' into spaces (iOS URLComponents leaves '+' unencoded).
+        const params = parseShareQueryParams(url);
+        if (!params) return;
         const read = (key: string) => {
-          const values = params.getAll(key);
+          const values = params.get(key) ?? [];
           return values.length === 1 ? values[0] : null;
         };
         const sharedUrl = read("url");

@@ -47,6 +47,50 @@ class KlikNietOcrModule: NSObject {
     }
   }
 
+  @objc(cleanupSharedImage:resolver:rejecter:)
+  func cleanupSharedImage(
+    _ uri: String,
+    resolver: @escaping RCTPromiseResolveBlock,
+    rejecter: @escaping RCTPromiseRejectBlock
+  ) {
+    DispatchQueue.global(qos: .utility).async {
+      let fm = FileManager.default
+      guard
+        let containerURL = fm.containerURL(forSecurityApplicationGroupIdentifier: "group.be.klikniet.app"),
+        let rawURL = uri.hasPrefix("/") ? URL(fileURLWithPath: uri) : URL(string: uri),
+        rawURL.isFileURL
+      else {
+        resolver(false)
+        return
+      }
+
+      let containerPath = containerURL.standardizedFileURL.path
+      let normalizedContainer = containerPath.hasSuffix("/") ? containerPath : "\(containerPath)/"
+      let targetURL = rawURL.standardizedFileURL
+      let targetPath = targetURL.path
+
+      guard
+        targetPath.hasPrefix(normalizedContainer),
+        targetURL.lastPathComponent.hasPrefix("shared-image-")
+      else {
+        resolver(false)
+        return
+      }
+
+      guard fm.fileExists(atPath: targetPath) else {
+        resolver(false)
+        return
+      }
+
+      do {
+        try fm.removeItem(at: targetURL)
+        resolver(true)
+      } catch {
+        resolver(false)
+      }
+    }
+  }
+
   private static func cgOrientation(from orientation: UIImage.Orientation) -> CGImagePropertyOrientation {
     switch orientation {
     case .up: return .up

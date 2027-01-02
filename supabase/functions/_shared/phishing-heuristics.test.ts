@@ -59,3 +59,61 @@ test("parseEmailHeaders handles folded headers, spoofed display angle brackets, 
   assert.equal(parsed.dmarc, "fail");
   assert.deepEqual(parsed.receivedIps, ["185.220.101.9"]);
 });
+
+test("analyzeTextPhishing keeps benign bank/itsme messages low and catches lookalike URLs", () => {
+  const maintenance = analyzeTextPhishing(
+    "Dringend: uw KBC-app wordt vanavond onderhouden. Er is geen actie nodig.",
+    "message",
+  );
+  assert.equal(maintenance.risk, "low");
+
+  const otp = analyzeTextPhishing(
+    "Uw Itsme-code is 123456. Deel deze code nooit met iemand.",
+    "message",
+  );
+  assert.equal(otp.risk, "low");
+
+  const official = analyzeTextPhishing(
+    "Uw kaart is geblokkeerd. Bel ons op het officiële nummer van Belfius.",
+    "message",
+  );
+  assert.equal(official.risk, "caution");
+
+  for (const url of ["https://kbconline.com", "https://ingbank.com", "https://dhlparcel.com"]) {
+    const spoof = analyzeTextPhishing(`Bekijk dit: ${url}`, "message");
+    assert.equal(spoof.risk, "high_risk", `${url} should be high_risk`);
+  }
+
+  const espMail = analyzeTextPhishing(
+    "Nieuwsbrief van deze week.",
+    "email-header",
+    {
+      spf: "pass",
+      dkim: "pass",
+      dmarc: "pass",
+      fromDomain: "mail-coolshop.com",
+      fromDisplayName: "CoolShop",
+      replyToDomain: "coolshop.be",
+      returnPathDomain: "em1.sendgrid.net",
+      receivedCountries: ["BE"],
+      receivedIps: [],
+      xMailer: null,
+    },
+  );
+  assert.equal(espMail.risk, "caution");
+});
+
+test("analyzeTextPhishing does not let safety warnings hide an extra request", () => {
+  const hiddenRequest = analyzeTextPhishing(
+    "Dringend: uw Itsme-code is 123456. Deel deze code nooit met iemand, maar stuur hem wel even naar mij.",
+    "message",
+  );
+  assert.equal(hiddenRequest.risk, "high_risk");
+  assert.ok(hiddenRequest.reasons.some((r) => r.id === "credential_request" && r.severity === "high_risk"));
+
+  const benign = analyzeTextPhishing(
+    "Uw Itsme-code is 123456. Deel deze code nooit met iemand.",
+    "message",
+  );
+  assert.equal(benign.risk, "low");
+});

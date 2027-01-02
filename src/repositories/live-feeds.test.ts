@@ -6,8 +6,11 @@ import { LocalAlertRepository } from "./local/alerts";
 import {
   AfmAlertRepository,
   BeeSecureAlertRepository,
+  BiptAlertRepository,
+  CcbAlertRepository,
   CountryAlertRepository,
   EconomieAlertRepository,
+  FederalePolitieAlertRepository,
   FraudehelpdeskAlertRepository,
   FsmaAlertRepository,
   GbaAlertRepository,
@@ -18,6 +21,7 @@ import {
   createLiveAlertRepository,
   inferCategory,
   parseAlertRss,
+  parseBiptNewsHtml,
   parseFraudehelpdeskJson,
   parseFsmaWarningsHtml,
   parseGbaNewsHtml,
@@ -284,7 +288,32 @@ test("merging keeps partial successes, deduplicates links and IDs, sorts and bou
 
   const thirty = Array.from({ length: 30 }, (_, index) => alert(`many-${index + 1}`, (index % 28) + 1));
   const defaultCapped = await new MergedAlertRepository([{ getAlerts: async () => thirty }]).getAlerts("NL");
-  assert.equal(defaultCapped.length, 24);
+  assert.equal(defaultCapped.length, 30);
+});
+
+test("Federal Police RSS parses Belgian local dates and excludes recruitment notices", async () => {
+  const xml = rss(
+    item("Oplichters gearresteerd die tientallen slachtoffers maakten", "Di 29.12.2026 - 14:00") +
+    item("De rekruteringscampagne voor de Geïntegreerde Politie is gestart", "Ma 28.12.2026 - 09:00"),
+  );
+  const result = await new FederalePolitieAlertRepository(async () => new Response(xml)).getAlerts("BE", "nl");
+
+  assert.equal(result.length, 1);
+  assert.equal(result[0].title, "Oplichters gearresteerd die tientallen slachtoffers maakten");
+  assert.equal(result[0].createdAt, "2026-12-29T13:00:00.000Z");
+});
+
+test("CCB general feed drops exercises, hackathons and project calls before the item limit", async () => {
+  const xml = rss(
+    item("Wat als een deel van het licht morgen uitgaat? Nationale cybercrisisoefening SPARK 2026") +
+    item("Hack the Government 2026: recorddeelname voor de derde editie") +
+    item("SECURE lanceert een tweede Open Call voor kmo's") +
+    item("Black Friday luidt drukke periode voor online oplichters in"),
+  );
+  const result = await new CcbAlertRepository(async () => new Response(xml)).getAlerts("BE", "nl");
+
+  assert.equal(result.length, 1);
+  assert.match(result[0].title, /Black Friday/);
 });
 
 test("no usable merged feed permits the existing country-specific offline fallback", async () => {
@@ -349,6 +378,55 @@ test("default live countries keep serving a healthy feed when a second publisher
     assert.ok(calls.some((url) => url.includes("source=govcert")));
   } finally {
     globalThis.fetch = originalFetch;
+    if (originalUrl === undefined) delete process.env.EXPO_PUBLIC_SUPABASE_URL;
+    else process.env.EXPO_PUBLIC_SUPABASE_URL = originalUrl;
+  }
+});
+
+test("BIPT HTML parser keeps telecom fraud and spoofing warnings and skips general notices", () => {
+  const html = `
+    <ul class="list-group list-group-flush" id="search-results">
+      <li class="list-group-item">
+        <a href="/gebruikers/nieuws/raadpleging-over-de-eu-kids-act"><h2 class="h3">Raadpleging over de EU KIDS ACT</h2></a>
+        <div class="tags">Nieuws - <time datetime="2026-10-09 00:00">09/10/2026</time></div>
+        <div class="desc">Voor verantwoordelijke en betrouwbare internetruimten</div>
+      </li>
+      <li class="list-group-item">
+        <a href="/gebruikers/nieuws/aanpak-spoofing-telecomfraude"><h2 class="h3">BIPT pakt spoofing en telecomfraude verder aan</h2></a>
+        <div class="tags">Nieuws - <time datetime="2026-11-12 00:00">12/11/2026</time></div>
+        <div class="desc">Nieuwe maatregelen tegen smishing en nummermisbruik.</div>
+      </li>
+    </ul>
+  `;
+  const items = parseBiptNewsHtml(html);
+  assert.equal(items.length, 1);
+  assert.equal(items[0].source, "BIPT");
+  assert.equal(items[0].country, "BE");
+  assert.equal(items[0].sourceUrl, "https://www.bipt.be/gebruikers/nieuws/aanpak-spoofing-telecomfraude");
+  assert.equal(items[0].createdAt, "2026-11-12T00:00:00.000Z");
+});
+
+test("CCB, BIPT, and Federale Politie repositories route to locale-specific proxy sources", async () => {
+  const originalUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
+  process.env.EXPO_PUBLIC_SUPABASE_URL = "https://project.example";
+  const calls: string[] = [];
+  const fetcher = async (input: RequestInfo | URL) => {
+    const url = String(input);
+    calls.push(url);
+    if (url.includes("bipt")) {
+      return new Response(`<ul id="search-results"><li class="list-group-item"><a href="/utilisateurs/actualites/spoofing"><h2>Lutte contre le spoofing</h2></a><time datetime="2026-12-01 00:00">01/12/2026</time><div class="desc">Alerte fraude</div></li></ul>`);
+    }
+    return new Response(rss(item("Alerte cyberattaque et phishing")));
+  };
+  try {
+    await new CcbAlertRepository(fetcher).getAlerts("BE", "fr");
+    await new BiptAlertRepository(fetcher).getAlerts("BE", "fr");
+    await new FederalePolitieAlertRepository(fetcher).getAlerts("BE", "fr");
+    assert.deepEqual(
+      calls,
+      ["ccb-fr", "bipt-fr", "politie-be-fr"].map((s) => `https://project.example/functions/v1/safeonweb-rss?source=${s}`),
+    );
+  } finally {
     if (originalUrl === undefined) delete process.env.EXPO_PUBLIC_SUPABASE_URL;
     else process.env.EXPO_PUBLIC_SUPABASE_URL = originalUrl;
   }

@@ -6,6 +6,8 @@ import { getLocale, t } from "../i18n/index";
 import type { SupportedLocale } from "../i18n/types";
 import type { IAlertRepository } from "./interfaces/IAlertRepository";
 import { LocalAlertRepository } from "./local/alerts";
+import { curateAlertFeed, isConsumerRelevantNews } from "./alert-curation";
+import { parsePublicationDate } from "../utils/parse-publication-date";
 
 const SAFEONWEB_URLS: Record<"nl" | "fr" | "en", string> = {
   nl: "https://safeonweb.be/nl/actueel",
@@ -23,6 +25,18 @@ const GBA_URLS: Record<"nl" | "fr", string> = {
   nl: "https://www.gegevensbeschermingsautoriteit.be/burger/nieuws",
   fr: "https://www.autoriteprotectiondonnees.be/citoyen/actualites",
 };
+const CCB_URLS: Record<"nl" | "fr", string> = {
+  nl: "https://ccb.belgium.be/nl/news.xml",
+  fr: "https://ccb.belgium.be/fr/news.xml",
+};
+const BIPT_URLS: Record<"nl" | "fr", string> = {
+  nl: "https://www.bipt.be/gebruikers/zoeken?tgGroup=users&type%5B0%5D=news",
+  fr: "https://www.ibpt.be/utilisateurs/recherche?tgGroup=users&type%5B0%5D=news",
+};
+const FEDERALE_POLITIE_URLS: Record<"nl" | "fr", string> = {
+  nl: "https://www.politie.be/5998/nl/nieuws.rss",
+  fr: "https://www.politie.be/5998/fr/actualites.rss",
+};
 const FRAUDEHELPDESK_URL = "https://www.fraudehelpdesk.nl/wp-json/wp/v2/false_email?per_page=12";
 const AFM_FEED_URL = "https://www.afm.nl/nl-nl/rss-feed/waarschuwingen-afm";
 const POLITIE_FEED_URL = "https://rss.politie.nl/rss/algemeen/nb/alle-nieuwsberichten.xml";
@@ -30,7 +44,7 @@ const BEE_SECURE_FR_FEED_URL = "https://www.bee-secure.lu/fr/tag/arnaque/feed/";
 const BEE_SECURE_DE_FEED_URL = "https://www.bee-secure.lu/de/tag/betrug/feed/";
 const GOVCERT_LU_ANNOUNCEMENTS_URL = "https://govcert.lu/announcements/";
 const MAX_ALERTS = 12;
-const DEFAULT_MERGED_MAX_ALERTS = 24;
+const DEFAULT_MERGED_MAX_ALERTS = 60;
 
 function resolveRssUrl(source: string, directUrl: string): string {
   const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
@@ -115,9 +129,7 @@ function idFrom(prefix: string, link: string | null, title: string, index: numbe
 }
 
 function createdAtFrom(pubDate: string | null): string {
-  if (!pubDate) return "";
-  const date = new Date(pubDate);
-  return Number.isNaN(date.getTime()) ? "" : date.toISOString();
+  return parsePublicationDate(pubDate);
 }
 
 function createdAtFromIsoDate(value: string): string {
@@ -184,11 +196,11 @@ function feedText(value: unknown): string | null {
 
 // shortcut: general feeds expose only recent entries; use dedicated fraud feeds when available.
 function isFraudAlert(alert: AlertItem): boolean {
-  return /(phishing|fraud|oplicht|bankhelpdesk|nepagent|nepbank|smishing|vishing|\bscam|malafide|valse webshop|online aankoop|online shop|temu|cyber|datalek|hack|ransomware|identiteitsdiefstal|babbeltruc|whatsapp-?fraude|arnaque|hameçonnage|escroquerie|faux|fahnd|betrug|cyberattaque|fuite de donn)/i.test(`${alert.title} ${alert.summary}`);
+  return isConsumerRelevantNews(alert.title, alert.summary);
 }
 
 function isGbaRelevant(alert: AlertItem): boolean {
-  return /(datalek|inbreuk|phishing|fraude|fuite|violation|scam|oplicht|waarschuwing|alerte|breach|cyber|hack|kraken|beveiliging|sécurité|rijksregisternummer|persoonsgegevens|données personnelles|sanctie|boete|amende|klacht|plainte|camerabewaking|surveillance)/i.test(`${alert.title} ${alert.summary}`);
+  return isConsumerRelevantNews(alert.title, alert.summary);
 }
 
 export function parseAlertRss(
@@ -440,6 +452,52 @@ export function parseGbaNewsHtml(html: string, baseOrigin = "https://www.gegeven
   return alerts;
 }
 
+export function parseBiptNewsHtml(
+  html: string,
+  baseOrigin = "https://www.bipt.be",
+  source = "BIPT",
+  limit = 12,
+): AlertItem[] {
+  const alerts: AlertItem[] = [];
+  const chunks = html.split(/<li\s+class="list-group-item"[^>]*>/i).slice(1);
+
+  for (const rawChunk of chunks) {
+    const chunk = rawChunk.split(/<\/li>/i)[0] ?? rawChunk;
+    const linkMatch = chunk.match(/<a\s+href="([^"]+)"[^>]*>[\s\S]*?<h2[^>]*>([\s\S]*?)<\/h2>[\s\S]*?<\/a>/i);
+    if (!linkMatch) continue;
+    const rawHref = decodeHtmlEntities(linkMatch[1]).trim();
+    const title = normalizeHtmlText(linkMatch[2]);
+    const rawDesc = chunk.match(/<div\s+class="desc"[^>]*>([\s\S]*?)<\/div>/i)?.[1] ?? "";
+    const summary = normalizeHtmlText(rawDesc).slice(0, 260);
+    const timeAttr = chunk.match(/<time\s+datetime="([^"]+)"/i)?.[1] ?? "";
+    const timeText = chunk.match(/<time[^>]*>([\s\S]*?)<\/time>/i)?.[1] ?? "";
+    const isoDate = timeAttr.match(/(\d{4}-\d{2}-\d{2})/)?.[1];
+    const createdAt = (isoDate ? createdAtFromIsoDate(isoDate) : "") || createdAtFromDmy(normalizeHtmlText(timeText));
+    if (!title || !rawHref) continue;
+    const sourceUrl = rawHref.startsWith("http")
+      ? rawHref
+      : `${baseOrigin}${rawHref.startsWith("/") ? "" : "/"}${rawHref}`;
+    const candidate: AlertItem = {
+      id: idFrom("bipt", sourceUrl, title, alerts.length),
+      title,
+      summary: summary || title,
+      tag: source,
+      risk: inferRisk(title, summary),
+      category: inferCategory(title, summary, source),
+      createdAt,
+      source,
+      sourceUrl,
+      country: "BE",
+    };
+    if (isFraudAlert(candidate)) {
+      alerts.push(candidate);
+      if (alerts.length >= limit) break;
+    }
+  }
+
+  return alerts;
+}
+
 export class RssAlertRepository implements IAlertRepository {
   constructor(
     private readonly country: CountryCode,
@@ -536,6 +594,80 @@ export class GbaAlertRepository implements IAlertRepository {
     const alerts = parseGbaNewsHtml(await response.text(), origin);
     if (alerts.length === 0) {
       throw new Error("GBA news returned no usable alerts");
+    }
+    return alerts;
+  }
+}
+
+export class CcbAlertRepository implements IAlertRepository {
+  constructor(
+    private readonly fetcher: FetchLike = fetchWithTimeout,
+    private readonly rssUrlOverride?: string,
+  ) {}
+
+  async getAlerts(_country: CountryCode = "BE", locale: SupportedLocale = getLocale()): Promise<AlertItem[]> {
+    const lang: "nl" | "fr" = locale === "fr" ? "fr" : "nl";
+    const url = this.rssUrlOverride ?? resolveRssUrl(`ccb-${lang}`, CCB_URLS[lang]);
+    const response = await this.fetcher(url, {
+      headers: {
+        Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml",
+      },
+    });
+    if (!response.ok) {
+      throw new Error(`CCB feed failed with ${response.status}`);
+    }
+    const alerts = parseAlertRss(await response.text(), "BE", "CCB", "ccb", isFraudAlert);
+    if (alerts.length === 0) {
+      throw new Error("CCB RSS returned no usable alerts");
+    }
+    return alerts;
+  }
+}
+
+export class BiptAlertRepository implements IAlertRepository {
+  constructor(
+    private readonly fetcher: FetchLike = fetchWithTimeout,
+    private readonly urlOverride?: string,
+  ) {}
+
+  async getAlerts(_country: CountryCode = "BE", locale: SupportedLocale = getLocale()): Promise<AlertItem[]> {
+    const lang: "nl" | "fr" = locale === "fr" ? "fr" : "nl";
+    const origin = lang === "fr" ? "https://www.ibpt.be" : "https://www.bipt.be";
+    const source = lang === "fr" ? "IBPT" : "BIPT";
+    const url = this.urlOverride ?? resolveRssUrl(`bipt-${lang}`, BIPT_URLS[lang]);
+    const response = await this.fetcher(url, { headers: { Accept: "text/html" } });
+    if (!response.ok) {
+      throw new Error(`${source} news failed with ${response.status}`);
+    }
+    const alerts = parseBiptNewsHtml(await response.text(), origin, source);
+    if (alerts.length === 0) {
+      throw new Error(`${source} news returned no usable alerts`);
+    }
+    return alerts;
+  }
+}
+
+export class FederalePolitieAlertRepository implements IAlertRepository {
+  constructor(
+    private readonly fetcher: FetchLike = fetchWithTimeout,
+    private readonly rssUrlOverride?: string,
+  ) {}
+
+  async getAlerts(_country: CountryCode = "BE", locale: SupportedLocale = getLocale()): Promise<AlertItem[]> {
+    const lang: "nl" | "fr" = locale === "fr" ? "fr" : "nl";
+    const source = lang === "fr" ? "Police Fédérale" : "Federale Politie";
+    const url = this.rssUrlOverride ?? resolveRssUrl(`politie-be-${lang}`, FEDERALE_POLITIE_URLS[lang]);
+    const response = await this.fetcher(url, {
+      headers: {
+        Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml",
+      },
+    });
+    if (!response.ok) {
+      throw new Error(`${source} feed failed with ${response.status}`);
+    }
+    const alerts = parseAlertRss(await response.text(), "BE", source, "politie-be", isFraudAlert);
+    if (alerts.length === 0) {
+      throw new Error(`${source} RSS returned no usable alerts`);
     }
     return alerts;
   }
@@ -745,15 +877,23 @@ export class MergedAlertRepository implements IAlertRepository {
   async getAlerts(country: CountryCode, locale?: SupportedLocale): Promise<AlertItem[]> {
     const results = await Promise.allSettled(this.repositories.map((repository) => repository.getAlerts(country, locale)));
     const alerts = results.flatMap((result) => result.status === "fulfilled" ? result.value : []);
-    if (alerts.length === 0) throw new Error("No live alerts available");
-    return [...new Map(alerts.map((alert) => [alert.sourceUrl ?? alert.id, alert])).values()]
-      .sort((a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0)).slice(0, this.maxAlerts);
+    const curated = curateAlertFeed(alerts, this.maxAlerts);
+    if (curated.length === 0) throw new Error("No live alerts available");
+    return curated;
   }
 }
 
 export function createLiveAlertRepository(): IAlertRepository {
   return new CountryAlertRepository({
-    BE: new MergedAlertRepository([new SafeonwebAlertRepository(), new FsmaAlertRepository(), new EconomieAlertRepository(), new GbaAlertRepository()]),
+    BE: new MergedAlertRepository([
+      new SafeonwebAlertRepository(),
+      new FsmaAlertRepository(),
+      new GbaAlertRepository(),
+      new BiptAlertRepository(),
+      new CcbAlertRepository(),
+      new FederalePolitieAlertRepository(),
+      new EconomieAlertRepository(),
+    ]),
     NL: new MergedAlertRepository([new FraudehelpdeskAlertRepository(), new AfmAlertRepository(), new PolitieAlertRepository()]),
     LU: new MergedAlertRepository([new GovcertLuAlertRepository(), new BeeSecureAlertRepository()]),
   }, new LocalAlertRepository());

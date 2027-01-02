@@ -36,6 +36,18 @@ const sections = [
     body: "privacy.section.camera.body",
   },
   {
+    id: "notifications",
+    icon: "notifications-outline" as const,
+    title: "privacy.section.notifications.title",
+    body: "privacy.section.notifications.body",
+  },
+  {
+    id: "channels",
+    icon: "git-branch-outline" as const,
+    title: "privacy.section.channels.title",
+    body: "privacy.section.channels.body",
+  },
+  {
     id: "open",
     icon: "information-circle-outline" as const,
     title: "privacy.section.contact.title",

@@ -1,4 +1,4 @@
-import { useFocusEffect } from "expo-router";
+import { router, useFocusEffect, type Href } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { AppState, RefreshControl, ScrollView } from "react-native";
 
@@ -13,8 +13,8 @@ import { TopBar } from "../../src/components/TopBar";
 import { alertRepo, subscribeToAlerts } from "../../src/repositories/alerts";
 import { markAlertsSeen } from "../../src/repositories/alert-read-state";
 import { useConfig } from "../../src/state/ConfigContext";
-import { Stack } from "../../src/components/ui/Layout";
-import { Body } from "../../src/components/ui/Typography";
+import { Row, Stack } from "../../src/components/ui/Layout";
+import { Body, Title } from "../../src/components/ui/Typography";
 import { Surface } from "../../src/components/ui/Surface";
 import { useThemeColors } from "../../src/theme/ThemeContext";
 import { useLocale, useT } from "../../src/i18n/index";
@@ -167,6 +167,28 @@ export default function AlertsScreen() {
   } else {
     body = (
       <Stack gap="sm">
+        <Row justify="flex-end">
+          <Button
+            variant="ghost"
+            size="sm"
+            icon="notifications-outline"
+            onPress={() => router.push("/notifications" as Href)}
+          >
+            {t("alerts.notificationsCta.button")}
+          </Button>
+        </Row>
+        <Surface tone="default" variant="panel" gap="xs">
+          <Title>{t("directory.cta.title")}</Title>
+          <Body color={colors.textSoft}>{t("directory.cta.body")}</Body>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon="search-outline"
+            onPress={() => router.push("/directory" as Href)}
+          >
+            {t("directory.cta.button")}
+          </Button>
+        </Surface>
         {isFallback ? (
           <Surface tone="quiet" variant="inset" gap="xs">
             <Body color={colors.textSoft}>{t("alerts.fallback.body")}</Body>

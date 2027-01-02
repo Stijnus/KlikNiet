@@ -23,8 +23,57 @@ public class AppDelegate: ExpoAppDelegate {
     bindReactNativeFactory(factory)
 
     self.launchOptions = launchOptions
+    excludeLocalStorageFromBackup()
+    cleanupStaleSharedImages()
 
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  private func excludeLocalStorageFromBackup() {
+    let fm = FileManager.default
+    var directories: [URL] = []
+
+    if let appSupport = try? fm.url(
+      for: .applicationSupportDirectory,
+      in: .userDomainMask,
+      appropriateFor: nil,
+      create: true
+    ) {
+      directories.append(appSupport)
+    }
+    if let docs = fm.urls(for: .documentDirectory, in: .userDomainMask).first {
+      directories.append(docs)
+    }
+    if let groupContainer = fm.containerURL(forSecurityApplicationGroupIdentifier: "group.be.klikniet.app") {
+      directories.append(groupContainer)
+    }
+
+    for var url in directories {
+      var values = URLResourceValues()
+      values.isExcludedFromBackup = true
+      try? url.setResourceValues(values)
+    }
+  }
+
+  private func cleanupStaleSharedImages() {
+    let fm = FileManager.default
+    guard let groupContainer = fm.containerURL(forSecurityApplicationGroupIdentifier: "group.be.klikniet.app") else {
+      return
+    }
+    let cutoff = Date().addingTimeInterval(-5 * 60)
+    guard let files = try? fm.contentsOfDirectory(
+      at: groupContainer,
+      includingPropertiesForKeys: [.contentModificationDateKey],
+      options: [.skipsHiddenFiles]
+    ) else {
+      return
+    }
+    for fileURL in files where fileURL.lastPathComponent.hasPrefix("shared-image-") {
+      let modified = (try? fileURL.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+      if modified < cutoff {
+        try? fm.removeItem(at: fileURL)
+      }
+    }
   }
 
   // Linking API

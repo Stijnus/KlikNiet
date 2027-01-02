@@ -42,34 +42,43 @@ export interface AppConfig {
   emergencyContacts: EmergencyAction[];
 }
 
-export const defaultConfig: AppConfig = {
-  schemaVersion: 1,
-  country: "BE",
-  language: "auto",
-  theme: "system",
-  haptics: true,
-  releaseChannel: "beta",
-  betaNativeBuildUrls: {
-    ios: null,
-    android: null,
-  },
-  featureFlags: {
-    enableDomainAge: true,
-    enableSafeBrowsing: true,
-    enableVirusTotal: true,
-    enableTellows: true,
-    enableEmailHeader: true,
-    enableIpReputation: true,
-    enableLiveAlerts: true,
-    enablePushAlerts: false,
-    enableShareIn: true,
-    enableUniversalInput: true,
-    enableScreenshotOcr: true,
-    enableEmailForwarding: true,
-    enableWhatsAppBot: true,
-    enableNotificationScanner: true,
-  },
-  maintenanceMessage: null,
-  trustedDomains: getDefaultTrustedDomains("BE"),
-  emergencyContacts: getDefaultEmergencyContacts("BE"),
-};
+export function isBetaBuildEnv(appEnv?: string): boolean {
+  return (appEnv ?? process.env.EXPO_PUBLIC_APP_ENV) === "beta";
+}
+
+export function createDefaultConfig(appEnv?: string): AppConfig {
+  const beta = isBetaBuildEnv(appEnv);
+  return {
+    schemaVersion: 1,
+    country: "BE",
+    language: "auto",
+    theme: "system",
+    haptics: true,
+    releaseChannel: beta ? "beta" : "stable",
+    betaNativeBuildUrls: {
+      ios: null,
+      android: null,
+    },
+    featureFlags: {
+      enableDomainAge: true,
+      enableSafeBrowsing: true,
+      enableVirusTotal: true,
+      enableTellows: true,
+      enableEmailHeader: true,
+      enableIpReputation: true,
+      enableLiveAlerts: true,
+      enablePushAlerts: true,
+      enableShareIn: true,
+      enableUniversalInput: beta,
+      enableScreenshotOcr: beta,
+      enableEmailForwarding: beta,
+      enableWhatsAppBot: beta,
+      enableNotificationScanner: beta,
+    },
+    maintenanceMessage: null,
+    trustedDomains: getDefaultTrustedDomains("BE"),
+    emergencyContacts: getDefaultEmergencyContacts("BE"),
+  };
+}
+
+export const defaultConfig: AppConfig = createDefaultConfig();

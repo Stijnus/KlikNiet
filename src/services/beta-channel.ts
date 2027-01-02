@@ -30,11 +30,14 @@ export interface ReleaseChannelInfo {
 export type SwitchReleaseChannelResult =
   | {
       ok: true;
-      mode: "ota_reloaded" | "ota_no_update" | "local_preference";
+      mode: "ota_reloaded" | "local_preference";
       channel: ReleaseChannel;
     }
   | {
       ok: false;
+      mode: "ota_no_update" | "error";
+      channel: ReleaseChannel;
+      targetChannel: ReleaseChannel;
       error: string;
     };
 
@@ -127,26 +130,35 @@ export async function switchToReleaseChannel(
   }
 
   const isNativeBeta = updates.channel === "beta";
-  const headers: Record<string, string> | null =
-    target === "beta"
+  const currentChannel: ReleaseChannel = isNativeBeta ? "beta" : "stable";
+  const isReturningHome = target === currentChannel;
+  const headers: Record<string, string> | null = isReturningHome
+    ? null
+    : target === "beta"
       ? { "expo-channel-name": "beta" }
-      : isNativeBeta
-        ? { "expo-channel-name": "production" }
-        : null;
+      : { "expo-channel-name": "production" };
+
   try {
     try {
       updates.setUpdateRequestHeadersOverride(headers);
     } catch (overrideError) {
       const msg = overrideError instanceof Error ? overrideError.message : String(overrideError);
-      if (msg.includes("disableAntiBrickingMeasures")) {
+      if (isReturningHome && msg.includes("disableAntiBrickingMeasures")) {
         return {
           ok: true,
           mode: "local_preference",
-          channel: target,
+          channel: currentChannel,
         };
       }
-      throw overrideError;
+      return {
+        ok: false,
+        mode: "error",
+        channel: currentChannel,
+        targetChannel: target,
+        error: msg,
+      };
     }
+
     let check: { isAvailable: boolean };
     try {
       check = await updates.checkForUpdateAsync();
@@ -160,34 +172,52 @@ export async function switchToReleaseChannel(
       }
       const msg = checkError instanceof Error ? checkError.message : String(checkError);
       const isMissingChannel = /no channel named|status\s*code\s*404|\b404\b/i.test(msg);
-      if (isMissingChannel || (target === "stable" && !isNativeBeta)) {
+      if (isReturningHome) {
         return {
           ok: true,
           mode: "local_preference",
-          channel: target,
+          channel: currentChannel,
         };
       }
-      throw checkError;
+      if (isMissingChannel) {
+        return {
+          ok: false,
+          mode: "ota_no_update",
+          channel: currentChannel,
+          targetChannel: target,
+          error: "no_ota_update",
+        };
+      }
+      return {
+        ok: false,
+        mode: "error",
+        channel: currentChannel,
+        targetChannel: target,
+        error: msg,
+      };
     }
+
     if (!check.isAvailable) {
       if (headers !== null) {
         // Revert header override so the device remains cleanly on its embedded channel until an OTA exists.
         updates.setUpdateRequestHeadersOverride(null);
       }
-      if (target === "stable" && !isNativeBeta) {
-        // Already running the embedded production/stable binary with no newer OTA needed; persist local switch.
+      if (isReturningHome) {
         return {
           ok: true,
           mode: "local_preference",
-          channel: "stable",
+          channel: currentChannel,
         };
       }
       return {
-        ok: true,
+        ok: false,
         mode: "ota_no_update",
-        channel: target,
+        channel: currentChannel,
+        targetChannel: target,
+        error: "no_ota_update",
       };
     }
+
     await updates.fetchUpdateAsync();
     if (deps?.onBeforeReload) {
       await deps.onBeforeReload();
@@ -208,6 +238,9 @@ export async function switchToReleaseChannel(
     }
     return {
       ok: false,
+      mode: "error",
+      channel: currentChannel,
+      targetChannel: target,
       error: error instanceof Error ? error.message : String(error),
     };
   }

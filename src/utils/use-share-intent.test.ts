@@ -129,3 +129,15 @@ test("malformed app URLs do not interrupt the share listener", async () => {
   emit("klikniet://share?text=Still-working");
   assert.deepEqual(state.inputs, [{ kind: "message", value: "Still-working" }]);
 });
+
+test("unencoded plus signs from iOS URLComponents stay intact in phone numbers and text", async () => {
+  const { state, emit } = await createHarness("klikniet://share?text=+32%20470%2012%2034%2056&shareId=ios1");
+  emit("klikniet://share?text=%2B32%20470%2012%2034%2056&shareId=ios2");
+  emit("klikniet://share?text=50%25+bonus+a+b@example.com&shareId=ios3");
+  assert.deepEqual(state.inputs, [
+    { kind: "phone", value: "+32 470 12 34 56" },
+    { kind: "phone", value: "+32 470 12 34 56" },
+    { kind: "message", value: "50%+bonus+a+b@example.com" },
+  ]);
+  assert.deepEqual(state.routes, ["/number-check", "/number-check", "/message-check"]);
+});

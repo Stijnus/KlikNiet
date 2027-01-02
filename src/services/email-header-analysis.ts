@@ -28,6 +28,55 @@ export interface EmailHeaderAnalysis {
 const HIGH_RISK_RELAY_COUNTRIES = ["RU", "CN", "NG", "PK", "KP", "BY", "IR"];
 const BULK_MAILER_PATTERNS = ["phpmailer", "sendgrid", "mailchimp", "bulkmailer", "massmailer", "smtp2go"];
 const MULTI_PART_TLDS = ["co.uk", "org.uk", "net.uk", "com.au", "co.za", "co.jp", "com.br"];
+const FREEMAIL_DOMAINS = [
+  "gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "live.com", "msn.com",
+  "yahoo.com", "yahoo.fr", "yahoo.de", "icloud.com", "me.com", "proton.me", "protonmail.com",
+  "gmx.com", "gmx.de", "gmx.net", "web.de", "mail.ru", "yandex.com", "yandex.ru",
+  "aol.com", "tutanota.com", "tuta.io", "zoho.com",
+];
+const SUSPICIOUS_EMAIL_TLDS = [
+  ".click", ".top", ".xyz", ".ru", ".zip",
+  ".cfd", ".sbs", ".shop", ".online", ".site", ".icu", ".vip", ".buzz", ".cc", ".mov",
+];
+const KNOWN_ESP_DOMAINS = [
+  "sendgrid.net", "mcsv.net", "mcdlv.net", "rsgsv.net", "mailchimp.com", "amazonses.com",
+  "mailgun.org", "mailgun.net", "mailjet.com", "brevo.com", "sendinblue.com", "hubspotemail.net",
+  "postmarkapp.com", "sparkpostmail.com", "klaviyomail.com", "cmail19.com", "cmail20.com",
+  "createsend.com", "exacttarget.com", "salesforce.com", "zendesk.com", "freshdesk.com",
+  "intercom-mail.com", "constantcontact.com", "campaignmonitor.com",
+];
+
+function isDomainInList(domain: string, list: string[]): boolean {
+  const normalized = domain.toLowerCase().replace(/\.$/, "");
+  return list.some((entry) => normalized === entry || normalized.endsWith(`.${entry}`));
+}
+
+function isTrustedBrandDomain(domain: string): boolean {
+  return isDomainInList(domain, getAllTrustedDomains());
+}
+
+function hasBrandTokenInDomain(domain: string): boolean {
+  const normalized = domain.toLowerCase().replace(/\.$/, "");
+  if (isTrustedBrandDomain(normalized)) return false;
+  const labels = normalized.split(".").slice(0, -1).join(".");
+  const tokens = labels.split(/[.-]+/).filter(Boolean);
+  for (const keyword of getAllBrandKeywords()) {
+    const kw = keyword.toLowerCase().trim();
+    if (kw.length < 3 || kw === "bank" || kw === "post") continue;
+    if (kw.includes(" ")) {
+      if (labels.includes(kw.replace(/\s+/g, "-")) || labels.includes(kw.replace(/\s+/g, ""))) {
+        return true;
+      }
+      continue;
+    }
+    if (kw.length <= 4) {
+      if (tokens.includes(kw)) return true;
+    } else if (tokens.includes(kw) || labels.includes(kw)) {
+      return true;
+    }
+  }
+  return false;
+}
 
 function rootDomain(domain: string): string {
   const normalized = domain.toLowerCase().replace(/\.$/, "");
@@ -93,7 +142,21 @@ export function buildEmailHeaderReasons(response: EmailHeaderAnalysis): ScanReas
     });
   }
 
+  const noAuth = [response.spf, response.dkim, response.dmarc].every(
+    (value) => value === null || value === "none",
+  );
+  const hasAuthFail =
+    response.dmarc === "fail" || response.spf === "fail" || response.dkim === "fail";
+
   if (response.replyToDomain && response.fromDomain && !domainsAligned(response.replyToDomain, response.fromDomain)) {
+    const replyToLower = response.replyToDomain.toLowerCase().replace(/\.$/, "");
+    const replyToHighRisk =
+      isDomainInList(replyToLower, FREEMAIL_DOMAINS) ||
+      SUSPICIOUS_EMAIL_TLDS.some((tld) => replyToLower.endsWith(tld)) ||
+      (isTrustedBrandDomain(response.fromDomain) && !isTrustedBrandDomain(replyToLower)) ||
+      hasBrandTokenInDomain(replyToLower) ||
+      hasAuthFail ||
+      noAuth;
     reasons.push({
       id: "email-replyto-mismatch",
       label: t("emailHeader.reason.replyToMismatch.label"),
@@ -101,7 +164,7 @@ export function buildEmailHeaderReasons(response: EmailHeaderAnalysis): ScanReas
         fromDomain: response.fromDomain,
         replyToDomain: response.replyToDomain,
       }),
-      severity: "high_risk",
+      severity: replyToHighRisk ? "high_risk" : "caution",
     });
   }
 
@@ -124,15 +187,21 @@ export function buildEmailHeaderReasons(response: EmailHeaderAnalysis): ScanReas
   }
 
   if (response.returnPathDomain && response.fromDomain && !domainsAligned(response.returnPathDomain, response.fromDomain)) {
-    reasons.push({
-      id: "email-returnpath-mismatch",
-      label: t("emailHeader.reason.returnPathMismatch.label"),
-      detail: t("emailHeader.reason.returnPathMismatch.detail", {
-        fromDomain: response.fromDomain,
-        returnPathDomain: response.returnPathDomain,
-      }),
-      severity: "suspicious",
-    });
+    const isAuthenticatedEsp =
+      response.dmarc === "pass" &&
+      response.dkim === "pass" &&
+      isDomainInList(response.returnPathDomain, KNOWN_ESP_DOMAINS);
+    if (!isAuthenticatedEsp) {
+      reasons.push({
+        id: "email-returnpath-mismatch",
+        label: t("emailHeader.reason.returnPathMismatch.label"),
+        detail: t("emailHeader.reason.returnPathMismatch.detail", {
+          fromDomain: response.fromDomain,
+          returnPathDomain: response.returnPathDomain,
+        }),
+        severity: "suspicious",
+      });
+    }
   }
 
   if (response.spf === "softfail") {
@@ -169,9 +238,6 @@ export function buildEmailHeaderReasons(response: EmailHeaderAnalysis): ScanReas
     }
   }
 
-  const noAuth = [response.spf, response.dkim, response.dmarc].every(
-    (value) => value === null || value === "none",
-  );
   if (noAuth) {
     reasons.push({
       id: "email-no-auth",

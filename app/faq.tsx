@@ -4,6 +4,7 @@ import { Animated, Platform, Pressable, StyleSheet, View } from "react-native";
 import { ErrorBoundary } from "../src/components/ErrorBoundary";
 import { FlowHeader } from "../src/components/FlowHeader";
 import { Icon } from "../src/components/Icon";
+import { LatestAlertsSection } from "../src/components/LatestAlertsSection";
 import { Screen } from "../src/components/Screen";
 import { Row } from "../src/components/ui/Layout";
 import { Body, Title } from "../src/components/ui/Typography";
@@ -102,6 +103,7 @@ function FaqScreenInner() {
           <FaqRow key={item.id} item={item} showDivider={idx > 0} />
         ))}
       </View>
+      <LatestAlertsSection />
     </Screen>
   );
 }

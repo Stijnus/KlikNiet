@@ -5,6 +5,7 @@ import {
   switchToReleaseChannel,
   type UpdatesAdapter,
 } from "./beta-channel";
+import { createDefaultConfig } from "../domain/config";
 
 function createFakeUpdates(overrides: Partial<UpdatesAdapter> = {}) {
   const calls: Array<{ method: string; arg?: unknown }> = [];
@@ -106,7 +107,7 @@ test("switchToReleaseChannel clears header override when returning to stable on 
   ]);
 });
 
-test("switchToReleaseChannel reverts beta override when no OTA update exists", async () => {
+test("switchToReleaseChannel reverts beta override and reports ota_no_update when no OTA update exists", async () => {
   const { adapter, calls } = createFakeUpdates({
     checkForUpdateAsync: async () => {
       calls.push({ method: "check" });
@@ -118,9 +119,42 @@ test("switchToReleaseChannel reverts beta override when no OTA update exists", a
     platformOs: "ios",
     isDev: false,
   });
-  assert.deepEqual(result, { ok: true, mode: "ota_no_update", channel: "beta" });
+  assert.deepEqual(result, {
+    ok: false,
+    mode: "ota_no_update",
+    channel: "stable",
+    targetChannel: "beta",
+    error: "no_ota_update",
+  });
   assert.deepEqual(calls, [
     { method: "override", arg: { "expo-channel-name": "beta" } },
+    { method: "check" },
+    { method: "override", arg: null },
+  ]);
+});
+
+test("switchToReleaseChannel returns truthful ota_no_update when switching from native beta to stable with no OTA", async () => {
+  const { adapter, calls } = createFakeUpdates({
+    channel: "beta",
+    checkForUpdateAsync: async () => {
+      calls.push({ method: "check" });
+      return { isAvailable: false };
+    },
+  });
+  const result = await switchToReleaseChannel("stable", {
+    updates: adapter,
+    platformOs: "ios",
+    isDev: false,
+  });
+  assert.deepEqual(result, {
+    ok: false,
+    mode: "ota_no_update",
+    channel: "beta",
+    targetChannel: "stable",
+    error: "no_ota_update",
+  });
+  assert.deepEqual(calls, [
+    { method: "override", arg: { "expo-channel-name": "production" } },
     { method: "check" },
     { method: "override", arg: null },
   ]);
@@ -200,21 +234,35 @@ test("switchToReleaseChannel invokes onBeforeReload before reloading OTA update"
   ]);
 });
 
-test("switchToReleaseChannel falls back to local_preference if anti-bricking blocks header override", async () => {
+test("switchToReleaseChannel fails truthfully if anti-bricking blocks switching to another channel", async () => {
   const { adapter } = createFakeUpdates({
+    channel: "production",
     setUpdateRequestHeadersOverride: () => {
       throw new Error("Must set disableAntiBrickingMeasures configuration to use updates overriding");
     },
   });
-  const result = await switchToReleaseChannel("stable", {
+  const result = await switchToReleaseChannel("beta", {
     updates: adapter,
     platformOs: "ios",
     isDev: false,
   });
-  assert.deepEqual(result, { ok: true, mode: "local_preference", channel: "stable" });
+  assert.equal(result.ok, false);
+  if (!result.ok) {
+    assert.equal(result.mode, "error");
+    assert.equal(result.channel, "stable");
+    assert.equal(result.targetChannel, "beta");
+    assert.match(result.error, /disableAntiBrickingMeasures/);
+  }
+
+  const stayHome = await switchToReleaseChannel("stable", {
+    updates: adapter,
+    platformOs: "ios",
+    isDev: false,
+  });
+  assert.deepEqual(stayHome, { ok: true, mode: "local_preference", channel: "stable" });
 });
 
-test("switchToReleaseChannel falls back to local_preference when EAS channel does not exist (404)", async () => {
+test("switchToReleaseChannel handles missing EAS channel (404) truthfully", async () => {
   const { adapter, calls } = createFakeUpdates({
     channel: "production",
     checkForUpdateAsync: async () => {
@@ -245,6 +293,56 @@ test("switchToReleaseChannel falls back to local_preference when EAS channel doe
     platformOs: "ios",
     isDev: false,
   });
-  assert.deepEqual(betaRes, { ok: true, mode: "local_preference", channel: "beta" });
+  assert.deepEqual(betaRes, {
+    ok: false,
+    mode: "ota_no_update",
+    channel: "stable",
+    targetChannel: "beta",
+    error: "no_ota_update",
+  });
   assert.deepEqual(betaCalls.at(-1), { method: "override", arg: null });
+
+  const nativeBetaCalls: Array<{ method: string; arg?: unknown }> = [];
+  const { adapter: nativeBetaAdapter } = createFakeUpdates({
+    channel: "beta",
+    setUpdateRequestHeadersOverride: (h) => {
+      nativeBetaCalls.push({ method: "override", arg: h });
+    },
+    checkForUpdateAsync: async () => {
+      nativeBetaCalls.push({ method: "check" });
+      throw new Error("HTTP 404: There is no channel named production");
+    },
+  });
+  const backToStableRes = await switchToReleaseChannel("stable", {
+    updates: nativeBetaAdapter,
+    platformOs: "ios",
+    isDev: false,
+  });
+  assert.deepEqual(backToStableRes, {
+    ok: false,
+    mode: "ota_no_update",
+    channel: "beta",
+    targetChannel: "stable",
+    error: "no_ota_update",
+  });
+  assert.deepEqual(nativeBetaCalls.at(-1), { method: "override", arg: null });
+});
+
+test("createDefaultConfig gates beta channel and beta UI flags by build environment", () => {
+  const prod = createDefaultConfig("production");
+  assert.equal(prod.releaseChannel, "stable");
+  assert.equal(prod.featureFlags.enableUniversalInput, false);
+  assert.equal(prod.featureFlags.enableScreenshotOcr, false);
+  assert.equal(prod.featureFlags.enableEmailForwarding, false);
+  assert.equal(prod.featureFlags.enableWhatsAppBot, false);
+  assert.equal(prod.featureFlags.enableNotificationScanner, false);
+  assert.equal(prod.featureFlags.enableIpReputation, true);
+
+  const beta = createDefaultConfig("beta");
+  assert.equal(beta.releaseChannel, "beta");
+  assert.equal(beta.featureFlags.enableUniversalInput, true);
+  assert.equal(beta.featureFlags.enableScreenshotOcr, true);
+  assert.equal(beta.featureFlags.enableEmailForwarding, true);
+  assert.equal(beta.featureFlags.enableWhatsAppBot, true);
+  assert.equal(beta.featureFlags.enableNotificationScanner, true);
 });

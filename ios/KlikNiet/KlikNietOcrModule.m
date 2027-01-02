@@ -8,4 +8,10 @@ RCT_EXTERN_METHOD(
   rejecter:(RCTPromiseRejectBlock)rejecter
 )
 
+RCT_EXTERN_METHOD(
+  cleanupSharedImage:(NSString *)uri
+  resolver:(RCTPromiseResolveBlock)resolver
+  rejecter:(RCTPromiseRejectBlock)rejecter
+)
+
 @end

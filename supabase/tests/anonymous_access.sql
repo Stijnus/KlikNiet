@@ -14,7 +14,11 @@ begin
     raise exception 'Anonymous report reads must be denied';
   exception when insufficient_privilege then null;
   end;
+  begin
+    insert into public.reports(scan_kind, risk_level, headline, summary, reasons, input_raw)
+    values ('link', 'caution', 'Test', 'Test', '[]', 'https://example.com');
+    raise exception 'Anonymous report inserts must be denied';
+  exception when insufficient_privilege then null;
+  end;
 end $$;
-insert into public.reports(scan_kind, risk_level, headline, summary, reasons, input_raw)
-values ('link', 'caution', 'Test', 'Test', '[]', 'https://example.com');
 rollback;
